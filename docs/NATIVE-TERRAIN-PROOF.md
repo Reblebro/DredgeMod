@@ -109,3 +109,26 @@ list is restored when the circuit clears or the session ends, unless another
 mod has independently replaced it. There are no custom fish IDs in the
 player's inventory. Test the actual catch on a copied save before offering
 the ranked shoal to players; if no compatible shoal is loaded, make no change.
+
+## One merchant across the chain
+
+Last Light, Gallows Keys and Bellmouth reuse one native Traveling Merchant
+speaker. Each has independent native fish-counter, equipment, and hull
+upgrade destination IDs. Starter, reef and deepwater stock lists use
+distinct verified game item IDs: no new character models, voice sets,
+duplicate vendor inventory, or alternate player wallet are needed.
+
+`tools/Survey/shared_merchant.py PLAN.json` takes a single verified
+`nativeSpeaker` and three `ports` entries keyed `last-light`,
+`gallows-keys`, and `bellmouth`. Each entry contains its own approved
+`pier` evidence envelope and `stock` array of native item IDs. Generate
+that pier with the correct port type. The assembler refuses incomplete,
+overlapping, duplicated, or differently labeled port drafts. It does not
+prove that a continuous route connects those ports. In a developer build F2
+prefers a closer island merchant only when the loaded fish counter, shop,
+and hull-upgrade desk all resolve the same actual speaker, consistently
+across loaded island ports. Otherwise F2 preserves the stock pontoon option.
+
+The outer port envelopes are review-only; the early generic harvest pilot
+is not the final dark-water fish roster. Do not install the compiled review
+JSON without native placement, save/reload, uninstall, and DLC checks.

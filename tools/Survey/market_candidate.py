@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from pier_candidate import DOCK_ID, pier_candidate, v
+from pier_candidate import DOCK_ID, pier_candidate, port_keys, v
 
 COUNTER_ID = "omnivareth.drownedledger.lastlight.fish-counter"
 COUNTER_KEY = COUNTER_ID + ".name"
@@ -18,14 +18,19 @@ def add_market(review, speaker):
     if review["status"] != "private-review-only-never-auto-install":
         raise ValueError("The native market requires a reviewed pier envelope.")
     assets = review["assets"]
-    dock = assets[f"Assets/POI/Dock/{DOCK_ID}.json"]
+    prefix, _, _, _ = port_keys(review.get("port", "last-light"))
+    dock_id = prefix + ".berth"
+    counter = prefix + ".fish-counter"
+    grid = prefix.upper().replace(".", "_") + "_FISH_COUNTER"
+    title = counter + ".name"
+    dock = assets[f"Assets/POI/Dock/{dock_id}.json"]
     if "markets" in dock:
         raise ValueError("A sale counter is already configured on this berth.")
 
     # Use Winch's normal MarketDestination trading path. No forced dialogue,
     # new wallet, boost, shop inventory, or repair service in the first test.
     dock["markets"] = [{
-        "id": COUNTER_ID, "titleKey": COUNTER_KEY,
+        "id": counter, "titleKey": title,
         "icon": "FishIcon", "alwaysShow": True, "isIndoors": False,
         "speakerData": speaker,
         "position": v(-1.50, 1.05, -1.25),
@@ -35,15 +40,15 @@ def add_market(review, speaker):
         "bulkItemTypesBought": ["GENERAL"], "bulkItemSubtypesBought": ["FISH"],
         "sellValueModifier": .5,
         "allowSellIfGridFull": True, "allowRepairs": False, "allowStorageAccess": False,
-        "marketTabs": [{"gridKey": GRID, "titleKey": COUNTER_KEY,
+        "marketTabs": [{"gridKey": grid, "titleKey": title,
                         "tabSprite": "FishIcon", "isUnlockedBasedOnDialogue": False}],
     }]
-    assets["Assets/Localization/en.json"][COUNTER_KEY] = "Fish Counter"
-    assets[f"Assets/GridConfigs/{COUNTER_ID}.json"] = {
-        "gridKey": GRID, "columns": 6, "rows": 6,
+    assets["Assets/Localization/en.json"][title] = "Fish Counter"
+    assets[f"Assets/GridConfigs/{counter}.json"] = {
+        "gridKey": grid, "columns": 6, "rows": 6,
         "mainItemType": "GENERAL", "mainItemSubtype": "FISH",
     }
-    assets[f"Assets/Shops/{COUNTER_ID}.json"] = {"gridKey": GRID, "alwaysInStock": []}
+    assets[f"Assets/Shops/{counter}.json"] = {"gridKey": grid, "alwaysInStock": []}
     review["marketAcceptance"] = [
         "Open the native sale counter without a quest or dialogue requirement.",
         "Sell one Wicksprat: item leaves cargo once and the native wallet credits once.",

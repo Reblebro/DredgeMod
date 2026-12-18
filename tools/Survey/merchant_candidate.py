@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from market_candidate import SPEAKER_ID, add_market
-from pier_candidate import DOCK_ID, pier_candidate, v
+from pier_candidate import DOCK_ID, pier_candidate, port_keys, v
 
 YARD_ID = "omnivareth.drownedledger.lastlight.traveling-merchant"
 HULL_ID = "omnivareth.drownedledger.lastlight.hull-upgrades"
@@ -16,35 +16,40 @@ def merchant(review, speaker, stock):
             any(not SPEAKER_ID.fullmatch(x) for x in stock)):
         raise ValueError("Provide one to eight distinct, verified native equipment item IDs.")
     review = add_market(review, speaker)
+    prefix, _, _, _ = port_keys(review.get("port", "last-light"))
+    dock_id = prefix + ".berth"
+    yard_id = prefix + ".traveling-merchant"
+    hull_id = prefix + ".hull-upgrades"
+    yard_grid = prefix.upper().replace(".", "_") + "_YARD"
     assets = review["assets"]
-    dock = assets[f"Assets/POI/Dock/{DOCK_ID}.json"]
-    assets[f"Assets/Docks/{DOCK_ID}.json"]["speakers"] = [speaker]
+    dock = assets[f"Assets/POI/Dock/{dock_id}.json"]
+    assets[f"Assets/Docks/{dock_id}.json"]["speakers"] = [speaker]
     dock["shipyards"] = [{
-        "id": YARD_ID, "titleKey": YARD_ID+".name",
+        "id": yard_id, "titleKey": yard_id+".name",
         "speakerData": speaker, "icon": "WheelIcon",
         "alwaysShow": True, "isIndoors": False,
         "position": v(-1.3, 1.1, 1.7), "vCam": v(5, 3, 4.5), "lookAtTarget": v(0, .35, 0),
         "allowRepairs": True, "allowBulkSell": False,
         "itemTypesBought": ["EQUIPMENT"],
         "itemSubtypesBought": ["ENGINE","ROD","LIGHT","NET","POT"],
-        "marketTabs": [{"gridKey": YARD_GRID, "titleKey": YARD_ID+".name",
+        "marketTabs": [{"gridKey": yard_grid, "titleKey": yard_id+".name",
                         "tabSprite": "WheelIcon", "isUnlockedBasedOnDialogue": False}],
     }]
     dock["upgraders"] = [{
-        "id": HULL_ID, "titleKey": HULL_ID+".name", "alwaysShow": True,
+        "id": hull_id, "titleKey": hull_id+".name", "alwaysShow": True,
         "icon": "GeneralEquipmentIcon", "speakerData": speaker, "isIndoors": False,
         "position": v(-2.7, 1.20, -1.55), "vCam": v(6.0, 3.1, -4.4), "lookAtTarget": v(0, .5, 0),
     }]
-    assets[f"Assets/GridConfigs/{YARD_ID}.json"] = {
-        "gridKey": YARD_GRID, "columns": 8, "rows": 8,
+    assets[f"Assets/GridConfigs/{yard_id}.json"] = {
+        "gridKey": yard_grid, "columns": 8, "rows": 8,
         "mainItemType": "EQUIPMENT", "mainItemSubtype": "ENGINE",
     }
-    assets[f"Assets/Shops/{YARD_ID}.json"] = {
-        "gridKey": YARD_GRID, "alwaysInStock": list(stock),
+    assets[f"Assets/Shops/{yard_id}.json"] = {
+        "gridKey": yard_grid, "alwaysInStock": list(stock),
     }
     assets["Assets/Localization/en.json"].update({
-        YARD_ID+".name": "Traveling Merchant",
-        HULL_ID+".name": "Boat Upgrades",
+        yard_id+".name": "Traveling Merchant",
+        hull_id+".name": "Boat Upgrades",
     })
     review["merchantAcceptance"] = [
         "Resolve the actual traveling merchant speaker and every stock ID in the installed game.",

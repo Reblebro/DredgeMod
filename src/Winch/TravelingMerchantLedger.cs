@@ -11,7 +11,12 @@ namespace DrownedLedger;
 // repurposes a stock dock. The future authored berth can use the same lookup.
 public sealed class TravelingMerchantLedger : MonoBehaviour
 {
-    private const string FutureBerth = "omnivareth.drownedledger.lastlight.berth";
+#if LAST_LIGHT_TERRAIN_DEV
+    private static readonly string[] IslandBerths = {
+        "omnivareth.drownedledger.lastlight.berth", "omnivareth.drownedledger.gallowskeys.berth",
+        "omnivareth.drownedledger.bellmouth.berth"
+    };
+#endif
     private Func<DlcGate> gate;
     private Dock selected;
     private bool visible;
@@ -44,20 +49,29 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
             .OrderBy(d => PlanarDistance(player,d.transform.position))
             .FirstOrDefault();
 #if LAST_LIGHT_TERRAIN_DEV
-        var future = DockUtil.GetModdedDock(FutureBerth);
-        if (Valid(future))
+        // All loaded island ports must resolve the same native SpeakerData.
+        // An incomplete or inconsistent port does not replace a known stock merchant.
+        Dock bestIsland = null;
+        SpeakerData shared = null;
+        bool identityConflict = false;
+        foreach (string berth in IslandBerths)
         {
-            // Only offer the custom berth if the loaded merchant actually
-            // owns all of its native buy, supply and hull entries.
-            var buyer = future.destinations.FirstOrDefault(Buyer);
-            var yard = future.destinations.OfType<ShipyardDestination>().FirstOrDefault();
-            var upgrades = future.destinations.OfType<UpgradeDestination>().FirstOrDefault();
+            var candidate = DockUtil.GetModdedDock(berth);
+            if (!Valid(candidate)) continue;
+            var buyer = candidate.destinations.FirstOrDefault(Buyer);
+            var yard = candidate.destinations.OfType<ShipyardDestination>().FirstOrDefault();
+            var upgrades = candidate.destinations.OfType<UpgradeDestination>().FirstOrDefault();
             var speaker = buyer?.SpeakerData;
-            if (speaker != null && yard?.SpeakerData == speaker && upgrades?.SpeakerData == speaker &&
-                (selected == null || PlanarDistance(player,future.transform.position) <
-                PlanarDistance(player,selected.transform.position)))
-                selected = future;
+            if (speaker == null || yard?.SpeakerData != speaker || upgrades?.SpeakerData != speaker ||
+                (shared != null && shared != speaker))
+            { identityConflict = true; break; }
+            shared = speaker;
+            if (bestIsland == null || PlanarDistance(player,candidate.transform.position) <
+                PlanarDistance(player,bestIsland.transform.position)) bestIsland = candidate;
         }
+        if (!identityConflict && bestIsland != null &&
+            (selected == null || PlanarDistance(player,bestIsland.transform.position) <
+             PlanarDistance(player,selected.transform.position))) selected = bestIsland;
 #endif
         title = "";
         if (selected != null)
