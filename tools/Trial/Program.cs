@@ -116,6 +116,21 @@ internal static class Program
         Demand(islandRun.Visit(0, 5) && islandRun.LogbookScore == 20 && !islandRun.Visit(0, 4), "First landfall counts once");
         Demand(islandRun.Visit(1, 2) && islandRun.Visit(2, 0) && islandRun.Complete &&
                islandRun.LogbookScore == 155 && !islandRun.Visit(2, 1), "Three physical landfalls complete the course");
+        var portContracts = new IslandFishingContracts();
+        Demand(portContracts.Record(0, 5, "fish", 18) == 0, "No port payout before buoy arrival");
+        portContracts.Arrive(0);
+        Demand(portContracts.Record(0, 18, "fish", 18) == 30 && portContracts.Complete(0), "Last Light pays for an ordinary nearby catch");
+        portContracts.Arrive(0);
+        Demand(portContracts.Record(0, 3, "fish2", 18) == 0, "No repeat bonus after reopening the route");
+        portContracts.Arrive(2);
+        Demand(portContracts.Record(2, 2, "trout", 30) == 0 && portContracts.Count(2) == 0, "Bellmouth needs higher-value fish");
+        Demand(portContracts.Record(2, 19, "trout", 35) == 0 && portContracts.Count(2) == 0, "Offsite catch does not count");
+        Demand(portContracts.Record(2, 2, "eel", 45) == 0 && portContracts.Record(2, 3, "eel", 45) == 0, "Distinct species required");
+        Demand(portContracts.Record(2, 2, "ray", 60) == 125, "Bellmouth pays once for two qualified species");
+        var portWorkshop = new CatchWorkshop();
+        Demand(portWorkshop.StagePortBonus(2) && !portWorkshop.StagePortBonus(2) &&
+               !portWorkshop.TurnIn(false) && portWorkshop.TurnIn(true) && portWorkshop.Credits == 125,
+               "Port payout routes to the dockside workshop exactly once");
         Console.WriteLine($"PASS {checks} Last Light checks (offline fixtures, not a DREDGE launch).");
         return 0;
     }

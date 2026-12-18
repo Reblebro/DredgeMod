@@ -63,12 +63,11 @@ public sealed class HarborCharterPanel : MonoBehaviour
         float width = Mathf.Min(465f, Screen.width - 32f);
         if (width < 260f) return;
         float top = Mathf.Max(12f, Screen.height - 230f);
-        GUI.Box(new Rect(16, top, width, 100), "Last Light · Harbor Charter");
-        GUI.Label(new Rect(28, top + 22, width - 24, 21),
-            (charter.Landed < HarborCharter.FirstGoal ? "Mixed Catch" : "Harbor Ace") +
+        HarborLedgerSkin.Begin(new Rect(16, top, width, 160), "LAST LIGHT  /  F5 TO CLOSE", "Harbor charter");
+        HarborLedgerSkin.Text((charter.Landed < HarborCharter.FirstGoal ? "Mixed Catch" : "Harbor Ace") +
             $"   {charter.Landed}/{charter.Goal} different fish");
-        GUI.Label(new Rect(28, top + 44, width - 24, 21), status);
-        GUI.Label(new Rect(28, top + 67, width - 24, 21),
-            charter.Complete ? "F5 hide · Left Shift+F5 replay" : "F5 hide/show · no timer · sell normally");
+        HarborLedgerSkin.Text(status);
+        HarborLedgerSkin.Note(charter.Complete ? "Left Shift + F5 to start a fresh charter." : "No timer. Sell your fish normally.");
+        HarborLedgerSkin.End();
     }
 }

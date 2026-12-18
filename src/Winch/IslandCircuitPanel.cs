@@ -3,6 +3,7 @@ using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Winch.Core;
+using Winch.Core.API;
 
 namespace DrownedLedger;
 
@@ -24,6 +25,9 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
         new Color(.33f,.45f,.32f), new Color(.48f,.42f,.31f), new Color(.28f,.30f,.36f)
     };
     private Func<DlcGate> gate;
+    private Action<int> pay;
+    private bool hooked;
+    private readonly IslandFishingContracts contracts = new IslandFishingContracts();
     private readonly Mesh[] meshes = new Mesh[3];
     private readonly Material[] materials = new Material[3];
     private GameObject root;
@@ -34,7 +38,51 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
     private string note = "";
     private float noticeUntil;
 
-    internal void Bind(Func<DlcGate> check) => gate = check;
+    internal void Bind(Func<DlcGate> check, Action<int> stageBonus)
+    {
+        if (hooked) return;
+        gate = check;
+        pay = stageBonus;
+        DredgeEvent.OnFishCaught += FishCaught;
+        hooked = true;
+    }
+
+    private int NearestPort(Vector2 position)
+    {
+        int port = -1;
+        double distance = IslandFishingContracts.Radius;
+        for (int i=0; i<Marks.Length; i++)
+        {
+            double candidate = Vector2.Distance(position, Marks[i]);
+            if (candidate > distance || (port >= 0 && candidate == distance)) continue;
+            port = i;
+            distance = candidate;
+        }
+        return port;
+    }
+
+    private void FishCaught(SpatialItemInstance item)
+    {
+        if (run == null || item == null || gate == null || !gate().Open ||
+            string.IsNullOrWhiteSpace(item.id)) return;
+        var g = GameManager.Instance;
+        if (g == null || g.Player == null || g.Player.IsDocked || g.ItemManager == null) return;
+        var boat = g.Player.transform.position;
+        var at = new Vector2(boat.x, boat.z);
+        int port = NearestPort(at);
+        if (port < 0 || !contracts.Visited(port) || contracts.Complete(port)) return;
+        var fish = g.ItemManager.GetItemDataById<FishItemData>(item.id);
+        if (fish == null) return;
+        var before = contracts.Count(port);
+        int bonus = contracts.Record(port, Vector2.Distance(at, Marks[port]), item.id, fish.value);
+        if (bonus > 0)
+        {
+            pay?.Invoke(port);
+            Notice(Islands[port] + " catch contract complete: " + bonus + " pending workshop credits. Dock and open F4.");
+        }
+        else if (contracts.Count(port) != before)
+            Notice(Islands[port] + " catch logged. Try a different fish for the next slot.");
+    }
 
     private static bool FindWater(GameManager game, Vector3 position, out float water)
     {
@@ -153,7 +201,11 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
         heading = distance < 5 ? "at the buoy" : Math.Abs(local.x) > Math.Abs(local.z)
             ? (local.x > 0 ? "starboard" : "port") : (local.z > 0 ? "ahead" : "astern");
         if (distance <= 5 && gate().Open && run.Visit(run.Next,distance))
-            Notice(run.Complete ? "All three landfalls logged." : Islands[run.Next-1] + " logged. On to " + Islands[run.Next] + ".");
+        {
+            int arrived = run.Next-1;
+            contracts.Arrive(arrived);
+            Notice(Islands[arrived] + " logged. You can fish here or keep sailing.");
+        }
     }
 
     private void OnGUI()
@@ -161,16 +213,24 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
         if (run == null && Time.unscaledTime >= noticeUntil) return;
         float width = Mathf.Min(535, Screen.width-32);
         if (width < 280) return;
-        GUILayout.BeginArea(new Rect(16, Mathf.Max(10,Screen.height-130), width, 110),GUI.skin.box);
-        GUILayout.Label("LAST LIGHT · Three-island sailing trial · F3 clear");
+        HarborLedgerSkin.Begin(new Rect(16, Mathf.Max(10,Screen.height-168), width, 150),
+            "LAST LIGHT  /  F3 TO CLOSE", "Island logbook");
         if (run != null)
         {
-            GUILayout.Label(run.Complete ? $"3/3 landfalls · logbook score {run.LogbookScore}" :
+            HarborLedgerSkin.Text(run.Complete ? $"3/3 landfalls · logbook score {run.LogbookScore}" :
                 FormattableString.Invariant($"{run.Next}/3 · Next: {Islands[run.Next]} · {distance:F0} units {heading} · X {Marks[run.Next].x:F0} Z {Marks[run.Next].y:F0}"));
-            GUILayout.Label("Visual preview only · stock fish and hazards unchanged");
+            var game = GameManager.Instance;
+            if (game != null && game.Player != null)
+            {
+                var at = game.Player.transform.position;
+                int port = NearestPort(new Vector2(at.x, at.z));
+                if (contracts.Visited(port))
+                    HarborLedgerSkin.Text($"{Islands[port]} fishing: {contracts.Count(port)}/{IslandFishingContracts.Target(port)} types · native value ≥ {IslandFishingContracts.MinValue(port):0.##}");
+                else HarborLedgerSkin.Note("Pass a buoy to open its local fishing contract. Stock fishing unchanged.");
+            }
         }
-        if (Time.unscaledTime < noticeUntil) GUILayout.Label(note);
-        GUILayout.EndArea();
+        if (Time.unscaledTime < noticeUntil) HarborLedgerSkin.Note(note);
+        HarborLedgerSkin.End();
     }
 
     internal void Stop()
@@ -183,6 +243,11 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
             if (materials[i] != null) { Destroy(materials[i]); materials[i] = null; }
         }
     }
-    private void OnDestroy() => Stop();
+    private void OnDestroy()
+    {
+        if (hooked) DredgeEvent.OnFishCaught -= FishCaught;
+        hooked = false;
+        Stop();
+    }
 }
 #endif

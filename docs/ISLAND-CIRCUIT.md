@@ -20,3 +20,19 @@ objects are destroyed when the world changes or the session ends.
 Build only with `-p:LastLightTerrainDev=true`. Normal Steam packages exclude
 the island meshes and F3 circuit. It is not a release until verified
 through a real launch and sail.
+
+## Developer fishing contracts
+
+In the next developer build, passing a buoy also opens an optional nearby
+catch contract. Last Light accepts one ordinary stock fish. Gallows Keys
+asks for two distinct fish of listed value 15 or more. Bellmouth asks for
+two distinct fish of listed value 35 or more. Only the closest buoy within
+18 units is considered, and only after arrival; catching is not required to
+finish the sailing route. This does not add or replenish fishing spots or
+guarantee a qualifying stock species nearby.
+
+The bonuses are 30, 70 and 125 Catch Workshop credits, staged once per port
+per loaded session. Turn them in through F4 while docked. Leaving and
+reopening F3 does not pay a port twice. Fish and native sell prices are
+unchanged. The source passes compile/offline checks independently of
+in-game population and behavior; this change is not in the first F3 ZIP.

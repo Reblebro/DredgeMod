@@ -12,8 +12,21 @@ public sealed class CatchWorkshop
     public BigInteger Credits { get; private set; }
     public BigInteger Pending { get; private set; }
     public int Count { get; private set; }
+    public bool HasTurnIn => Pending > 0;
+    private int portBonuses;
     public int TrayRank { get; private set; }
     public int BoxRank { get; private set; }
+    public int ChartRank { get; private set; }
+    public BigInteger ChartCost => ChartRank == 0 ? 55 : 160;
+    public int SoundingRange => ChartRank == 0 ? 85 : ChartRank == 1 ? 150 : 250;
+    public decimal SoundingValueCeiling => ChartRank == 0 ? 30 : ChartRank == 1 ? 100 : decimal.MaxValue;
+    public bool BuyChartUpgrade(bool docked)
+    {
+        if (!docked || ChartRank >= 2 || Credits < ChartCost) return false;
+        Credits -= ChartCost;
+        ChartRank++;
+        return true;
+    }
     public bool OwnsSpare { get; private set; }
     public int Capacity => 6 + BoxRank * 3;
     public decimal YieldMultiplier => Yield.AtRank(TrayRank);
@@ -30,9 +43,17 @@ public sealed class CatchWorkshop
         return true;
     }
 
+    public bool StagePortBonus(int port)
+    {
+        if (port < 0 || port >= 3 || (portBonuses & (1 << port)) != 0) return false;
+        portBonuses |= 1 << port;
+        Pending += IslandFishingContracts.Reward(port);
+        return true;
+    }
+
     public bool TurnIn(bool docked)
     {
-        if (!docked || Count == 0) return false;
+        if (!docked || !HasTurnIn) return false;
         Credits += Pending;
         Pending = 0;
         Count = 0;

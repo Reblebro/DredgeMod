@@ -70,3 +70,19 @@ Use the output checklist to verify a single sale and a bulk sale against
 cargo and the native wallet in DREDGE, including after opening the counter
 again. Only then connect upgrade spending. Keep the whole envelope out of
 normal Mods folders until DLC gating and save/uninstall runs are proven.
+
+## Traveling Merchant stall
+
+`merchant_candidate.py` extends the reviewed fishing berth with three native
+interactions for one verified traveling merchant: the Fish Counter buys
+fish, the Shipyard sells a small stock list and repairs the boat, and Boat
+Upgrades opens the native upgrade path without skipping hull prerequisites.
+Use the existing survey/terrain arguments and add a verified
+`--native-speaker` plus one `--native-stock` argument per verified native
+equipment ID. The input uses actual game IDs, not invented inventory names.
+The script emits a review envelope only, not a playable package.
+
+The separately compiled harbor ledger uses F4 for local chart-study upgrades
+and F6 to show farther and higher-value **existing** stocked fishing leads.
+It does not restock the sea or alter the base price of a fish. Shore
+installation and exotic-fish placement are independent next steps.

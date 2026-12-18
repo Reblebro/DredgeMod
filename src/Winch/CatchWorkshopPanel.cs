@@ -26,6 +26,8 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
         gate = null;
     }
     private void OnDestroy() => Stop();
+    internal CatchWorkshop Workshop => workshop;
+    internal void QueueIslandBonus(int port) => workshop.StagePortBonus(port);
 
     private void Update()
     {
@@ -58,28 +60,30 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
         if (!visible || gate == null) return;
         float width = Mathf.Min(Screen.width - 32f, 510f);
         if (width < 280f) return;
-        GUILayout.BeginArea(new Rect(16, 28, width, 258), GUI.skin.box);
-        GUILayout.Label("LAST LIGHT · Catch Workshop · F4 hide");
-        GUILayout.Label($"Credits {workshop.Credits}     Reports {workshop.Count}/{workshop.Capacity}     Pending {workshop.Pending}");
-        GUILayout.Label($"Log Box +{workshop.BoxRank}     Sorting Tray +{workshop.TrayRank} · {workshop.YieldMultiplier:P0} yield");
-        GUILayout.Label("Dock to turn in reports or use the workshop. Progress is session-only.");
-
-        bool before = GUI.enabled;
-        bool docked = Docked();
-        GUI.enabled = before && docked && workshop.Count > 0;
-        if (GUILayout.Button("Turn in catch report") && gate().Open && workshop.TurnIn(Docked()))
-            status = "Credits collected. Sell your actual fish normally.";
-        GUI.enabled = before && docked && workshop.Credits >= workshop.BoxCost;
-        if (GUILayout.Button($"Improve Log Box · {workshop.BoxCost} credits") && gate().Open && workshop.BuyBoxUpgrade(Docked()))
-            status = "You can log three more fish per trip.";
-        GUI.enabled = before && docked && !workshop.OwnsSpare && workshop.Credits >= workshop.SpareCost;
-        if (GUILayout.Button($"Buy matching spare tray · {workshop.SpareCost} credits") && gate().Open && workshop.BuySpare(Docked()))
-            status = "Spare ready. Merge it to raise future report credits.";
-        GUI.enabled = before && docked && workshop.OwnsSpare && workshop.Credits >= workshop.MergeCost;
-        if (GUILayout.Button($"Merge tray and spare · {workshop.MergeCost} credits") && gate().Open && workshop.MergeTray(Docked()))
-            status = "Tray merged. Your next fish reports earn more.";
-        GUI.enabled = before;
-        GUILayout.Label(status);
-        GUILayout.EndArea();
+        float height = Mathf.Min(375f, Screen.height-44f);
+        if (height < 250f) return;
+        HarborLedgerSkin.Begin(new Rect(16, 24, width, height), "LAST LIGHT  /  F4 TO CLOSE", "The Harbor Ledger");
+        HarborLedgerSkin.Text($"Workshop credits {workshop.Credits}   ·   Catch log {workshop.Count}/{workshop.Capacity}");
+        HarborLedgerSkin.Note($"Pending {workshop.Pending}   ·   Log Box +{workshop.BoxRank}   ·   Sorting Tray +{workshop.TrayRank} ({workshop.YieldMultiplier:P0})");
+        GUILayout.Space(5);
+        bool docked = Docked() && GUI.enabled;
+        if (HarborLedgerSkin.Choice("Turn in the catch ledger", docked && workshop.HasTurnIn) && gate().Open && workshop.TurnIn(Docked()))
+            status = "Credits collected. Sell the fish themselves at a fishmonger.";
+        if (HarborLedgerSkin.Choice($"Expand log box  ·  {workshop.BoxCost} credits", docked && workshop.Credits >= workshop.BoxCost) &&
+            gate().Open && workshop.BuyBoxUpgrade(Docked()))
+            status = "Three more fish fit in the log each trip.";
+        if (HarborLedgerSkin.Choice($"Buy a spare sorting tray  ·  {workshop.SpareCost} credits", docked && !workshop.OwnsSpare && workshop.Credits >= workshop.SpareCost) &&
+            gate().Open && workshop.BuySpare(Docked()))
+            status = "Spare ready. Merge at the next opportunity to improve future yield.";
+        if (HarborLedgerSkin.Choice($"Merge sorting trays  ·  {workshop.MergeCost} credits", docked && workshop.OwnsSpare && workshop.Credits >= workshop.MergeCost) &&
+            gate().Open && workshop.MergeTray(Docked()))
+            status = "Trays merged. Future catch reports are worth more.";
+        if (HarborLedgerSkin.Choice(workshop.ChartRank >= 2 ? "Fishing chart fully studied" : $"Study deeper fishing grounds  ·  {workshop.ChartCost} credits",
+              docked && workshop.ChartRank < 2 && workshop.Credits >= workshop.ChartCost) &&
+            gate().Open && workshop.BuyChartUpgrade(Docked()))
+            status = "Chart improved. F6 now lists farther and more valuable known fish.";
+        HarborLedgerSkin.Note(!docked ? "Dock to turn in your log or upgrade." : status);
+        HarborLedgerSkin.Note("This ledger is for the current voyage. It does not spend your native wallet.");
+        HarborLedgerSkin.End();
     }
 }

@@ -19,5 +19,5 @@
     <PackageReference Include="DredgeGameLibs" Version="1.5.2" PrivateAssets="all" />
     <PackageReference Include="Winch" Version="0.6.2" PrivateAssets="all" />
     <None Update="mod_meta.json" CopyToOutputDirectory="PreserveNewest" />
-  <Compile Include="../Core/HarborCharter.cs" Link="HarborCharter.cs" /><Compile Include="../Core/PartMerge.cs" Link="PartMerge.cs" /><Compile Include="../Core/CatchWorkshop.cs" Link="CatchWorkshop.cs" /><Compile Include="../Core/IslandRun.cs" Link="IslandRun.cs" /></ItemGroup>
+  <Compile Include="../Core/HarborCharter.cs" Link="HarborCharter.cs" /><Compile Include="../Core/PartMerge.cs" Link="PartMerge.cs" /><Compile Include="../Core/CatchWorkshop.cs" Link="CatchWorkshop.cs" /><Compile Include="../Core/IslandRun.cs" Link="IslandRun.cs" /><Compile Include="../Core/IslandFishingContracts.cs" Link="IslandFishingContracts.cs" /></ItemGroup>
 </Project>

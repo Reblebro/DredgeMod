@@ -3,6 +3,8 @@ using DrownedLedger;
 
 internal static class CatchWorkshopTrial
 {
+    private static void DemandChartTurnIn(CatchWorkshop chart, Action<bool, string> check)
+        => check(chart.TurnIn(true) && chart.Credits == 372, "Fishing funds chart study");
     public static void Verify(Action<bool, string> check)
     {
         var w = new CatchWorkshop();
@@ -21,5 +23,14 @@ internal static class CatchWorkshopTrial
         check(w.RecordFish(24) && w.Pending == 16, "Same fish earns more after the merge");
         check(w.RecordFish(decimal.MaxValue) && w.Pending < 100, "Unusually valuable fish cannot blow up report credits");
         check(new CatchWorkshop().Credits == 0, "New loaded session is isolated from earlier workshop");
+        var chart = new CatchWorkshop();
+        check(chart.SoundingRange == 85 && chart.SoundingValueCeiling == 30 &&
+              !chart.BuyChartUpgrade(true), "Unpaid chart stays in the shallows");
+        for (int i=0; i<6; i++) chart.RecordFish(400);
+        DemandChartTurnIn(chart, check);
+        check(!chart.BuyChartUpgrade(false) && chart.BuyChartUpgrade(true) &&
+              chart.SoundingRange == 150 && chart.SoundingValueCeiling == 100, "First dock upgrade reveals higher-value leads");
+        check(chart.BuyChartUpgrade(true) && chart.SoundingRange == 250 &&
+              chart.SoundingValueCeiling == decimal.MaxValue && !chart.BuyChartUpgrade(true), "Final chart extends radius without repeat charges");
     }
 }

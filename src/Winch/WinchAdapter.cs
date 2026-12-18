@@ -68,21 +68,21 @@ public static class WinchAdapter
         sailSurvey.Bind(CheckStore);
         inspection = obj.AddComponent<CatalogInspection>();
         inspection.Bind(CheckStore);
-        soundings = obj.AddComponent<HarborSoundings>();
-        soundings.Bind(CheckStore);
         charter = obj.AddComponent<HarborCharterPanel>();
         charter.Bind(CheckStore);
+        catchWorkshop = obj.AddComponent<CatchWorkshopPanel>();
+        catchWorkshop.Bind(CheckStore);
+        soundings = obj.AddComponent<HarborSoundings>();
+        soundings.Bind(CheckStore, catchWorkshop.Workshop);
 #if LAST_LIGHT_TERRAIN_DEV
         terrainPreview = obj.AddComponent<LastLightTerrainPreview>();
         terrainPreview.TryMount();
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DROWNED_LEDGER_TERRAIN_PREVIEW")))
         {
             circuit = obj.AddComponent<IslandCircuitPanel>();
-            circuit.Bind(CheckStore);
+            circuit.Bind(CheckStore, catchWorkshop.QueueIslandBonus);
         }
 #endif
-        catchWorkshop = obj.AddComponent<CatchWorkshopPanel>();
-        catchWorkshop.Bind(CheckStore);
         active = true;
         WinchCore.Log.Info("[Drowned Ledger] All three gameplay DLC entitlements verified. F7 toggles the read-only sail trace; F8 marks a coordinate; F9 toggles the read-only Tow Lab; F6 lists nearby stock harvest spots; F5 opens the Harbor Charter; F4 opens the Catch Workshop.");
     }
