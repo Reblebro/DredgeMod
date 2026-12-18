@@ -35,13 +35,13 @@ public sealed class DlcGate
     }
 }
 
-public sealed class LastLight
+public sealed partial class LastLight
 {
     private static readonly int[] SaleCredits = { 45, 58, 72 };
     private static readonly int[] SlotCost = { 1, 2, 2 };
     private readonly int[] cargo = new int[3];
     private readonly int[] remaining = { 3, 2, 2 };
-    public const int WinchPrice = 260, HoldSlots = 7, ChartedTrialVersion = 2;
+    public const int WinchPrice = 260, HoldSlots = 7, ChartedTrialVersion = 3;
     public Water Place { get; private set; } = Water.Harbor;
     public long Minute { get; private set; } = 360;
     public BigInteger Credits { get; private set; } = 120;
@@ -195,7 +195,8 @@ public sealed class LastLight
         return new Snapshot {
             Version = ChartedTrialVersion, Minute = Minute, Credits = Credits.ToString(CultureInfo.InvariantCulture),
             LifetimeSales = LifetimeSales.ToString(CultureInfo.InvariantCulture),
-            Winch = Winch, DeliveredTow = DeliveredTow, PendingRayQuote = rayQuote, Contract = Contract, Cargo = (int[])cargo.Clone(), Stock = (int[])remaining.Clone()
+            Winch = Winch, DeliveredTow = DeliveredTow, PendingRayQuote = rayQuote, Contract = Contract, HarborPhotos = harborPhotos, SeaGlass = seaGlass,
+            PierDay = pierDay, PierCasts = pierCasts, Cargo = (int[])cargo.Clone(), Stock = (int[])remaining.Clone()
         };
     }
 
@@ -207,22 +208,24 @@ public sealed class LastLight
     public static LastLight Restore(DlcGate gate, Snapshot s)
     {
         DemandGate(gate);
-        if (s == null || (s.Version != 1 && s.Version != ChartedTrialVersion) || s.Minute < 360 || s.Minute > long.MaxValue - 2880 ||
+        if (s == null || (s.Version < 1 || s.Version > ChartedTrialVersion) || s.Minute < 360 || s.Minute > long.MaxValue - 2880 ||
             !BigInteger.TryParse(s.Credits, NumberStyles.None, CultureInfo.InvariantCulture, out var money) ||
             !BigInteger.TryParse(s.LifetimeSales, NumberStyles.None, CultureInfo.InvariantCulture, out var sales) ||
             money != 120 + sales - (s.Winch ? WinchPrice : 0) || (s.DeliveredTow && !s.Winch) ||
             !Enum.IsDefined(typeof(TowContract), s.Contract) ||
             (!s.Winch && s.Contract != TowContract.Standard) ||
             (s.Version == 1 && (s.PendingRayQuote != 0 || s.Contract != TowContract.Standard)) ||
-            (s.Version == ChartedTrialVersion &&
+            (s.Version >= 2 &&
                 (s.DeliveredTow != (s.PendingRayQuote > 0) ||
                  (s.DeliveredTow && s.Contract != TowContract.Standard) ||
                  !ValidQuote(s.PendingRayQuote))) ||
+            !ValidHarbor(s) ||
             s.Cargo == null || s.Cargo.Length != 3 || s.Stock == null || s.Stock.Length != 3 ||
             s.Cargo.Any(n => n < 0 || n > HoldSlots) || s.Stock[0] < 0 || s.Stock[0] > 3 ||
             s.Stock.Skip(1).Any(n => n < 0 || n > 2))
             throw new FormatException("Invalid or incompatible Last Light snapshot.");
-        var t = new LastLight { Minute = s.Minute, Credits = money, LifetimeSales = sales, Winch = s.Winch, Contract = s.Contract };
+        var t = new LastLight { Minute = s.Minute, Credits = money, LifetimeSales = sales, Winch = s.Winch, Contract = s.Contract,
+            harborPhotos = s.HarborPhotos, seaGlass = s.SeaGlass, pierDay = s.PierDay, pierCasts = s.PierCasts };
         t.rayQuote = s.Version == 1 && s.DeliveredTow ? (t.Daylight == "night" ? 1800 : 2600) : s.PendingRayQuote;
         Array.Copy(s.Cargo, t.cargo, 3);
         Array.Copy(s.Stock, t.remaining, 3);
@@ -241,6 +244,10 @@ public sealed class Snapshot
     public bool DeliveredTow { get; set; }
     public int PendingRayQuote { get; set; }
     public TowContract Contract { get; set; }
+    public int HarborPhotos { get; set; }
+    public int SeaGlass { get; set; }
+    public long PierDay { get; set; } = -1;
+    public int PierCasts { get; set; }
     public int[] Cargo { get; set; } = Array.Empty<int>();
     public int[] Stock { get; set; } = Array.Empty<int>();
 }

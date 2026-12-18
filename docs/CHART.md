@@ -18,7 +18,7 @@ This is a navigation blueprint, not a screenshot or world placement. The mainlan
 
 **Survey target: the west side of The Marrows.** From Greater Marrow (J8 on the reference chart), head west along row 8 toward D8 and C8. Survey B8–B9 for the crossing marker, staying clear of the small island in C7. These labels describe map squares, not Unity coordinates. The proposed expansion sits **beyond the western chart edge**: Last Light is the arrival port, and the rest of the district chart describes the new waters around it, not locations within the old chart.
 
-Use an opt-in bidirectional crossing rather than assuming the stock camera, map, hazards and world bounds can extend. A seamless westward passage remains a later option if verified on the actual build. Do not put dry land, an automatic transition or mod hazards in the existing shipping lanes.
+The mod must be a physically sail-able addition to the **same world**. Sail both ways in normal helm control, with camera, boat pose, velocity and clock continuous. No fast travel, teleport, loading screen, scene-swap handoff, or replacement of the base-game map. Stream additional terrain and keep the west boundary extended only where verified. If the proposed western reach is blocked by world bounds, survey a contiguous location that fits or stop the build rather than introducing a portal. Do not put dry land or mod hazards in existing shipping lanes.
 
 Ship only after a live all-three-DLC test verifies the western marker can be reached normally, its day and night approach is safe, landmark sightlines and collisions work both ways, the return drops the boat in navigable original water, and the DLC docks, quest paths, active encounters and save/reload are unaffected. A blank chart square is not proof that the water is empty or safe. Do not commit the supplied reference image or use it as a mod asset.
 
@@ -35,4 +35,4 @@ Ship only after a live all-three-DLC test verifies the western marker can be rea
 2. Sail both directions between the two tow points. Test view landmarks, depth, collision, and safe escape without changing base-game saves.
 3. Author one small Keys loop before adding the Wake or Crown. Give separate downhill progression paths to fishing, salvage and contracts.
 4. Keep the large hull useful in deep water, but not the best at everything. Retain the small boat's ability to fit through safe shoal cuts.
-5. Add the Wake, then the northern ridge and Crown only after the player can orient from lights alone. If seamless attachment is unsafe, use an explicit charted crossing to the new region; don't overwrite vanilla terrain.
+5. Add the Wake, then the northern ridge and Crown only after the player can orient from lights alone. If seamless placement is unsafe here, survey a different continuous position or keep the expansion unshipped. Never overwrite vanilla terrain.
