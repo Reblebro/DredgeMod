@@ -1,2 +1,47 @@
-# DredgeMod
-Just what I want
+# DREDGE: The Drowned Ledger
+
+An unofficial expansion mod by Omnivareth. The outer chain has five islands,
+a deep-water shipyard, giant towable catches, dangerous Sounding, and the Gilded
+Wake casino. [Read the expansion blueprint](docs/DESIGN.md).
+
+## Required game content
+
+DREDGE with **Blackstone Key, The Pale Reach, and The Iron Rig**. Soundtrack
+and artbook aren't gameplay dependencies. The target loader is **Winch 0.6.2**.
+The in-game survey reads the game's own entitlement manager; missing or unknown
+ownership disables the survey. The offline simulator uses clearly labelled
+test fixtures, not actual ownership checks.
+
+## Current checkpoint: survey probe and Last Light rules
+
+- **Offline:** fish, sell, pay for the winch, tow a Cathedral Ray through
+  sheltered or exposed water, and restore a Last Light snapshot before payout.
+  Coordinates, movement, fishing and prices here are modeled, not inside DREDGE.
+- **In game:** the source builds a read-only Winch survey probe. F8 records the
+  boat's coordinates to the Winch log only when all three DLCs are verified in
+  a running game. No base save writes, unlocks, new fishing spots, map, or assets
+  are loaded by this probe. Native game/Proton runtime is still unverified.
+  If testing, use an isolated installation/profile and a copied save, never your
+  only live save. To remove it, close the game and remove only this mod's folder.
+
+The [Last Light survey instructions](docs/LAST-LIGHT-SURVEY.md) name four
+placement samples needed for the real dock. Three authored fish entries and
+original icon sources are staged separately and are not shipped in the probe.
+
+### Reproduce
+
+Requires the .NET 8 SDK. No game installation is needed for the build or offline
+tests. Build references come from NuGet; do not redistribute the game or its
+assemblies.
+
+```sh
+python3 -B -m unittest discover -s tools/Survey -v
+dotnet run --project tools/Trial -c Release
+dotnet run --project tools/Trial -c Release -- --demo
+dotnet build src/Winch -c Release
+```
+
+The GitHub workflow builds the probe and retains only the project DLL, Winch
+manifest, and this readme as a **test artifact**, not an expansion release.
+After verifying the probe on the target install, use the actual chart and
+coordinates to place one Last Light dock before adding the rest of the islands.

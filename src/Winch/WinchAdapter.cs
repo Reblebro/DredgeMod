@@ -1,0 +1,88 @@
+using System;
+using UnityEngine;
+using Winch.Core;
+
+namespace DrownedLedger;
+
+// This first runtime slice is read-only. It proves where DLC ownership is
+// checked and gives us actual coordinates for locating a safe Last Light dock.
+public static class WinchAdapter
+{
+    private static bool initialized;
+    private static bool active;
+    private static SurveyMarks survey;
+
+    public static void Initialize()
+    {
+        if (initialized) return;
+        GameManager.Instance.OnGameStarted += OnGameStarted;
+        GameManager.Instance.OnGameEnded += OnGameEnded;
+        initialized = true;
+        WinchCore.Log.Info("[Drowned Ledger] Survey probe initialized; waiting for a game session.");
+    }
+
+    private static Entitlement Map(Dlc dlc)
+    {
+        switch (dlc)
+        {
+            case Dlc.BlackstoneKey: return Entitlement.DELUXE;
+            case Dlc.PaleReach: return Entitlement.DLC_1;
+            case Dlc.IronRig: return Entitlement.DLC_2;
+            default: throw new ArgumentOutOfRangeException(nameof(dlc));
+        }
+    }
+
+    private static DlcGate CheckStore()
+    {
+        return DlcGate.Check(dlc => {
+            var game = GameManager.Instance;
+            if (game == null || game.EntitlementManager == null) return EntitlementStatus.Unknown;
+            return game.EntitlementManager.GetHasEntitlement(Map(dlc)) ? EntitlementStatus.Owned : EntitlementStatus.NotOwned;
+        });
+    }
+
+    private static void OnGameStarted()
+    {
+        OnGameEnded();
+        var gate = CheckStore();
+        if (!gate.Open)
+        {
+            WinchCore.Log.Warn("[Drowned Ledger] Survey inactive. " + gate.Reason);
+            return;
+        }
+        var obj = new GameObject("Drowned Ledger | read-only survey");
+        survey = obj.AddComponent<SurveyMarks>();
+        active = true;
+        WinchCore.Log.Info("[Drowned Ledger] All three gameplay DLC entitlements verified. F8 records a survey coordinate in the Winch log.");
+    }
+
+    private static void OnGameEnded()
+    {
+        active = false;
+        if (survey != null) UnityEngine.Object.Destroy(survey.gameObject);
+        survey = null;
+    }
+
+    public sealed class SurveyMarks : MonoBehaviour
+    {
+        private int mark;
+        private void Update()
+        {
+            if (!active || survey != this || !Input.GetKeyDown(KeyCode.F8)) return;
+            var gate = CheckStore();
+            if (!gate.Open)
+            {
+                WinchCore.Log.Warn("[Drowned Ledger] Survey mark refused. " + gate.Reason);
+                return;
+            }
+            var player = GameManager.Instance.Player;
+            if (player == null) return;
+            var p = player.transform.position;
+            if (float.IsNaN(p.x) || float.IsInfinity(p.x) ||
+                float.IsNaN(p.y) || float.IsInfinity(p.y) ||
+                float.IsNaN(p.z) || float.IsInfinity(p.z)) return;
+            WinchCore.Log.Info(FormattableString.Invariant(
+                $"[Drowned Ledger] Survey {++mark}: x={p.x:F2} y={p.y:F2} z={p.z:F2}"));
+        }
+    }
+}

@@ -1,0 +1,116 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using DrownedLedger;
+
+internal static class Program
+{
+    private static readonly DlcGate FixtureGate = DlcGate.Check(_ => EntitlementStatus.Owned);
+    private static int checks;
+    private static void Demand(bool ok, string text)
+    {
+        if (!ok) throw new Exception(text);
+        checks++;
+    }
+    private static void Reject<T>(Action work) where T : Exception
+    {
+        try { work(); } catch (T) { checks++; return; }
+        throw new Exception("Expected " + typeof(T).Name);
+    }
+    private static LastLight BuyAndReachBellmouth()
+    {
+        var trip = LastLight.Start(FixtureGate);
+        Reject<InvalidOperationException>(() => trip.BuyWinch());
+        trip.Sail(Water.FishingGround);
+        Reject<InvalidOperationException>(() => trip.Fish(Catch.WakeEel));
+        trip.Fish(Catch.Wicksprat);
+        trip.Fish(Catch.Wicksprat);
+        trip.Fish(Catch.Brassfin);
+        Demand(trip.OccupiedSlots == 4, "Hold should reflect actual catch sizes");
+        trip.Sail(Water.Harbor);
+        Demand(trip.SellCatch() == 148 && trip.SellCatch() == 0, "Sell once: 148");
+        trip.BuyWinch();
+        Demand(trip.Credits == 8 && trip.Winch, "Pay 260 from 268");
+        Reject<InvalidOperationException>(() => trip.BuyWinch());
+        trip.Sail(Water.BellmouthEdge);
+        return trip;
+    }
+    // Trial-only persistence. Never point this at a Unity profile or save.
+    private static LastLight VerifyHarborSnapshot(LastLight trip)
+    {
+        var folder = Directory.CreateTempSubdirectory("drowned-ledger-trial-");
+        try
+        {
+            var savePath = Path.Combine(folder.FullName, "last-light.trial.json");
+            var staging = savePath + ".next";
+            var snapshot = trip.Export();
+            using (var stream = File.Open(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, snapshot);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(staging, savePath, overwrite: true);
+            using var read = File.OpenRead(savePath);
+            return LastLight.Restore(FixtureGate, JsonSerializer.Deserialize<Snapshot>(read));
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    private static int Verify()
+    {
+        foreach (Dlc d in Enum.GetValues(typeof(Dlc)))
+        foreach (var state in new[] { EntitlementStatus.NotOwned, EntitlementStatus.Unknown })
+        {
+            var gate = DlcGate.Check(slot => slot == d ? state : EntitlementStatus.Owned);
+            Demand(!gate.Open && gate.Reason.Contains(d.ToString()), "Must name missing DLC");
+            Reject<InvalidOperationException>(() => LastLight.Start(gate));
+            Reject<InvalidOperationException>(() => LastLight.Restore(gate, new Snapshot()));
+        }
+        Reject<InvalidOperationException>(() => LastLight.Start(DlcGate.Check(_ => throw new IOException("Offline store"))));
+        var t = BuyAndReachBellmouth();
+        Reject<InvalidOperationException>(() => t.Export());
+        t.HookRay();
+        Reject<InvalidOperationException>(() => t.Sail(Water.Harbor));
+        t.CutLine();
+        Demand(!t.Towing && t.Place == Water.BellmouthEdge, "Free to cut the tow and stay at sea");
+        t.HookRay();
+        Demand(t.TowHome(Route.OpenWater, Helm.GunIt) == StepResult.LineParted, "Bad throttle on exposed route loses the tow");
+        Reject<InvalidOperationException>(() => t.SellRay());
+        t.Sail(Water.BellmouthEdge); t.HookRay();
+        Demand(t.TowHome(Route.LeeOfTheReef, Helm.Ease) == StepResult.ArrivedWithTow, "Sheltered slow tow");
+        var read = VerifyHarborSnapshot(t);
+        Demand(read.Winch && read.Credits == 8 && read.DeliveredTow && !read.Towing, "Save before payout preserves the moored catch");
+        var ray = read.SellRay();
+        Demand((ray == 1800 || ray == 2600) && read.Credits == 8+ray, "Correct payout");
+        Reject<InvalidOperationException>(() => read.SellRay());
+        var bad = read.Export(); bad.Cargo = new[] { 7,7,7 };
+        Reject<FormatException>(() => LastLight.Restore(FixtureGate, bad));
+        bad = read.Export(); bad.Credits = "999";
+        Reject<FormatException>(() => LastLight.Restore(FixtureGate, bad));
+        bad = read.Export(); bad.Version++;
+        Reject<FormatException>(() => LastLight.Restore(FixtureGate, bad));
+        bad = read.Export();
+        bad.LifetimeSales = "99999999999999999999999999999999999999";
+        bad.Credits = (System.Numerics.BigInteger.Parse(bad.LifetimeSales)-140).ToString();
+        Demand(LastLight.Restore(FixtureGate,bad).Credits.ToString()==bad.Credits, "Ledger round trips above 64-bit capacity");
+        Console.WriteLine($"PASS {checks} Last Light checks (offline fixtures, not a DREDGE launch).");
+        return 0;
+    }
+    private static int Demo()
+    {
+        var t = BuyAndReachBellmouth();
+        Console.WriteLine("LAST LIGHT • OFFLINE REHEARSAL — fixture DLC entitlements, no game files");
+        Console.WriteLine($"Sold the first catch for $148; bought a $260 winch; balance ${t.Credits}.");
+        t.HookRay();
+        var result = t.TowHome(Route.LeeOfTheReef, Helm.Ease);
+        Console.WriteLine($"{result}: the Cathedral Ray made it home after the sheltered crossing.");
+        var reload = LastLight.Restore(FixtureGate, JsonSerializer.Deserialize<Snapshot>(JsonSerializer.Serialize(t.Export())));
+        Console.WriteLine($"Reopened harbor snapshot; sold ray for ${reload.SellRay()}; balance ${reload.Credits}.");
+        return 0;
+    }
+    private static int Main(string[] args)
+    {
+        return args.SequenceEqual(new[] { "--demo" }) ? Demo() : args.Length == 0 ? Verify() : 2;
+    }
+}
