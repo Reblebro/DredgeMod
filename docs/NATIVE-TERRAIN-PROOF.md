@@ -86,3 +86,26 @@ The separately compiled harbor ledger uses F4 for local chart-study upgrades
 and F6 to show farther and higher-value **existing** stocked fishing leads.
 It does not restock the sea or alter the base price of a fish. Shore
 installation and exotic-fish placement are independent next steps.
+
+F2 opens a Traveling Merchant page from the native dock registry. It selects
+a loaded stock pontoon only if it actually offers both a fish buyer and a
+shipyard. Hull upgrades are shown only if the dock has that destination.
+There is no remote trade, teleport, invented stock, or guaranteed safe route.
+A developer build may prefer a closer Last Light berth if the loaded custom
+assets pass the same-speaker check for all three services. This lookup does
+not install the new merchant.
+
+## Ranked shoal proof
+
+In the opt-in native circuit build, the first and second harbor chart upgrades
+can also change what one eligible Last Light shoal yields. The circuit must
+be active and a viable stock fish pool must be present beside the approach
+buoy. The rank adapter substitutes one entry using an ordinary fish already
+found in a loaded nearby pool. It preserves the pool length, other fish,
+cargo footprint, tackle and minigame type, day/night requirements, identity,
+remaining stock and restock rules. Shared definitions, special fish,
+quest requirements, weighted or time-specific pools are skipped. The original
+list is restored when the circuit clears or the session ends, unless another
+mod has independently replaced it. There are no custom fish IDs in the
+player's inventory. Test the actual catch on a copied save before offering
+the ranked shoal to players; if no compatible shoal is loaded, make no change.

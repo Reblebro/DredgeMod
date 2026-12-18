@@ -16,6 +16,7 @@ public static class WinchAdapter
     private static HarborSoundings soundings;
     private static HarborCharterPanel charter;
     private static CatchWorkshopPanel catchWorkshop;
+    private static TravelingMerchantLedger merchant;
 #if LAST_LIGHT_TERRAIN_DEV
     private static LastLightTerrainPreview terrainPreview;
     private static IslandCircuitPanel circuit;
@@ -72,6 +73,8 @@ public static class WinchAdapter
         charter.Bind(CheckStore);
         catchWorkshop = obj.AddComponent<CatchWorkshopPanel>();
         catchWorkshop.Bind(CheckStore);
+        merchant = obj.AddComponent<TravelingMerchantLedger>();
+        merchant.Bind(CheckStore);
         soundings = obj.AddComponent<HarborSoundings>();
         soundings.Bind(CheckStore, catchWorkshop.Workshop);
 #if LAST_LIGHT_TERRAIN_DEV
@@ -80,7 +83,7 @@ public static class WinchAdapter
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DROWNED_LEDGER_TERRAIN_PREVIEW")))
         {
             circuit = obj.AddComponent<IslandCircuitPanel>();
-            circuit.Bind(CheckStore, catchWorkshop.QueueIslandBonus);
+            circuit.Bind(CheckStore, catchWorkshop.QueueIslandBonus, catchWorkshop.Workshop);
         }
 #endif
         active = true;
@@ -90,6 +93,8 @@ public static class WinchAdapter
     private static void OnGameEnded()
     {
         active = false;
+        if (merchant != null) merchant.Stop();
+        merchant = null;
         if (catchWorkshop != null) catchWorkshop.Stop();
         catchWorkshop = null;
 #if LAST_LIGHT_TERRAIN_DEV

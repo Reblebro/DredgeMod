@@ -116,6 +116,12 @@ internal static class Program
         Demand(islandRun.Visit(0, 5) && islandRun.LogbookScore == 20 && !islandRun.Visit(0, 4), "First landfall counts once");
         Demand(islandRun.Visit(1, 2) && islandRun.Visit(2, 0) && islandRun.Complete &&
                islandRun.LogbookScore == 155 && !islandRun.Visit(2, 1), "Three physical landfalls complete the course");
+        Demand(!FishGroundRank.Accepts(0, 20, 30) && !FishGroundRank.Accepts(1, 30, 30),
+               "No unbought upgrade and no sidegrade");
+        Demand(FishGroundRank.Accepts(1, 30, 48) && !FishGroundRank.Accepts(1, 30, 68),
+               "First fishing rank supports bounded better catch");
+        Demand(FishGroundRank.Accepts(2, 30, 68) && !FishGroundRank.Accepts(2, 30, 91),
+               "Second rank opens more expensive fish without extreme jumps");
         var portContracts = new IslandFishingContracts();
         Demand(portContracts.Record(0, 5, "fish", 18) == 0, "No port payout before buoy arrival");
         portContracts.Arrive(0);

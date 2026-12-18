@@ -26,6 +26,8 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
     };
     private Func<DlcGate> gate;
     private Action<int> pay;
+    private CatchWorkshop workshop;
+    private readonly RankedFishingGround upgradedWater = new RankedFishingGround();
     private bool hooked;
     private readonly IslandFishingContracts contracts = new IslandFishingContracts();
     private readonly Mesh[] meshes = new Mesh[3];
@@ -38,11 +40,12 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
     private string note = "";
     private float noticeUntil;
 
-    internal void Bind(Func<DlcGate> check, Action<int> stageBonus)
+    internal void Bind(Func<DlcGate> check, Action<int> stageBonus, CatchWorkshop catchWorkshop)
     {
         if (hooked) return;
         gate = check;
         pay = stageBonus;
+        workshop = catchWorkshop;
         DredgeEvent.OnFishCaught += FishCaught;
         hooked = true;
     }
@@ -163,7 +166,12 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
             run = new IslandRun();
             scene = SceneManager.GetActiveScene().handle;
             root.SetActive(true);
-            Notice("Circuit ready. Sail past all three approach buoys.");
+            if (workshop.ChartRank > 0 &&
+                upgradedWater.TryStage(game, Marks[0], new Vector2(player.x,player.z), workshop.ChartRank))
+                Notice("Richer fish is available at a Last Light shoal: " + upgradedWater.UpgradeName + ".");
+            else
+                Notice(workshop.ChartRank > 0 ? "Circuit ready. No compatible shoal to upgrade in this session." :
+                    "Circuit ready. Sail past all three approach buoys.");
         }
         catch (Exception ex) { Stop(); Notice(ex.Message); }
     }
@@ -229,12 +237,19 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
                 else HarborLedgerSkin.Note("Pass a buoy to open its local fishing contract. Stock fishing unchanged.");
             }
         }
-        if (Time.unscaledTime < noticeUntil) HarborLedgerSkin.Note(note);
+        if (upgradedWater.UpgradeName != null)
+        {
+            var target = upgradedWater.Position;
+            HarborLedgerSkin.Note(FormattableString.Invariant(
+                $"Ranked shoal: {upgradedWater.UpgradeName} · X {target.x:F0} Z {target.z:F0}"));
+        }
+        else if (Time.unscaledTime < noticeUntil) HarborLedgerSkin.Note(note);
         HarborLedgerSkin.End();
     }
 
     internal void Stop()
     {
+        upgradedWater.Restore();
         run = null;
         if (root != null) { root.SetActive(false); Destroy(root); root = null; }
         for (int i=0; i<3; i++)
