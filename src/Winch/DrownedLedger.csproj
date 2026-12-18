@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion>
+    <AssemblyName>DrownedLedger</AssemblyName><Deterministic>true</Deterministic>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Core/LastLight.cs" Link="LastLight.cs" />
+    <Reference Include="System.Numerics" />
+    <PackageReference Include="DredgeGameLibs" Version="1.5.2" PrivateAssets="all" />
+    <PackageReference Include="Winch" Version="0.6.2" PrivateAssets="all" />
+    <None Update="mod_meta.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

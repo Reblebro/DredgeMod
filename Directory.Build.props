@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- This repository uses Git SHA-256, which the .NET 8 SourceLink Git task cannot read. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+</Project>

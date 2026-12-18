@@ -1,0 +1,5 @@
+**/bin/
+**/obj/
+*.user
+last-light.trial.json
+artifacts/

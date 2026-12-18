@@ -1,0 +1,30 @@
+name: Verify Last Light and compile the Winch survey
+on:
+  push:
+    paths: ['src/**', 'tools/**', 'Directory.Build.props', '.github/workflows/last-light.yml']
+  pull_request:
+    paths: ['src/**', 'tools/**', 'Directory.Build.props', '.github/workflows/last-light.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project tools/Trial -c Release
+      - run: dotnet run --project tools/Trial -c Release -- --demo
+      - run: dotnet build src/Winch -c Release
+      - name: Collect only our assembly and manifest
+        run: |
+          mkdir -p artifacts/omnivareth.drownedledger
+          cp src/Winch/bin/Release/net48/DrownedLedger.dll src/Winch/mod_meta.json README.md artifacts/omnivareth.drownedledger/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drowned-ledger-survey-probe-not-a-release
+          path: artifacts/
+          if-no-files-found: error
