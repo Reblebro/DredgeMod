@@ -55,6 +55,16 @@ internal static class HarborLedgerSkin
         GUI.color = previous;
     }
 
+    // Reserve both left-side stock controls and the top-right DREDGE hints.
+    public static Rect RightSlot(float preferredWidth, float height, bool upper)
+    {
+        float w = Mathf.Min(preferredWidth,Screen.width*.45f);
+        float x = Screen.width - w - 20f;
+        float y = upper ? Mathf.Clamp(Screen.height*.20f, 112f, 172f) :
+            Mathf.Max(16f,Screen.height - height - 62f);
+        return new Rect(x,y,w,height);
+    }
+
     public static void Begin(Rect frame, string section, string heading)
     {
         EnsureStyles();

@@ -28,7 +28,7 @@ public sealed class HarborSoundings : MonoBehaviour
 
     private void Update()
     {
-        if (lines != null && Time.unscaledTime >= shownUntil) lines = null;
+        if (lines != null && (Time.unscaledTime >= shownUntil || Input.GetKeyDown(KeyCode.F2))) lines = null;
         if (verifyDlc == null || !Input.GetKeyDown(KeyCode.F6)) return;
         if (lines != null) { lines = null; return; }
         var access = verifyDlc();
@@ -90,10 +90,9 @@ public sealed class HarborSoundings : MonoBehaviour
     private void OnGUI()
     {
         if (lines == null) return;
-        float width = Mathf.Min(Screen.width - 32f, 430f);
-        if (width < 220f) return;
-        float top = Mathf.Max(12f, Screen.height - 207f);
-        HarborLedgerSkin.Begin(new Rect(16, top, width, 190), "LAST LIGHT  /  F6 TO CLOSE", "Fishing chart");
+        Rect slot = HarborLedgerSkin.RightSlot(510, 190, true);
+        if (slot.width < 245) return;
+        HarborLedgerSkin.Begin(slot, "LAST LIGHT  /  F6 TO CLOSE", "Fishing chart");
         foreach (string line in lines) HarborLedgerSkin.Text(line);
         HarborLedgerSkin.Note("Loaded fish leads only. Prices and access may differ.");
         HarborLedgerSkin.End();

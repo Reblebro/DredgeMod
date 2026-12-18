@@ -31,6 +31,7 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
 
     private void Update()
     {
+        if (Input.GetKeyDown(KeyCode.F6)) visible = false;
         if (gate == null || !Input.GetKeyDown(KeyCode.F2)) return;
         if (visible) { visible = false; return; }
         if (!gate().Open) return;
@@ -79,9 +80,9 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
     private void OnGUI()
     {
         if (!visible) return;
-        float width = Mathf.Min(465,Screen.width-32);
-        if (width < 260) return;
-        HarborLedgerSkin.Begin(new Rect(16,28,width,182), "LAST LIGHT  /  F2 TO CLOSE", "Traveling Merchant");
+        Rect slot = HarborLedgerSkin.RightSlot(465, 182, true);
+        if (slot.width < 245) return;
+        HarborLedgerSkin.Begin(slot, "LAST LIGHT  /  F2 TO CLOSE", "Traveling Merchant");
         if (!Valid(selected))
             HarborLedgerSkin.Note("No active fish-buying pontoon with a shipyard is loaded nearby.");
         else

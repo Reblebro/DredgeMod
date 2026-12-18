@@ -13,6 +13,7 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
 {
     private static readonly string[] Islands = { "Last Light", "Gallows Keys", "Bellmouth" };
     private const float Scale = .30f;
+    private const float ApproachRange = 40;
     // Fixed to the east/west strip in Axl's real sampled leg; island centers
     // are offset from that sailed corridor, not claimed as surveyed water.
     private static readonly Vector2[] Centers = {
@@ -36,6 +37,9 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
     private IslandRun run;
     private int scene;
     private float distance;
+    private bool guideOpen;
+    private float approachDistance;
+    private string approachHeading = "";
     private string heading = "";
     private string note = "";
     private float noticeUntil;
@@ -166,11 +170,12 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
             run = new IslandRun();
             scene = SceneManager.GetActiveScene().handle;
             root.SetActive(true);
-            if (workshop.ChartRank > 0 &&
+            bool useRankedShoal = Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1";
+            if (useRankedShoal && workshop.ChartRank > 0 &&
                 upgradedWater.TryStage(game, Marks[0], new Vector2(player.x,player.z), workshop.ChartRank))
                 Notice("Richer fish is available at a Last Light shoal: " + upgradedWater.UpgradeName + ".");
             else
-                Notice(workshop.ChartRank > 0 ? "Circuit ready. No compatible shoal to upgrade in this session." :
+                Notice(useRankedShoal && workshop.ChartRank > 0 ? "Circuit ready. No compatible shoal to upgrade in this session." :
                     "Circuit ready. Sail past all three approach buoys.");
         }
         catch (Exception ex) { Stop(); Notice(ex.Message); }
@@ -185,29 +190,24 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
         if (boat == null) return;
         var p = boat.transform.position;
         var horizontal = new Vector2(p.x,p.z);
+        if (guideOpen || Input.GetKeyDown(KeyCode.F3))
+        {
+            approachDistance = Vector2.Distance(horizontal, Marks[0]);
+            approachHeading = Heading(boat.transform, horizontal, Marks[0]);
+        }
         if (Input.GetKeyDown(KeyCode.F3))
         {
             if (root != null) { Stop(); Notice("Circuit cleared."); return; }
             if (!gate().Open) return;
-            if (boat.IsDocked) { Notice("Undock before opening the circuit."); return; }
-            float toStart = Vector2.Distance(horizontal, Marks[0]);
-            if (toStart > 32)
-            {
-                var delta = Marks[0] - horizontal;
-                var facing = boat.transform.InverseTransformDirection(new Vector3(delta.x, 0, delta.y));
-                string relative = Math.Abs(facing.x) > Math.Abs(facing.z)
-                    ? (facing.x > 0 ? "starboard" : "port") : (facing.z > 0 ? "ahead" : "astern");
-                Notice(FormattableString.Invariant($"Start {toStart:F0} units {relative}. Get within 32 units; press F3 again."));
-                return;
-            }
+            if (boat.IsDocked) { guideOpen = false; Notice("Undock before opening the circuit."); return; }
+            if (approachDistance > ApproachRange) { guideOpen = !guideOpen; return; }
+            if (Time.timeScale <= 0) { Notice("Return to the helm before opening the circuit."); return; }
+            guideOpen = false;
             Mount(game,p);
         }
         if (run == null || run.Complete || boat.IsDocked || Time.timeScale <= 0) return;
         distance = Vector2.Distance(horizontal,Marks[run.Next]);
-        var target = Marks[run.Next] - horizontal;
-        var local = boat.transform.InverseTransformDirection(new Vector3(target.x, 0, target.y));
-        heading = distance < 5 ? "at the buoy" : Math.Abs(local.x) > Math.Abs(local.z)
-            ? (local.x > 0 ? "starboard" : "port") : (local.z > 0 ? "ahead" : "astern");
+        heading = distance < 5 ? "at the buoy" : Heading(boat.transform, horizontal, Marks[run.Next]);
         if (distance <= 5 && gate().Open && run.Visit(run.Next,distance))
         {
             int arrived = run.Next-1;
@@ -216,13 +216,27 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
         }
     }
 
+    private static string Heading(Transform boat, Vector2 from, Vector2 to)
+    {
+        var delta = to-from;
+        var dir = boat.InverseTransformDirection(new Vector3(delta.x, 0, delta.y));
+        return Math.Abs(dir.x) > Math.Abs(dir.z)
+            ? (dir.x > 0 ? "starboard" : "port") : (dir.z > 0 ? "ahead" : "astern");
+    }
+
     private void OnGUI()
     {
-        if (run == null && Time.unscaledTime >= noticeUntil) return;
-        float width = Mathf.Min(535, Screen.width-32);
-        if (width < 280) return;
-        HarborLedgerSkin.Begin(new Rect(16, Mathf.Max(10,Screen.height-168), width, 150),
+        if (run == null && !guideOpen && Time.unscaledTime >= noticeUntil) return;
+        Rect slot = HarborLedgerSkin.RightSlot(535, 148, false);
+        if (slot.width < 245) return;
+        HarborLedgerSkin.Begin(slot,
             "LAST LIGHT  /  F3 TO CLOSE", "Island logbook");
+        if (guideOpen)
+        {
+            HarborLedgerSkin.Text(approachDistance <= ApproachRange ? "You’re in range. Press F3 to open the circuit." :
+                 FormattableString.Invariant($"Start {approachDistance:F0} units {approachHeading}."));
+            HarborLedgerSkin.Note(approachDistance > ApproachRange ? "Sail within 40 units. F3 hides this guide." : "The game still checks water and obstacles before placing scenery.");
+        }
         if (run != null)
         {
             HarborLedgerSkin.Text(run.Complete ? $"3/3 landfalls · logbook score {run.LogbookScore}" :
@@ -249,6 +263,7 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
 
     internal void Stop()
     {
+        guideOpen = false;
         upgradedWater.Restore();
         run = null;
         if (root != null) { root.SetActive(false); Destroy(root); root = null; }

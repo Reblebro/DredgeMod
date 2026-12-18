@@ -2,7 +2,7 @@
 
 On the same loaded DREDGE world, sail the stretch sampled by Axl's successful
 F7 run (last trace: X −911.51/Z −187.64 to X −1005.56/Z −182.05).
-Undock, then press F3 afloat within 32 units of X −930/Z −180. No F7 survey is
+Undock, then press F3 afloat within 40 units of X −930/Z −180. No F7 survey is
 required. Follow the HUD's directions past the three approach buoys and
 receive a separate 20 → 45 → 90 logbook score. You can stop at any point by
 pressing F3 and keep using the existing F4 Catch Workshop. The boat never
@@ -36,3 +36,13 @@ per loaded session. Turn them in through F4 while docked. Leaving and
 reopening F3 does not pay a port twice. Fish and native sell prices are
 unchanged. The source passes compile/offline checks independently of
 in-game population and behavior; this change is not in the first F3 ZIP.
+
+The revised approach guide appears at the lower right, clear of the game's
+bottom-left controls. F3 opens the live distance and heading at sea. Once
+within 40 units, press F3 to place the preview subject to the stock water and
+overlap checks; it never auto-places on crossing a threshold. F2 and F6
+share the upper-right ledger slot instead of drawing over each other.
+
+Changing the actual stock fishing pool is off by default. Only a developer
+launch with `DROWNED_LEDGER_RANKED_SHOAL=1` can enable that separate experiment.
+The normal F4 chart and F6 fish leads continue to work without it.
