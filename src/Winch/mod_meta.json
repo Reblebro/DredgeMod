@@ -1,8 +1,8 @@
 {
-  "Name": "The Drowned Ledger — Survey Probe",
+  "Name": "The Drowned Ledger — Survey and Tow Lab",
   "Author": "Omnivareth",
   "ModGUID": "omnivareth.drownedledger",
-  "Version": "0.0.1",
+  "Version": "0.0.2",
   "MinWinchVersion": "0.6.2",
   "ModAssembly": "DrownedLedger.dll",
   "Entrypoint": "DrownedLedger.WinchAdapter/Initialize"

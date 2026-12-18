@@ -12,15 +12,18 @@ The in-game survey reads the game's own entitlement manager; missing or unknown
 ownership disables the survey. The offline simulator uses clearly labelled
 test fixtures, not actual ownership checks.
 
-## Current checkpoint: survey probe and Last Light rules
+## Current checkpoint: Last Light and Tow Lab
 
 - **Offline:** fish, sell, pay for the winch, tow a Cathedral Ray through
   sheltered or exposed water, and restore a Last Light snapshot before payout.
   Coordinates, movement, fishing and prices here are modeled, not inside DREDGE.
-- **In game:** the source builds a read-only Winch survey probe. F8 records the
-  boat's coordinates to the Winch log only when all three DLCs are verified in
-  a running game. No base save writes, unlocks, new fishing spots, map, or assets
-  are loaded by this probe. Native game/Proton runtime is still unverified.
+- **In-game test build:** F8 surveys the boat’s coordinates. F9 starts or cuts
+  the opt-in Tow Lab: your existing boat motion drives a temporary visible
+  tow line with a load and strain readout. It uses still water in-game for now
+  and does not apply forces to the real hull. The lab does not write saves or
+  money, create catch inventory, open Last Light, or unlock anything. Both
+  tools require all three gameplay DLCs. Native game/Proton runtime is still
+  unverified. See [Tow Lab design and checks](docs/TOW-LAB.md).
   If testing, use an isolated installation/profile and a copied save, never your
   only live save. To remove it, close the game and remove only this mod's folder.
 
@@ -38,10 +41,11 @@ assemblies.
 python3 -B -m unittest discover -s tools/Survey -v
 dotnet run --project tools/Trial -c Release
 dotnet run --project tools/Trial -c Release -- --demo
+dotnet run --project tools/Trial -c Release -- --tow
 dotnet build src/Winch -c Release
 ```
 
-The GitHub workflow builds the probe and retains only the project DLL, Winch
+The GitHub workflow builds the test mod and retains only the project DLL, Winch
 manifest, and this readme as a **test artifact**, not an expansion release.
 After verifying the probe on the target install, use the actual chart and
 coordinates to place one Last Light dock before adding the rest of the islands.

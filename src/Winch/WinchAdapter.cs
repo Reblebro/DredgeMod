@@ -11,6 +11,7 @@ public static class WinchAdapter
     private static bool initialized;
     private static bool active;
     private static SurveyMarks survey;
+    private static TowTelemetry towTelemetry;
 
     public static void Initialize()
     {
@@ -52,13 +53,17 @@ public static class WinchAdapter
         }
         var obj = new GameObject("Drowned Ledger | read-only survey");
         survey = obj.AddComponent<SurveyMarks>();
+        towTelemetry = obj.AddComponent<TowTelemetry>();
+        towTelemetry.Bind(CheckStore);
         active = true;
-        WinchCore.Log.Info("[Drowned Ledger] All three gameplay DLC entitlements verified. F8 records a survey coordinate in the Winch log.");
+        WinchCore.Log.Info("[Drowned Ledger] All three gameplay DLC entitlements verified. F8 records a survey coordinate; F9 toggles the read-only Tow Lab.");
     }
 
     private static void OnGameEnded()
     {
         active = false;
+        if (towTelemetry != null) towTelemetry.Stop();
+        towTelemetry = null;
         if (survey != null) UnityEngine.Object.Destroy(survey.gameObject);
         survey = null;
     }
