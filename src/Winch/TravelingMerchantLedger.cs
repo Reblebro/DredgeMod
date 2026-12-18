@@ -21,6 +21,9 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
     private Dock selected;
     private bool visible;
     private string title;
+#if LAST_LIGHT_TERRAIN_DEV
+    private string islandStatus;
+#endif
 
     internal void Bind(Func<DlcGate> check) => gate = check;
     internal void Stop() { selected = null; visible = false; gate = null; }
@@ -43,31 +46,39 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
         var game = GameManager.Instance;
         if (game == null || game.Player == null) return;
         var player = game.Player.transform.position;
-        selected = DockUtil.GetAllDocks().Where(d => Valid(d) &&
+        var pontoons = DockUtil.GetAllDocks().Where(d => Valid(d) &&
             d.Data.Id.StartsWith("dock.pontoon-", StringComparison.Ordinal) &&
             d.destinations.Any(x => x is ShipyardDestination))
-            .OrderBy(d => PlanarDistance(player,d.transform.position))
-            .FirstOrDefault();
+            .OrderBy(d => PlanarDistance(player,d.transform.position)).ToArray();
+        selected = pontoons.FirstOrDefault();
 #if LAST_LIGHT_TERRAIN_DEV
-        // All loaded island ports must resolve the same native SpeakerData.
-        // An incomplete or inconsistent port does not replace a known stock merchant.
+        // Matching three island menus to each other is not enough: they
+        // could all reference a different vendor. Anchor to the intersection
+        // of the live stock pontoon's buy and shipyard speakers.
+        var nativeSpeakers = pontoons.SelectMany(d => d.destinations.Where(Buyer)
+            .Where(m => m.SpeakerData != null && d.destinations.OfType<ShipyardDestination>()
+                .Any(y => ReferenceEquals(y.SpeakerData, m.SpeakerData)))
+            .Select(m => m.SpeakerData)).Distinct().Take(2).ToArray();
         Dock bestIsland = null;
-        SpeakerData shared = null;
         bool identityConflict = false;
+        bool loadedIsland = false;
+        islandStatus = null;
         foreach (string berth in IslandBerths)
         {
             var candidate = DockUtil.GetModdedDock(berth);
-            if (!Valid(candidate)) continue;
-            var buyer = candidate.destinations.FirstOrDefault(Buyer);
-            var yard = candidate.destinations.OfType<ShipyardDestination>().FirstOrDefault();
-            var upgrades = candidate.destinations.OfType<UpgradeDestination>().FirstOrDefault();
-            var speaker = buyer?.SpeakerData;
-            if (speaker == null || yard?.SpeakerData != speaker || upgrades?.SpeakerData != speaker ||
-                (shared != null && shared != speaker) || !IslandBerthCheck.Ready(candidate))
+            if (candidate == null || !candidate.gameObject.scene.isLoaded) continue;
+            loadedIsland = true;
+            if (nativeSpeakers.Length != 1 || !Valid(candidate) ||
+                !IslandBerthCheck.Ready(candidate, nativeSpeakers[0]))
             { identityConflict = true; break; }
-            shared = speaker;
             if (bestIsland == null || PlanarDistance(player,candidate.transform.position) <
                 PlanarDistance(player,bestIsland.transform.position)) bestIsland = candidate;
+        }
+        if (loadedIsland && identityConflict)
+        {
+            islandStatus = nativeSpeakers.Length != 1 ? "Could not confirm the original Traveling Merchant." :
+                "An island berth has incomplete services or the wrong merchant.";
+            WinchCore.Log.Warn("[Drowned Ledger] " + islandStatus + " Keeping the stock pontoon listing.");
         }
         if (!identityConflict && bestIsland != null &&
             (selected == null || PlanarDistance(player,bestIsland.transform.position) <
@@ -117,6 +128,9 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
             HarborLedgerSkin.Note(services);
             HarborLedgerSkin.Note("Sail and dock normally. Distance is straight-line, not a safe-route guarantee.");
         }
+#if LAST_LIGHT_TERRAIN_DEV
+        if (islandStatus != null) HarborLedgerSkin.Note(islandStatus);
+#endif
         HarborLedgerSkin.End();
     }
 }

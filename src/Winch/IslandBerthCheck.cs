@@ -1,4 +1,5 @@
 #if LAST_LIGHT_TERRAIN_DEV
+using System;
 using System.Linq;
 using Winch.Core;
 using Winch.Util;
@@ -9,9 +10,9 @@ namespace DrownedLedger;
 // service readiness; does not force a dock, save, rest, or purchase.
 internal static class IslandBerthCheck
 {
-    internal static bool Ready(Dock dock)
+    internal static bool Ready(Dock dock, SpeakerData originalMerchant)
     {
-        if (dock == null || dock.Data == null || !dock.gameObject.scene.isLoaded)
+        if (originalMerchant == null || dock == null || dock.Data == null || !dock.gameObject.scene.isLoaded)
             return false;
         var registered = DockUtil.GetModdedDock(dock.Data.Id);
         if (registered == null || registered.dockPOI == null ||
@@ -20,13 +21,18 @@ internal static class IslandBerthCheck
         bool rest = dock.GetComponentInChildren<RestDestination>(true) != null;
         bool depart = dock.GetComponentInChildren<UndockDestination>(true) != null;
         bool recoveryDock = DockUtil.GetDock("dock.outcast-isle") != null;
-        bool market = dock.destinations != null && dock.destinations.OfType<MarketDestination>()
-            .Any(m => !(m is ShipyardDestination) && m.SpeakerData != null &&
-                      (m.ItemSubtypesBought & ItemSubtype.FISH) != 0);
-        bool yard = dock.destinations != null && dock.destinations.OfType<ShipyardDestination>()
-            .Any(s => s.SpeakerData != null && s.marketTabs != null && s.marketTabs.Count > 0);
-        bool upgrade = dock.destinations != null && dock.destinations.OfType<UpgradeDestination>()
-            .Any(x => x.SpeakerData != null);
+        var markets = dock.destinations?.OfType<MarketDestination>()
+            .Where(m => !(m is ShipyardDestination)).ToArray();
+        var yards = dock.destinations?.OfType<ShipyardDestination>().ToArray();
+        var upgrades = dock.destinations?.OfType<UpgradeDestination>().ToArray();
+        bool market = markets?.Length == 1 &&
+            ReferenceEquals(markets[0].SpeakerData, originalMerchant) &&
+            (markets[0].ItemSubtypesBought & ItemSubtype.FISH) != 0;
+        bool yard = yards?.Length == 1 &&
+            ReferenceEquals(yards[0].SpeakerData, originalMerchant) &&
+            yards[0].marketTabs != null && yards[0].marketTabs.Count > 0;
+        bool upgrade = upgrades?.Length == 1 &&
+            ReferenceEquals(upgrades[0].SpeakerData, originalMerchant);
         WinchCore.Log.Info($"[Drowned Ledger] Berth services {dock.Data.Id}: rest={rest}, depart={depart}, fish-counter={market}, shipyard={yard}, upgrades={upgrade}, stock-save-fallback={recoveryDock}. No save proof yet.");
         return rest && depart && market && yard && upgrade && recoveryDock;
     }
