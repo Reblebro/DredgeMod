@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="690" viewBox="0 0 1000 690" role="img" aria-labelledby="title desc">
+<title id="title">The Drowned Ledger: proposed expansion chart</title>
+<desc id="desc">Last Light is at the south; Gallows Keys sit northwest, Gilded Wake northeast, Bellmouth east, Unlit Crown north. The sheltered tow uses the lee of the keys; the exposed route is more direct.</desc>
+<defs>
+  <linearGradient id="sea" x2=".8" y2="1"><stop stop-color="#081922"/><stop offset="1" stop-color="#112d31"/></linearGradient>
+  <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0H0V56" fill="none" stroke="#b4ba95" opacity=".11"/></pattern>
+</defs>
+<path fill="url(#sea)" d="M0 0h1000v690H0z"/><path fill="url(#grid)" d="M0 0h1000v690H0z"/>
+<rect x="15" y="15" width="970" height="660" rx="7" fill="none" stroke="#96855e"/>
+<g fill="#f4ddb1" font-family="Georgia, serif"><text x="40" y="58" font-size="32" letter-spacing="4">THE DROWNED LEDGER</text><text x="42" y="84" font-size="16" fill="#a7b4a0">LAST LIGHT AND THE OUTER ISLES · CONCEPT CHART</text></g>
+<g fill="none" stroke="#8cbaab" opacity=".22" stroke-width="2">
+<path d="M905 248Q756 245 721 337T776 505Q907 528 949 426T905 248Z"/>
+<path d="M899 281Q791 264 761 349T796 477Q898 501 919 418T899 281Z"/>
+<path d="M885 315Q818 304 794 356T819 447Q885 459 894 409T885 315Z"/>
+<path d="M206 264q72-85 172-27t-8 147q-70 52-177-4t13-116Z"/>
+<path d="M221 252q81-83 179-22t4 163q-86 67-219 1t36-142Z"/>
+</g>
+<g fill="#728069" stroke="#d0b188" stroke-width="2">
+<path d="M88 586l97-43 61 8 39-34 55 8 36 34-28 30-84-19-81 47-95 15Z"/>
+<path d="M257 348l14-24 33-15 28 19-8 22-31 18-23-5Z M204 287l33-39 41 14-9 27-40 14Z M313 251l39-18 23 12-6 23-31 9Z"/>
+<path d="M484 156l16-37 35-9 29 18-18 23-33 18Z M572 130l32-11 33 15-11 32-23 6-23-18Z"/>
+<path d="M698 214l49-27 37 5 12 27-27 26-37-5-32 10Z"/>
+</g>
+<g fill="none" stroke-width="4" stroke-linecap="round">
+<path d="M799 418Q697 450 573 492T376 551" stroke="#e28d70" stroke-dasharray="9 12"/>
+<path d="M799 418Q679 371 524 373T378 432Q366 483 376 551" stroke="#7ad4b9" stroke-dasharray="9 12"/>
+<path d="M460 381Q514 289 517 207T545 166M548 281Q632 243 717 234" stroke="#b5b9a1" opacity=".37" stroke-dasharray="3 10"/>
+</g>
+<g fill="#f8dda9" stroke="#14272e" stroke-width="3"><circle cx="376" cy="551" r="7"/><circle cx="799" cy="418" r="7"/><circle cx="717" cy="232" r="6"/><circle cx="545" cy="165" r="6"/></g>
+<g font-family="Georgia, serif" font-size="21" fill="#f4ddb1">
+<text x="400" y="566">Last Light</text><text x="130" y="218">Gallows Keys</text>
+<text x="710" y="174">Gilded Wake</text><text x="779" y="395">Bellmouth</text>
+<text x="461" y="106">The Unlit Crown</text>
+</g>
+<g font-family="Verdana, sans-serif" font-size="13" fill="#bdc8b1">
+<text x="400" y="590">market · shipwright · mooring</text><text x="127" y="239">wrecks · shoals · tide cuts</text>
+<text x="710" y="259">grounded steamer · optional games</text><text x="778" y="451">abyssal tow grounds</text>
+<text x="473" y="188">drowned lights · optional finale</text></g>
+<g font-family="Verdana, sans-serif" font-size="14">
+<path d="M48 640h41" stroke="#7ad4b9" stroke-width="4" stroke-dasharray="8 7"/><text x="101" y="645" fill="#e2dfbc">Lee passage · longer, sheltered</text>
+<path d="M368 640h41" stroke="#e28d70" stroke-width="4" stroke-dasharray="8 7"/><text x="422" y="645" fill="#e2dfbc">Open water · faster, exposed</text>
+<text x="720" y="645" fill="#a7b4a0">Not to scale. No placement claimed.</text>
+</g>
+<g fill="#f4ddb1" text-anchor="middle" font-family="Georgia, serif"><text x="935" y="100" font-size="18">N</text><path d="M935 108l-7 24 7-5 7 5z"/></g>
+</svg>

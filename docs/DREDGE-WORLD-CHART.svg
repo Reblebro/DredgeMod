@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="1105" viewBox="0 0 1460 1105" role="img" aria-labelledby="chart-title chart-desc">
+<title id="chart-title">DREDGE world chart with both expansions and the proposed Drowned Ledger</title>
+<desc id="chart-desc">North is up. The Iron Rig is north at J15 and the Pale Reach is south below the Marrows. Blackstone Isle is southeast of Greater Marrow. A proposed gate is west at B8 to B9, leading off the stock map to Last Light and the Drowned Ledger.</desc>
+<defs>
+<linearGradient id="sea" x1="0" x2=".85" y1="0" y2="1"><stop stop-color="#0b1f2d"/><stop offset="1" stop-color="#0c282e"/></linearGradient>
+<pattern id="outer" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M38 0H0V38" fill="none" stroke="#79bdab" stroke-opacity=".09"/></pattern>
+<style>
+.grid{fill:none;stroke:#8bb2a1;stroke-opacity:.18}.coord{font:14px monospace;text-anchor:middle;fill:#b9c9b7}
+.region{font:24px Georgia,serif;fill:#f3e3c1}.small{font:15px sans-serif;fill:#aabdb7}.new{font:23px Georgia,serif;fill:#a0e6cd}
+.tag{font:bold 14px sans-serif;letter-spacing:1.4px}.earth{fill:#726e58;stroke:#b3a783;stroke-width:2;stroke-linejoin:round}
+</style>
+</defs>
+<rect width="1460" height="1105" fill="url(#sea)"/><rect x="21" y="21" width="1418" height="1063" rx="9" fill="none" stroke="#9b8c6a"/>
+<text x="50" y="70" fill="#f4dfb2" font-family="Georgia,serif" font-size="39" letter-spacing="4">THE DREDGE WORLD CHART</text>
+<text x="52" y="103" class="small">Base game, official expansions and the proposed western crossing</text>
+<rect x="49" y="160" width="450" height="800" rx="6" fill="#103035" stroke="#60a997" stroke-dasharray="8 8"/>
+<rect x="49" y="160" width="450" height="800" rx="6" fill="url(#outer)"/>
+<text x="73" y="195" fill="#85d5bd" class="tag">PROPOSED MOD · BEYOND THE WEST EDGE</text>
+<text x="73" y="230" fill="#e3f1dc" font-family="Georgia,serif" font-size="31">The Drowned Ledger</text>
+<text x="521" y="144" fill="#e1cfaa" class="tag">EXISTING DREDGE GRID · A–S</text>
+<rect x="521.5" y="160" width="855" height="800" fill="none" stroke="#89a794"/>
+<path d="M521.5 160v800" class="grid"/><text x="544" y="984" class="coord">A</text><path d="M566.5 160v800" class="grid"/><text x="589" y="984" class="coord">B</text><path d="M611.5 160v800" class="grid"/><text x="634" y="984" class="coord">C</text><path d="M656.5 160v800" class="grid"/><text x="679" y="984" class="coord">D</text><path d="M701.5 160v800" class="grid"/><text x="724" y="984" class="coord">E</text><path d="M746.5 160v800" class="grid"/><text x="769" y="984" class="coord">F</text><path d="M791.5 160v800" class="grid"/><text x="814" y="984" class="coord">G</text><path d="M836.5 160v800" class="grid"/><text x="859" y="984" class="coord">H</text><path d="M881.5 160v800" class="grid"/><text x="904" y="984" class="coord">I</text><path d="M926.5 160v800" class="grid"/><text x="949" y="984" class="coord">J</text><path d="M971.5 160v800" class="grid"/><text x="994" y="984" class="coord">K</text><path d="M1016.5 160v800" class="grid"/><text x="1039" y="984" class="coord">L</text><path d="M1061.5 160v800" class="grid"/><text x="1084" y="984" class="coord">M</text><path d="M1106.5 160v800" class="grid"/><text x="1129" y="984" class="coord">N</text><path d="M1151.5 160v800" class="grid"/><text x="1174" y="984" class="coord">O</text><path d="M1196.5 160v800" class="grid"/><text x="1219" y="984" class="coord">P</text><path d="M1241.5 160v800" class="grid"/><text x="1264" y="984" class="coord">Q</text><path d="M1286.5 160v800" class="grid"/><text x="1309" y="984" class="coord">R</text><path d="M1331.5 160v800" class="grid"/><text x="1354" y="984" class="coord">S</text><path d="M521.5 160h855" class="grid"/><text x="1400" y="181" class="coord">15</text><path d="M521.5 192h855" class="grid"/><path d="M521.5 224h855" class="grid"/><text x="1400" y="245" class="coord">13</text><path d="M521.5 256h855" class="grid"/><path d="M521.5 288h855" class="grid"/><text x="1400" y="309" class="coord">11</text><path d="M521.5 320h855" class="grid"/><path d="M521.5 352h855" class="grid"/><text x="1400" y="373" class="coord">9</text><path d="M521.5 384h855" class="grid"/><text x="1400" y="405" class="coord">8</text><path d="M521.5 416h855" class="grid"/><text x="1400" y="437" class="coord">7</text><path d="M521.5 448h855" class="grid"/><path d="M521.5 480h855" class="grid"/><text x="1400" y="501" class="coord">5</text><path d="M521.5 512h855" class="grid"/><path d="M521.5 544h855" class="grid"/><text x="1400" y="565" class="coord">3</text><path d="M521.5 576h855" class="grid"/><path d="M521.5 608h855" class="grid"/><text x="1400" y="629" class="coord">1</text><path d="M521.5 640h855" class="grid"/><path d="M521.5 672h855" class="grid"/><text x="1400" y="693" class="coord">-1</text><path d="M521.5 704h855" class="grid"/><path d="M521.5 736h855" class="grid"/><text x="1400" y="757" class="coord">-3</text><path d="M521.5 768h855" class="grid"/><path d="M521.5 800h855" class="grid"/><text x="1400" y="821" class="coord">-5</text><path d="M521.5 832h855" class="grid"/><path d="M521.5 864h855" class="grid"/><text x="1400" y="885" class="coord">-7</text><path d="M521.5 896h855" class="grid"/><path d="M521.5 928h855" class="grid"/><text x="1400" y="949" class="coord">-9</text>
+<path d="M521.5 160v800" stroke="#b5cdb7" stroke-width="1.8" stroke-dasharray="5 5"/>
+<g class="earth" transform="translate(769 240)"><path transform="translate(-53 -7) rotate(-25) scale(1)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(-10 -30) rotate(34) scale(1.25)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/><path transform="translate(30 -2) rotate(-5) scale(1.2)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(2 17) rotate(26) scale(1.1)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/><path transform="translate(-10 51) rotate(-20) scale(0.65)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/></g>
+<g class="earth" transform="translate(1174 240)"><path transform="translate(-43 -13) rotate(-28) scale(1)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(-14 -44) rotate(19) scale(0.65)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/><path transform="translate(45 -40) rotate(39) scale(0.8)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(33 16) rotate(-17) scale(1.1)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/></g>
+<g class="earth" transform="translate(994 336)"><path transform="translate(5 1) rotate(17) scale(0.82)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/></g>
+<g class="earth" transform="translate(949 400)"><path transform="translate(2 0) rotate(5) scale(0.9)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(70 -2) rotate(19) scale(0.56)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/><path transform="translate(-22 26) rotate(15) scale(0.5)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(39 25) rotate(5) scale(0.3)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/></g>
+<g class="earth" transform="translate(634 432)"><path transform="translate(6 0) rotate(-8) scale(0.36)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/></g>
+<g class="earth" transform="translate(769 560)"><path transform="translate(-33 -12) rotate(-29) scale(1.1)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(12 -41) rotate(13) scale(1.03)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/><path transform="translate(52 5) rotate(-33) scale(1)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(-4 34) rotate(3) scale(1.18)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/></g>
+<g class="earth" transform="translate(1174 560)"><path transform="translate(-50 -20) rotate(-10) scale(0.88)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(-22 11) rotate(5) scale(1.04)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/><path transform="translate(26 -11) rotate(-26) scale(1.13)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/><path transform="translate(43 21) rotate(18) scale(0.88)" d="M-27 -11L-8 -24 15 -21 25 -7 20 17 -5 23 -27 10Z"/><path transform="translate(0 43) rotate(42) scale(0.71)" d="M-27 -8L-22 -24 3 -27 24 -12 27 3 8 17 -7 24 -26 14Z"/></g>
+<text x="916" y="361" class="region" text-anchor="middle">The Marrows</text><text x="900" y="429" class="small" text-anchor="end">Greater Marrow · J8</text><text x="757" y="325" class="region" text-anchor="middle">Twisted Strand</text><text x="1161" y="325" class="region" text-anchor="middle">Devil’s Spine</text><text x="766" y="649" class="region" text-anchor="middle">Stellar Basin</text><text x="1159" y="649" class="region" text-anchor="middle">Gale Cliffs</text>
+<g fill="#f2be75">
+<path d="M932 189h34m-29 0 6-35h12l6 35m-17-24h10m-20 24-2 12m30-12 3 12" fill="none" stroke="#f2be75" stroke-width="2.5"/>
+<text x="978" y="178" class="tag">THE IRON RIG · J15</text>
+<text x="978" y="198" class="small">Official DLC · north</text>
+</g>
+<g>
+<path d="M803 740l55-22 38 39 47 5 52 57-33 48-63 14-51-17-65 19-55-41 43-45z" fill="#385c69" stroke="#9ddae9" stroke-width="2"/>
+<path d="M803 740l7 57-39 30m125-70-36 37 33 32-45 38m114 3-8-56 41 8" fill="none" stroke="#9ddae9" stroke-opacity=".5"/>
+<circle cx="922" cy="709" r="5" fill="#bae9f2"/>
+<text x="1005" y="791" class="tag" fill="#bae9f2">THE PALE REACH</text><text x="1005" y="814" class="small">Official expansion · south</text><text x="1005" y="838" class="small">Approach at Bleak Pontoon</text>
+</g>
+<circle cx="993" cy="432" r="6" fill="#c6a6e3"/><path d="M994 432h46l19 14" stroke="#c6a6e3" fill="none"/>
+<text x="1065" y="434" class="tag" fill="#d6b7ed">BLACKSTONE ISLE · K7</text>
+<text x="1065" y="456" class="small">Blackstone Key · existing add-on</text>
+<path d="M949 400H679L589 384H501Q484 368 487 448L485 650Q484 688 448 688H394" fill="none" stroke="#74d3b7" stroke-width="3.2" stroke-dasharray="9 8"/>
+<circle cx="949" cy="400" r="5" fill="#f3e3c1"/>
+<circle cx="589" cy="384" r="10" fill="#0d2228" stroke="#74d3b7" stroke-width="3"/>
+<text x="554" y="349" class="tag" fill="#9be3cd">B8–B9 · SURVEY TARGET</text>
+<text x="554" y="370" class="small">Proposed westbound crossing</text>
+<g fill="#66aa90" stroke="#b1e6cd" stroke-width="1.5" opacity=".85">
+<path d="M105 426l25-21 16 10-8 19-29 15z M155 404l18-16 22 14-9 21-25 4z M137 477l33-20 17 22-23 22-26-5z"/>
+<path d="M232 295l14-18 21 6 19 22-16 15-29-5z M296 297l15-16 18 12-4 22-23-4z"/>
+<path d="M350 398l-18 18 24 20 43-9 14-31-24-8z"/>
+<path d="M115 677l64-15 36-30 55 3 27 19 43 5 14 29-47 32-52-9-52 29-69-22z"/>
+</g>
+<g fill="none" stroke-width="3" stroke-linecap="round">
+<path d="M416 527Q321 497 231 523T209 632" stroke="#79dcbf" stroke-dasharray="7 9"/>
+<path d="M416 527Q389 577 209 632" stroke="#ee9b78" stroke-dasharray="7 9"/>
+<path d="M393 688H354" stroke="#74d3b7" stroke-dasharray="7 9"/>
+</g>
+<g fill="#d4eee2"><circle cx="355" cy="688" r="7"/><circle cx="209" cy="632" r="5"/><circle cx="416" cy="527" r="6"/></g>
+<text class="new" x="87" y="388">Gallows Keys</text><text class="new" x="185" y="264">Unlit Crown</text><text class="new" x="325" y="376">Gilded Wake</text>
+<text class="new" x="335" y="508">Bellmouth</text><text class="new" x="193" y="735">Last Light</text>
+<text class="small" x="152" y="758">First port after the crossing</text>
+<g transform="translate(132 871)" stroke="#c2dac5" fill="none"><circle r="30"/><path d="M-39 0H39M0-39V39"/><path d="M0-36l-7 36 7-8 7 8z" fill="#e9d6ae"/>
+<g stroke="none" fill="#f5e5bd" font-family="sans-serif" font-size="17" text-anchor="middle"><text y="-47">N</text><text x="49" y="6">E</text><text y="57">S</text><text x="-49" y="6">W</text></g></g>
+<text x="204" y="865" class="small">North up, east right</text><text x="204" y="890" class="small">West left, south down</text>
+<path d="M53 1020h40" stroke="#74d3b7" stroke-width="3" stroke-dasharray="7 8"/><text x="103" y="1025" class="small">Crossing / sheltered tow</text>
+<path d="M357 1020h40" stroke="#ee9b78" stroke-width="3" stroke-dasharray="7 8"/><text x="407" y="1025" class="small">Exposed tow</text>
+<text x="698" y="1025" class="small">Schematic, not to scale. B8–B9 is not a placed dock or Unity coordinate.</text>
+<text x="53" y="1058" class="small">Official regions are orientation landmarks. Proposed routes and islands require a live all-DLC survey.</text>
+</svg>

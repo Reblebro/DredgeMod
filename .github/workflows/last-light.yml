@@ -31,6 +31,14 @@ jobs:
       - run: dotnet run --project tools/Trial -c Release
       - run: dotnet run --project tools/Trial -c Release -- --demo
       - run: dotnet run --project tools/Trial -c Release -- --tow
+      - name: Rehearse the playable terminal contract
+        run: |
+          set -euo pipefail
+          printf 'n\no\ne\ne\ns\n' | dotnet run --project tools/Trial -c Release --no-build -- --contracts | tee contract.log
+          grep -F 'Last Light paid $6400; new balance $6408.' contract.log
+          printf 'n\no\ng\n' | dotnet run --project tools/Trial -c Release --no-build -- --contracts | tee loss.log
+          grep -F 'Parted;' loss.log
+          ! grep -F 'Last Light paid' loss.log
       - run: dotnet build src/Winch -c Release
       - name: Collect only our assembly and manifest
         run: |

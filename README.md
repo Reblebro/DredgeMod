@@ -49,3 +49,18 @@ The GitHub workflow builds the test mod and retains only the project DLL, Winch
 manifest, and this readme as a **test artifact**, not an expansion release.
 After verifying the probe on the target install, use the actual chart and
 coordinates to place one Last Light dock before adding the rest of the islands.
+
+### Bellmouth charter rehearsal
+
+[See the proposed expansion chart and build order](docs/CHART.md).
+
+With .NET 8 installed, run `dotnet run --project tools/Trial -c Release -- --contracts` from the repo.
+Pick the normal buyer or the optional night buyer, then choose a passage and steer its three legs.
+Ease through the worst current; use steady in sheltered water, or cut the line if the catch is not worth it.
+A clean night delivery to the premium buyer pays $6,400; an out-of-window or heavily strained
+arrival pays $1,300. The buyer locks the quote at the mooring. Ordinary fish sales and the
+standard buyer remain available without the premium order.
+
+This is an offline terminal rehearsal with fixture entitlements and a scaled crossing.
+The Winch F9 lab still only runs its line visualization and does not process contracts,
+save progress, place islands or affect game currency.
