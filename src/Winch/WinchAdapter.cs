@@ -13,6 +13,7 @@ public static class WinchAdapter
     private static SurveyMarks survey;
     private static TowTelemetry towTelemetry;
     private static SailSurvey sailSurvey;
+    private static HarborSoundings soundings;
     private static CatalogInspection inspection;
 
     public static void Initialize()
@@ -61,13 +62,17 @@ public static class WinchAdapter
         sailSurvey.Bind(CheckStore);
         inspection = obj.AddComponent<CatalogInspection>();
         inspection.Bind(CheckStore);
+        soundings = obj.AddComponent<HarborSoundings>();
+        soundings.Bind(CheckStore);
         active = true;
-        WinchCore.Log.Info("[Drowned Ledger] All three gameplay DLC entitlements verified. F7 toggles the read-only sail trace; F8 marks a coordinate; F9 toggles the read-only Tow Lab.");
+        WinchCore.Log.Info("[Drowned Ledger] All three gameplay DLC entitlements verified. F7 toggles the read-only sail trace; F8 marks a coordinate; F9 toggles the read-only Tow Lab; F6 lists nearby stock harvest spots.");
     }
 
     private static void OnGameEnded()
     {
         active = false;
+        if (soundings != null) soundings.Stop();
+        soundings = null;
         if (towTelemetry != null) towTelemetry.Stop();
         towTelemetry = null;
         if (sailSurvey != null) sailSurvey.Stop();

@@ -5,6 +5,20 @@ packages still contain **no** authored catch spot or map edits. Never install
 the output envelope as Winch JSON; its `runtimeData` is the file body after
 review. Do not put template or invented coordinates into an install.
 
+## Start close to shore
+
+The first usable ThinkPad F7 run covered 97.15 world units with 102 samples.
+It establishes that the trace works, not an exact boundary or new catch site.
+The westbound approach beyond the dashed world line was rejected after an
+actual boundary encounter. Do not revisit it for this pilot.
+
+In a build with Harbor Soundings, press F6 near your departure point. It reads
+the game's currently active stock harvest POIs and lists up to three nearby
+candidates, at most 250 units away in a straight line. It reads nothing until
+requested and writes only a tagged report. Near does not mean reachable or
+stocked, and harvest spots need not contain fish. This is a shortlist for a
+small, inside-boundary pilot, not a placement or reroute of the full expansion.
+
 ## Record the route
 
 On the actual game with all three required DLCs, start a fresh loaded session
