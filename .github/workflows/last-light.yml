@@ -110,3 +110,25 @@ jobs:
           name: drowned-ledger-private-berth-review-only
           path: private-berth/
           if-no-files-found: error
+      - name: Package the tested Steam preview updater
+        run: |
+          set -euo pipefail
+          folder="Last-Light-Preview"
+          mkdir -p "$folder"
+          cp tools/Steam/install_circuit_preview.py "$folder/install.py"
+          cp tools/Steam/PREVIEW-README.txt "$folder/README.txt"
+          cp private-berth/DrownedLedger.dll private-berth/COMMIT.txt "$folder/"
+          cut -d ' ' -f 1 private-berth/SHA256SUMS.txt > "$folder/dll.sha256"
+          python3 -B - "$folder/DrownedLedger.dll" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv.pop())
+          sys.path.insert(0, 'tools/Steam')
+          from test_install_circuit_preview import PreviewInstaller
+          PreviewInstaller().verify_cycle(p.read_bytes())
+          PY
+          zip -qr Drowned-Ledger-Last-Light-Preview.zip "$folder"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drowned-ledger-last-light-playtest-not-a-release
+          path: Drowned-Ledger-Last-Light-Preview.zip
+          if-no-files-found: error
