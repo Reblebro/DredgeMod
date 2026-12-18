@@ -94,6 +94,17 @@ internal static class Program
         bad.LifetimeSales = "99999999999999999999999999999999999999";
         bad.Credits = (System.Numerics.BigInteger.Parse(bad.LifetimeSales)-140).ToString();
         Demand(LastLight.Restore(FixtureGate,bad).Credits.ToString()==bad.Credits, "Ledger round trips above 64-bit capacity");
+        var charter = new HarborCharter();
+        Demand(!charter.Catch("old") && charter.Landed == 0, "No credit before accepting");
+        charter.Start();
+        Demand(!charter.Catch("") && charter.Catch("cod"), "Only known nonblank IDs");
+        Demand(!charter.Catch("cod") && charter.Landed == 1, "Duplicate does not count");
+        Demand(charter.Catch("eel") && charter.Goal == 3, "First goal stays at three");
+        Demand(charter.Catch("crab") && charter.Goal == 5, "Third catch unlocks bonus");
+        Demand(charter.Catch("shark") && charter.Catch("snapper") && charter.Complete, "Five distinct catches finish");
+        Demand(!charter.Catch("extra") && charter.Landed == 5, "Completion cannot overflow");
+        charter.Start();
+        Demand(charter.Landed == 0 && !charter.Complete && charter.Catch("cod"), "Replay clears fish IDs");
         TowTrial.Verify(Demand);
         ContractTrial.Verify(Demand);
         QuayTrial.Verify(Demand);

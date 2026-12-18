@@ -11,5 +11,5 @@
     <PackageReference Include="DredgeGameLibs" Version="1.5.2" PrivateAssets="all" />
     <PackageReference Include="Winch" Version="0.6.2" PrivateAssets="all" />
     <None Update="mod_meta.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
+  <Compile Include="../Core/HarborCharter.cs" Link="HarborCharter.cs" /></ItemGroup>
 </Project>
