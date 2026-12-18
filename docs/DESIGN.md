@@ -36,9 +36,8 @@ Keep a profitable basic route without gambling, idle timers or a prestige reset.
 
 1. A fail-closed DLC check and read-only native survey; an offline repeatable
    baseline for fishing, selling, winch, towing, and save-before-cashout.
-2. Prove one safe Last Light location in the actual game. Prefer a seamless
-   region only if map and scene constraints permit; a charted passage is the
-   fallback. Add a dock and three new fish using stable mod IDs and original
+2. Prove a safe continuous sail to Last Light in the same live world. No
+   teleport, fast travel, or scene transition fallback. Add a dock and three new fish using stable mod IDs and original
    assets, then perform the actual in-game dock → fish → sell loop.
 3. Integrate tow speed, route, release, and payout. Backups and versioned
    mod-only state first. Prove reload before and after settlement and verify

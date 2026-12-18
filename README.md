@@ -64,3 +64,18 @@ standard buyer remain available without the premium order.
 This is an offline terminal rehearsal with fixture entitlements and a scaled crossing.
 The Winch F9 lab still only runs its line visualization and does not process contracts,
 save progress, place islands or affect game currency.
+
+### Last Light's Quiet Quay
+
+Run `dotnet run --project tools/Trial -c Release -- --quay` from the repo.
+The Lantern Bench, Netmaker's Pier, Sea-Glass Steps and Boathouse are all free
+to visit. Waiting is optional, tea does not advance time, the album records
+16 combinations of spot and light, and the tide reveals four keepsakes.
+Fish safely from the pier to earn a little spending money without a voyage or
+a charter. This is the standalone rehearsal; no DREDGE harbor has been placed.
+
+The native probe can record a read-only approach: **F7** at the start, sail
+normally, **F7** at the end. A stall, focus loss, pause, active scene change
+or large position jump refuses the trace. A good sampled trace is not evidence
+of obstacle clearance, a live landing, or zero movement between samples.
+A real same-world crossing remains a release requirement, not a teleport fallback.

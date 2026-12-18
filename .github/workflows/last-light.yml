@@ -39,6 +39,13 @@ jobs:
           printf 'n\no\ng\n' | dotnet run --project tools/Trial -c Release --no-build -- --contracts | tee loss.log
           grep -F 'Parted;' loss.log
           ! grep -F 'Last Light paid' loss.log
+      - name: Rehearse a night at the quiet quay
+        run: |
+          set -euo pipefail
+          printf 'photo\nwait 720\nwait 180\nphoto\n4\ntea\n2\nfish\nsell\nalbum\nleave\n' | dotnet run --project tools/Trial -c Release --no-build -- --quay | tee quay.log
+          grep -F 'No charge, no clock, no job attached.' quay.log
+          grep -F 'Market paid $45; balance $165.' quay.log
+          grep -F 'Photos 2/16' quay.log
       - run: dotnet build src/Winch -c Release
       - name: Collect only our assembly and manifest
         run: |
