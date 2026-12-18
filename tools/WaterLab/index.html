@@ -1,0 +1,115 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"><title>Last Light · Water Lab</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;color:#f6e8d0;background:#081a23;font:16px system-ui}main{max-width:1120px;margin:auto;padding:clamp(13px,4vw,36px)}header{display:flex;align-items:end;gap:12px;flex-wrap:wrap;justify-content:space-between}h1{margin:.17em 0 .24em;font:clamp(34px,7vw,60px) Georgia;color:#fde7b8}small,label{color:#a6bab8}small{letter-spacing:.12em}p{margin:.8em 0 0;line-height:1.45}figure{position:relative;margin:16px 0 0;border:1px solid #8a785a;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:#112630}canvas{position:absolute;width:100%;height:100%}figcaption{position:absolute;bottom:12px;left:12px;border:1px solid #b69760;background:#0a1b27eb;padding:6px 12px;border-radius:20px;font-size:13px}.controls{display:flex;gap:10px;flex-wrap:wrap}button,select{color:#fff4e1;background:#17323b;border:1px solid #9b8861;border-radius:8px;padding:9px 11px;font:inherit}button:focus-visible,select:focus-visible{outline:2px solid #f3c87f;outline-offset:2px}</style>
+<main><header><div><small>THE DROWNED LEDGER / VISUAL PROTOTYPE</small><h1>Last Light</h1></div><div class="controls"><button id="light">Show moonlight</button><button id="pause" aria-pressed="false">Pause motion</button><label>Quality <select id="quality"><option value="0">ThinkPad</option><option value="1">Detail</option><option value="2">Static</option></select></label></div></header>
+<figure><canvas id="water" aria-label="A stylized illustration of calm harbor waves, a lighthouse and the far islands"></canvas><figcaption id="status"></figcaption></figure>
+<p>One shader pass. No textures, asset downloads or network. This is a standalone study, not an in-game shader or a hardware benchmark.</p></main>
+<script id="fragment" type="text/plain">precision mediump float;
+varying vec2 uv;
+uniform vec2 size;
+uniform float time, night, detail;
+float hill(float x){return .031+.015*sin(7.*x+1.1)+.013*sin(19.*x+2.7)+.004*sin(45.*x);}
+void main(){
+ vec2 p=uv; float h=.45; float y=p.y-h; float t=time;
+ vec3 col; vec3 air=mix(vec3(.92,.48,.32),vec3(.16,.22,.37),night);
+ vec3 zen=mix(vec3(.25,.30,.44),vec3(.018,.028,.085),night);
+ vec3 warm=mix(vec3(1.,.74,.39),vec3(.76,.87,1.),night);
+ vec2 light=vec2(mix(.71,.65,night),mix(.107,.24,night));
+ float ax=size.x/size.y;
+ if(y>=0.){
+  col=mix(air,zen,smoothstep(0.,.58,y));
+  vec2 d=(vec2(p.x,y)-light)*vec2(ax,1.);
+  float r=length(d);
+  col+=warm*(.23*exp(-7.5*r)+.49*(1.-smoothstep(.026,.03,r)));
+  float ribbon=sin(24.*p.x+7.*y+sin(8.*p.x+4.*y))+sin(49.*y)+.4*sin(94.*y+17.*p.x);
+  col-=mix(vec3(.095,.05,.057),vec3(.02,.026,.049),night)*smoothstep(.8,1.85,ribbon)*(1.-smoothstep(.09,.40,y))*smoothstep(.038,.10,r);
+  vec2 grid=vec2(p.x*116.,y*66.); vec2 cell=floor(grid);
+  float hash=fract(sin(dot(cell,vec2(37.1,17.7)))*311.59);
+  col+=night*.33*smoothstep(.97,1.,hash)*(1.-smoothstep(.03,.21,length(fract(grid)-.5)))*smoothstep(.09,.25,y);
+  float island=hill(p.x)*mix(1.,1.25,night);
+  col=mix(col,mix(vec3(.23,.18,.24),vec3(.074,.109,.161),night),1.-smoothstep(island,island+.002,y));
+  float nearHill=.018+.013*sin(14.*p.x+2.)+.007*sin(34.*p.x)+.021*(1.-smoothstep(.20,.50,p.x));
+  col=mix(col,mix(vec3(.105,.122,.166),vec3(.026,.052,.094),night),1.-smoothstep(nearHill,nearHill+.002,y));
+ }else{
+  float dep=-y;
+  float z=1./(dep+.038);
+  float x=(p.x-.5)*z;
+  float slope=sin(z*6.2+x*2.5-t*1.9)*.64+sin(z*3.0-x*5.4+t*1.25)*.36;
+  if(detail>.5){slope+=.18*sin(z*8.3+x*12.6-t*1.42)+.12*sin(z*13.8-x*8.7+t*1.25);}
+  float fres=pow(1.-clamp(dep*1.87,0.,1.),2.5);
+  vec3 sea=mix(vec3(.032,.206,.225),vec3(.022,.113,.167),night);
+  col=mix(sea,air*.75,fres*.78);
+  col+=vec3(.10,.17,.18)*slope*(.18+.45*dep)*(1.-smoothstep(8.,20.,z));
+  float center=p.x-light.x+slope*(.007+.042*dep);
+  float streak=exp(-abs(center)/(.016+dep*.32));
+  float glint=pow(max(0.,slope*.58+.43),3.);
+  col+=warm*streak*(.06+glint*.56)*smoothstep(.004,.033,dep);
+  float portDist=abs(p.x-.172+slope*.017);
+  col+=vec3(.91,.54,.23)*exp(-portDist/(.008+dep*.115))*glint*(.07+night*.30)*(1.-smoothstep(.17,.40,dep));
+  col=mix(col,sea*.58,smoothstep(.01,.12,(.26-p.x)*dep*4.));
+ }
+ float land=(.050+.010*sin(34.*p.x)+.015*sin(15.*p.x+1.))*(1.-smoothstep(.14,.32,p.x));
+ if(y<land && y>-.025 && p.x<.31)
+  col=mix(col,vec3(.038,.057,.083),1.-smoothstep(.27,.311,p.x));
+ float tower=step(abs(p.x-.168),.009-(max(y,.04)-.04)*.033);
+ float base=tower*step(.022,y)*step(y,.158);
+ float top=step(abs(p.x-.168),.011)*step(.145,y)*step(y,.162);
+ float roof=step(abs(p.x-.168),.014-(y-.162)*.84)*step(.162,y)*step(y,.178);
+ col=mix(col,mix(vec3(.20,.19,.20),vec3(.047,.072,.098),night),base);
+ col=mix(col,vec3(.039,.05,.073),roof);
+ col=mix(col,mix(vec3(.78,.48,.21),vec3(1.,.67,.29),night),top);
+ vec2 lamp=(vec2(p.x,y)-vec2(.168,.153))*vec2(ax,1.);
+ col+=vec3(.96,.51,.20)*exp(-length(lamp)*69.)*(.10+night*.45);
+ float vign=dot((p-.5)*vec2(.95,.82),(p-.5)*vec2(.95,.82));
+ gl_FragColor=vec4(clamp(col*(1.-.38*vign),0.,1.),1.);
+}
+</script>
+<script>
+'use strict';
+const canvas=document.getElementById('water'), frame=canvas.parentElement, quality=document.getElementById('quality'), status=document.getElementById('status'), light=document.getElementById('light'), pause=document.getElementById('pause');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let isNight=false, paused=reduced.matches, raf=0, base=0, last=-1, seconds=0, gl, pipe, un={}, lost=false;
+function shader(type,text){const s=gl.createShader(type);gl.shaderSource(s,text);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+function setup(){
+ gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
+ if(!gl)return;
+ const v=shader(gl.VERTEX_SHADER,'attribute vec2 position; varying vec2 uv; void main(){uv=.5+.5*position;gl_Position=vec4(position,0.,1.);}');
+ const f=shader(gl.FRAGMENT_SHADER,document.getElementById('fragment').textContent);
+ pipe=gl.createProgram();gl.attachShader(pipe,v);gl.attachShader(pipe,f);gl.linkProgram(pipe);if(!gl.getProgramParameter(pipe,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pipe));
+ gl.useProgram(pipe);gl.deleteShader(v);gl.deleteShader(f);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const pos=gl.getAttribLocation(pipe,'position');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+ for(const name of ['size','time','night','detail'])un[name]=gl.getUniformLocation(pipe,name);
+}
+function still(){
+ canvas.style.visibility='hidden';
+ frame.style.background=isNight?'radial-gradient(circle at 67% 30%,#cfe2eb 0 1.2%,transparent 2.1%), linear-gradient(174deg,#091525 12%,#293b53 55%,#143640 55.5%,#092032)':'radial-gradient(circle at 70% 44%,#ffe3a5 0 1.5%,transparent 2.5%), linear-gradient(174deg,#465275 6%,#cd806c 55%,#40656a 55.5%,#10373d)';
+ status.textContent=lost?'Static · graphics context lost':'Static · no shader required';
+}
+function draw(){
+ if(quality.value==='2'||!gl||!pipe||lost){still();return}
+ canvas.style.visibility='visible';frame.style.background='';
+ const detail=quality.value==='1', box=frame.getBoundingClientRect();
+ const w=Math.max(1,Math.floor(Math.min(box.width*(detail?1:.64),detail?1120:736)));
+ const h=Math.max(1,Math.floor(w*box.height/Math.max(1,box.width)));
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ gl.viewport(0,0,w,h);gl.uniform2f(un.size,w,h);gl.uniform1f(un.time,seconds);gl.uniform1f(un.night,isNight?1:0);gl.uniform1f(un.detail,detail?1:0);gl.drawArrays(gl.TRIANGLES,0,3);
+ const line=(isNight?'Moonlight':'Golden hour')+' · '+w+'×'+h+' · '+(paused?'paused':detail?'up to 60 FPS':'up to 30 FPS');
+ if(status.textContent!==line)status.textContent=line;
+}
+function tick(now){
+ raf=0;if(document.hidden||paused||lost||!gl||!pipe||quality.value==='2')return;
+ if(last<0||now-last>=(quality.value==='1'?15.5:32)){
+  if(last>=0)seconds=(seconds+Math.min(.1,(now-last)/1000))%100;
+  last=now;draw();
+ }
+ raf=requestAnimationFrame(tick);
+}
+function restart(){if(raf)cancelAnimationFrame(raf);raf=0;last=-1;if(!document.hidden){draw();if(!paused&&!lost&&gl&&pipe&&quality.value!=='2')raf=requestAnimationFrame(tick)}}
+function sync(){pause.textContent=paused?'Resume motion':'Pause motion';pause.setAttribute('aria-pressed',String(paused));light.textContent=isNight?'Show golden hour':'Show moonlight';restart()}
+pause.onclick=()=>{paused=!paused;sync()};light.onclick=()=>{isNight=!isNight;sync()};quality.onchange=restart;
+window.addEventListener('resize',restart);document.addEventListener('visibilitychange',restart);
+if(reduced.addEventListener)reduced.addEventListener('change',e=>{paused=e.matches;sync()});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;restart()});
+canvas.addEventListener('webglcontextrestored',()=>{lost=false;try{setup()}catch(e){pipe=null;console.warn(e)}restart()});
+try{setup()}catch(e){pipe=null;console.warn(e)}sync();
+</script>
