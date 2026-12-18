@@ -111,6 +111,11 @@ internal static class Program
         MarketTrial.Verify(Demand);
         PartMergeTrial.Verify(Demand);
         CatchWorkshopTrial.Verify(Demand);
+        var islandRun = new IslandRun();
+        Demand(!islandRun.Visit(2, 0) && !islandRun.Visit(0, 6) && !islandRun.Visit(0,double.NaN), "No out-of-order, distant or invalid buoy");
+        Demand(islandRun.Visit(0, 5) && islandRun.LogbookScore == 20 && !islandRun.Visit(0, 4), "First landfall counts once");
+        Demand(islandRun.Visit(1, 2) && islandRun.Visit(2, 0) && islandRun.Complete &&
+               islandRun.LogbookScore == 155 && !islandRun.Visit(2, 1), "Three physical landfalls complete the course");
         Console.WriteLine($"PASS {checks} Last Light checks (offline fixtures, not a DREDGE launch).");
         return 0;
     }

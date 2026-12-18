@@ -18,6 +18,7 @@ public static class WinchAdapter
     private static CatchWorkshopPanel catchWorkshop;
 #if LAST_LIGHT_TERRAIN_DEV
     private static LastLightTerrainPreview terrainPreview;
+    private static IslandCircuitPanel circuit;
 #endif
     private static CatalogInspection inspection;
 
@@ -74,6 +75,11 @@ public static class WinchAdapter
 #if LAST_LIGHT_TERRAIN_DEV
         terrainPreview = obj.AddComponent<LastLightTerrainPreview>();
         terrainPreview.TryMount();
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DROWNED_LEDGER_TERRAIN_PREVIEW")))
+        {
+            circuit = obj.AddComponent<IslandCircuitPanel>();
+            circuit.Bind(CheckStore);
+        }
 #endif
         catchWorkshop = obj.AddComponent<CatchWorkshopPanel>();
         catchWorkshop.Bind(CheckStore);
@@ -89,6 +95,8 @@ public static class WinchAdapter
 #if LAST_LIGHT_TERRAIN_DEV
         if (terrainPreview != null) terrainPreview.Stop();
         terrainPreview = null;
+        if (circuit != null) circuit.Stop();
+        circuit = null;
 #endif
         if (charter != null) charter.Stop();
         charter = null;

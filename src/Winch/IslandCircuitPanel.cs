@@ -1,0 +1,188 @@
+#if LAST_LIGHT_TERRAIN_DEV
+using System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Winch.Core;
+
+namespace DrownedLedger;
+
+// Temporary native island course. No collider, item registration, teleport,
+// save edit, threat change, or permanent chart change in this build.
+internal sealed class IslandCircuitPanel : MonoBehaviour
+{
+    private static readonly string[] Islands = { "Last Light", "Gallows Keys", "Bellmouth" };
+    private const float Scale = .30f;
+    // Fixed to the east/west strip in Axl's real sampled leg; island centers
+    // are offset from that sailed corridor, not claimed as surveyed water.
+    private static readonly Vector2[] Centers = {
+        new Vector2(-930, -150), new Vector2(-955.5f, -142.2f), new Vector2(-983.4f, -134.4f)
+    };
+    private static readonly Vector2[] Marks = {
+        new Vector2(-930, -180), new Vector2(-955.5f, -180), new Vector2(-983.4f, -180)
+    };
+    private static readonly Color[] Tints = {
+        new Color(.33f,.45f,.32f), new Color(.48f,.42f,.31f), new Color(.28f,.30f,.36f)
+    };
+    private Func<DlcGate> gate;
+    private readonly Mesh[] meshes = new Mesh[3];
+    private readonly Material[] materials = new Material[3];
+    private GameObject root;
+    private IslandRun run;
+    private int scene;
+    private float distance;
+    private string heading = "";
+    private string note = "";
+    private float noticeUntil;
+
+    internal void Bind(Func<DlcGate> check) => gate = check;
+
+    private static bool FindWater(GameManager game, Vector3 position, out float water)
+    {
+        water = 0;
+        if (game.HarvestPOIManager == null || game.HarvestPOIManager.allHarvestPOIs == null) return false;
+        int count = 0;
+        float lowest = float.PositiveInfinity, highest = float.NegativeInfinity;
+        foreach (var poi in game.HarvestPOIManager.allHarvestPOIs)
+        {
+            if (poi == null || !poi.gameObject.activeInHierarchy || poi.Harvestable == null ||
+                !int.TryParse(poi.Harvestable.GetId(), out int id) || id < 0) continue;
+            var p = poi.transform.position;
+            float dx = p.x - position.x, dz = p.z - position.z;
+            if (dx*dx + dz*dz > 120*120 || float.IsNaN(p.y) || Math.Abs(p.y - position.y) > .8f)
+                continue;
+            count++;
+            lowest = Math.Min(lowest, p.y);
+            highest = Math.Max(highest, p.y);
+        }
+        if (count < 2 || highest-lowest > .6f) return false;
+        water = (lowest + highest)*.5f;
+        return true;
+    }
+
+    private static bool BoxClear(Vector3 center, Vector3 halfExtents) =>
+        !Physics.CheckBox(center, halfExtents, Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+
+    private void Notice(string text)
+    {
+        note = text;
+        noticeUntil = Time.unscaledTime + 7;
+        WinchCore.Log.Info("[Drowned Ledger] Island circuit: " + text);
+    }
+
+    private void Mount(GameManager game, Vector3 player)
+    {
+        try
+        {
+            if (!FindWater(game, player, out float water))
+                throw new InvalidOperationException("Could not corroborate water height from two nearby stock harvest spots.");
+            // Reject a competing object even though the new rocks are visual
+            // only. This is not a terrain/boundary or swept-hull verification.
+            for (int i=0; i<3; i++)
+            {
+                var p = Centers[i];
+                float extent = (i == 2 ? 32.01f : i == 1 ? 24.85f : 21.87f)*Scale + .5f;
+                if (!BoxClear(new Vector3(p.x,water+2,p.y),new Vector3(extent,3,extent)))
+                    throw new InvalidOperationException("Existing geometry occupies a proposed island footprint.");
+            }
+
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null || !shader.isSupported) shader = Shader.Find("Standard");
+            if (shader == null || !shader.isSupported) throw new InvalidOperationException("No supported terrain shader.");
+            root = new GameObject("Drowned Ledger | three-island circuit");
+            root.SetActive(false);
+            root.transform.SetParent(transform, false);
+            string[] assets = { "LastLightTerrain", "GallowsKeysTerrain", "BellmouthTerrain" };
+            for (int i=0; i<3; i++)
+            {
+                var rock = new GameObject(Islands[i]);
+                rock.transform.SetParent(root.transform, false);
+                rock.transform.position = new Vector3(Centers[i].x, water, Centers[i].y);
+                rock.transform.localScale = Vector3.one * Scale;
+                meshes[i] = LastLightTerrainPreview.ReadMesh("DrownedLedger."+assets[i]+".obj");
+                materials[i] = new Material(shader) { color = Tints[i] };
+                rock.AddComponent<MeshFilter>().sharedMesh = meshes[i];
+                rock.AddComponent<MeshRenderer>().sharedMaterial = materials[i];
+
+                var buoy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                buoy.name = Islands[i] + " approach marker";
+                buoy.transform.SetParent(root.transform, false);
+                buoy.transform.position = new Vector3(Marks[i].x, water + .45f, Marks[i].y);
+                buoy.transform.localScale = new Vector3(.58f,1.05f,.58f);
+                var collider = buoy.GetComponent<Collider>();
+                if (collider != null) collider.enabled = false;
+                buoy.GetComponent<Renderer>().sharedMaterial = materials[i];
+            }
+            run = new IslandRun();
+            scene = SceneManager.GetActiveScene().handle;
+            root.SetActive(true);
+            Notice("Circuit ready. Sail past all three approach buoys.");
+        }
+        catch (Exception ex) { Stop(); Notice(ex.Message); }
+    }
+
+    private void Update()
+    {
+        if (root != null && SceneManager.GetActiveScene().handle != scene) Stop();
+        if (gate == null) return;
+        var game = GameManager.Instance;
+        var boat = game == null ? null : game.Player;
+        if (boat == null) return;
+        var p = boat.transform.position;
+        var horizontal = new Vector2(p.x,p.z);
+        if (Input.GetKeyDown(KeyCode.F3))
+        {
+            if (root != null) { Stop(); Notice("Circuit cleared."); return; }
+            if (!gate().Open) return;
+            if (boat.IsDocked) { Notice("Undock before opening the circuit."); return; }
+            float toStart = Vector2.Distance(horizontal, Marks[0]);
+            if (toStart > 32)
+            {
+                var delta = Marks[0] - horizontal;
+                var facing = boat.transform.InverseTransformDirection(new Vector3(delta.x, 0, delta.y));
+                string relative = Math.Abs(facing.x) > Math.Abs(facing.z)
+                    ? (facing.x > 0 ? "starboard" : "port") : (facing.z > 0 ? "ahead" : "astern");
+                Notice(FormattableString.Invariant($"Start {toStart:F0} units {relative}. Get within 32 units; press F3 again."));
+                return;
+            }
+            Mount(game,p);
+        }
+        if (run == null || run.Complete || boat.IsDocked || Time.timeScale <= 0) return;
+        distance = Vector2.Distance(horizontal,Marks[run.Next]);
+        var target = Marks[run.Next] - horizontal;
+        var local = boat.transform.InverseTransformDirection(new Vector3(target.x, 0, target.y));
+        heading = distance < 5 ? "at the buoy" : Math.Abs(local.x) > Math.Abs(local.z)
+            ? (local.x > 0 ? "starboard" : "port") : (local.z > 0 ? "ahead" : "astern");
+        if (distance <= 5 && gate().Open && run.Visit(run.Next,distance))
+            Notice(run.Complete ? "All three landfalls logged." : Islands[run.Next-1] + " logged. On to " + Islands[run.Next] + ".");
+    }
+
+    private void OnGUI()
+    {
+        if (run == null && Time.unscaledTime >= noticeUntil) return;
+        float width = Mathf.Min(535, Screen.width-32);
+        if (width < 280) return;
+        GUILayout.BeginArea(new Rect(16, Mathf.Max(10,Screen.height-130), width, 110),GUI.skin.box);
+        GUILayout.Label("LAST LIGHT · Three-island sailing trial · F3 clear");
+        if (run != null)
+        {
+            GUILayout.Label(run.Complete ? $"3/3 landfalls · logbook score {run.LogbookScore}" :
+                FormattableString.Invariant($"{run.Next}/3 · Next: {Islands[run.Next]} · {distance:F0} units {heading} · X {Marks[run.Next].x:F0} Z {Marks[run.Next].y:F0}"));
+            GUILayout.Label("Visual preview only · stock fish and hazards unchanged");
+        }
+        if (Time.unscaledTime < noticeUntil) GUILayout.Label(note);
+        GUILayout.EndArea();
+    }
+
+    internal void Stop()
+    {
+        run = null;
+        if (root != null) { root.SetActive(false); Destroy(root); root = null; }
+        for (int i=0; i<3; i++)
+        {
+            if (meshes[i] != null) { Destroy(meshes[i]); meshes[i] = null; }
+            if (materials[i] != null) { Destroy(materials[i]); materials[i] = null; }
+        }
+    }
+    private void OnDestroy() => Stop();
+}
+#endif

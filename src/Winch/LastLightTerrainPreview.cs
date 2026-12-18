@@ -75,11 +75,11 @@ internal sealed class LastLightTerrainPreview : MonoBehaviour
         return result;
     }
 
-    private static Mesh ReadMesh()
+    internal static Mesh ReadMesh(string asset = Asset)
     {
         var positions = new List<Vector3>(162);
         var indices = new List<int>(960);
-        using (var stream = typeof(LastLightTerrainPreview).Assembly.GetManifestResourceStream(Asset))
+        using (var stream = typeof(LastLightTerrainPreview).Assembly.GetManifestResourceStream(asset))
         {
             if (stream == null) throw new InvalidDataException("Missing embedded terrain.");
             using (var reader = new StreamReader(stream))
@@ -90,7 +90,7 @@ internal sealed class LastLightTerrainPreview : MonoBehaviour
                     if (row.Length != 4) throw new InvalidDataException("Unexpected mesh row.");
                     if (row[0] == "v" && positions.Count < 162)
                     {
-                        positions.Add(new Vector3(Parse(row[1], 30), Parse(row[2], 20), Parse(row[3], 30)));
+                        positions.Add(new Vector3(Parse(row[1], 40), Parse(row[2], 20), Parse(row[3], 40)));
                     }
                     else if (row[0] == "f" && indices.Count < 960)
                     {
