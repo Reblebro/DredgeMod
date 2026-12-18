@@ -12,6 +12,14 @@ This is a navigation blueprint, not a screenshot or world placement. The mainlan
 | Bellmouth | The seafloor drops east of the Keys. The Cathedral Ray is taken on the near lip, not in a dead-end arena. | Deep fish, multiple grades of tow payout, optional night contracts. |
 | The Unlit Crown | Drowned lights beyond the northern ridge. Approach through an outer channel or follow the broken ridge from the Keys. | Optional horror finale and repeatable abyssal charter board; no credits reset or stopping point. |
 
+## Where it connects to the existing world
+
+**Survey target: the west side of The Marrows.** From Greater Marrow (J8 on the reference chart), head west along row 8 toward D8 and C8. Survey B8–B9 for the crossing marker, staying clear of the small island in C7. These labels describe map squares, not Unity coordinates. The proposed expansion sits **beyond the western chart edge**: Last Light is the arrival port, and the rest of the district chart describes the new waters around it, not locations within the old chart.
+
+Use an opt-in bidirectional crossing rather than assuming the stock camera, map, hazards and world bounds can extend. A seamless westward passage remains a later option if verified on the actual build. Do not put dry land, an automatic transition or mod hazards in the existing shipping lanes.
+
+Ship only after a live all-three-DLC test verifies the western marker can be reached normally, its day and night approach is safe, landmark sightlines and collisions work both ways, the return drops the boat in navigable original water, and the DLC docks, quest paths, active encounters and save/reload are unaffected. A blank chart square is not proof that the water is empty or safe. Do not commit the supplied reference image or use it as a mod asset.
+
 ## First crossings
 
 - **First evening:** fish within the Last Light shallows, dock before dark, buy a winch when ready. The player may ignore the wider chain entirely.
