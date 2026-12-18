@@ -24,10 +24,10 @@ KEYS = {
     "Assets/Shops/" + COUNTER_ID + ".json",
     "Assets/Shops/" + YARD_ID + ".json",
 }
-CATALOG = (
-    f"Assets/Items/Fish/{WICKSPRAT}.json",
-    f"Assets/Textures/{WICKSPRAT}.png",
-)
+FISH = (WICKSPRAT, "omnivareth.drownedledger.brassfin", "omnivareth.drownedledger.wake-eel")
+CATALOG = tuple(path for fish in FISH for path in (
+    f"Assets/Items/Fish/{fish}.json", f"Assets/Textures/{fish}.png",
+))
 NUM = r"([-+]?\d{1,6}\.\d{2})"
 SOUNDING = re.compile(
     rf"\[Drowned Ledger\] Berth sounding v1: dockX={NUM} dockZ={NUM} "
@@ -87,22 +87,24 @@ def checked_assets(review, log):
 def bundle_bytes(review, log, catalog):
     assets = checked_assets(review, log)
     localization = json.loads((catalog/"Assets/Localization/en.json").read_text())
-    native_text = {k:v for k,v in localization.items() if k.startswith(WICKSPRAT+".")}
-    if len(native_text) != 2:
-        raise ValueError("Original Wicksprat text is incomplete.")
+    labels = {fish + "." + key for fish in FISH for key in ("name", "desc")}
+    if any(not isinstance(localization.get(key), str) or not localization[key].strip() for key in labels):
+        raise ValueError("Original ranked catch text is incomplete.")
+    native_text = {key: localization[key] for key in sorted(labels)}
     payload = {k: json.dumps(v,indent=2,allow_nan=False).encode() for k,v in assets.items()}
     payload["Assets/Localization/en.json"] = json.dumps({**assets["Assets/Localization/en.json"], **native_text},
                                                          indent=2,allow_nan=False).encode()
     for path in CATALOG:
         asset = catalog/path
         if asset.is_symlink() or not asset.is_file() or asset.stat().st_size > MAX_SIZE:
-            raise ValueError("Missing original Wicksprat asset.")
+            raise ValueError("Missing original ranked catch asset.")
         payload[path] = asset.read_bytes()
     payload["PRIVATE-BERTH-RECEIPT.json"] = json.dumps({
         "status":"review-artifact-not-an-installer",
         "surveySha256": review["evidenceSha256"],
         "files": {path:hashlib.sha256(data).hexdigest() for path,data in sorted(payload.items())},
         "mustTest":["DLC gate","copy-only profile","sail to berth","rest","native sale and buy",
+                    "ranked shoal catches through the stock fishing minigame",
                     "save/reopen on berth","remove add-on and recover at stock dock"],
     },indent=2).encode()
     return payload

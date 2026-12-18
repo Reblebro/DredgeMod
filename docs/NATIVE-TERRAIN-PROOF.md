@@ -167,8 +167,8 @@ merchant ID. `first_berth_bundle.py REVIEW.json SURVEY.txt NEW.zip` requires the
 exact same log (including the native sounding) and rejects discrepancies
 between the authored dock, the boat slot and measured water. It writes one
 fresh, hash-receipted review archive outside any Steam or Mods directory,
-with only the native dock/stock/shop metadata and the original Wicksprat
-assets. It does not install a mod or write a save.
+with only the native dock/stock/shop metadata and our Wicksprat, Brassfin,
+and Wake Eel assets. Premium fish are not in the initial pool. It does not install a mod or write a save.
 
 The bundle is not yet playable until the approval and live copied-save
 test described above. Positive sampled depth does not clear the whole

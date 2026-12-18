@@ -30,6 +30,8 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
     private CatchWorkshop workshop;
     private readonly RankedFishingGround upgradedWater = new RankedFishingGround();
     private bool hooked;
+    private bool rankedShoalEnabled;
+    private int processedRank;
     private readonly IslandFishingContracts contracts = new IslandFishingContracts();
     private readonly Mesh[] meshes = new Mesh[3];
     private readonly Material[] materials = new Material[3];
@@ -156,13 +158,8 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
             scene = SceneManager.GetActiveScene().handle;
             root.SetActive(true);
             BerthSounding.TryRecord(game, Centers[0], water);
-            bool useRankedShoal = Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1";
-            if (useRankedShoal && workshop.ChartRank > 0 &&
-                upgradedWater.TryStage(game, Marks[0], new Vector2(player.x,player.z), workshop.ChartRank))
-                Notice("Richer fish is available at a Last Light shoal: " + upgradedWater.UpgradeName + ".");
-            else
-                Notice(useRankedShoal && workshop.ChartRank > 0 ? "Circuit ready. No compatible shoal to upgrade in this session." :
-                    "Circuit ready. Sail past all three approach buoys.");
+            rankedShoalEnabled = Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1";
+            Notice("Circuit ready. Sail past all three approach buoys.");
         }
         catch (Exception ex) { Stop(); Notice(ex.Message); }
     }
@@ -191,7 +188,25 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
             guideOpen = false;
             Mount(game,p);
         }
-        if (run == null || run.Complete || boat.IsDocked || Time.timeScale <= 0) return;
+        if (run == null || boat.IsDocked || Time.timeScale <= 0) return;
+        if (rankedShoalEnabled && workshop.ChartRank > processedRank &&
+            Vector2.Distance(horizontal, Marks[0]) <= ApproachRange && gate().Open)
+        {
+            // Apply on the next approach after buying the chart at a dock.
+            // One attempt per rank; never repeatedly scan the scene each frame.
+            processedRank = workshop.ChartRank;
+            try
+            {
+                if (upgradedWater.TryStage(game, horizontal, processedRank))
+                    Notice("New catch at the Last Light shoal: " + upgradedWater.UpgradeName + ".");
+                else Notice("No ready Last Light shoal to upgrade. F3 can reopen the circuit for another check.");
+            }
+            catch (Exception ex)
+            {
+                Notice("Last Light shoal unchanged: " + ex.GetType().Name);
+            }
+        }
+        if (run.Complete) return;
         distance = Vector2.Distance(horizontal,Marks[run.Next]);
         heading = distance < 5 ? "at the buoy" : Heading(boat.transform, horizontal, Marks[run.Next]);
         if (distance <= 5 && gate().Open && run.Visit(run.Next,distance))
@@ -250,6 +265,8 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
     internal void Stop()
     {
         guideOpen = false;
+        rankedShoalEnabled = false;
+        processedRank = 0;
         upgradedWater.Restore();
         run = null;
         if (root != null) { root.SetActive(false); Destroy(root); root = null; }

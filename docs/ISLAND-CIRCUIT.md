@@ -42,6 +42,12 @@ within 40 units, press F3 to place the preview subject to the stock water and
 overlap checks; it never auto-places on crossing a threshold. F2 and F6
 share the upper-right ledger slot instead of drawing over each other.
 
-Changing the actual stock fishing pool is off by default. Only a developer
-launch with `DROWNED_LEDGER_RANKED_SHOAL=1` can enable that separate experiment.
-The normal F4 chart and F6 fish leads continue to work without it.
+The normal F4 chart and F6 fish leads work with no changes to base-game
+fishing pools. In a copied-profile developer run with the verified berth
+bundle and `DROWNED_LEDGER_RANKED_SHOAL=1`, upgrades affect only the authored
+Last Light shoal. It starts with Wicksprat (45 listed). After the first
+chart purchase, approaching the open circuit stages Brassfin (58).
+The second purchase adds Wake Eel (72) after dark without removing
+daytime Brassfin. The two-catch pilot does not refill when upgraded.
+Clear the circuit to restore the original pool. The full in-game catch
+and sale sequence still requires a copied-save playtest.

@@ -1,8 +1,9 @@
 import copy
+import json
 import unittest
 from pathlib import Path
 
-from first_berth_bundle import bundle_bytes
+from first_berth_bundle import bundle_bytes, WICKSPRAT
 from merchant_candidate import merchant
 from pier_candidate import DOCK_ID, pier_candidate
 from test_pier_candidate import RUN
@@ -17,12 +18,20 @@ class BerthBundle(unittest.TestCase):
         return merchant(pier_candidate(text,(0,-15.2),0,0,True,circuit_pilot=True),
                         "fixture-merchant",["fixture-engine"])
 
-    def test_output_includes_ordinary_dock_and_only_wicksprat(self):
+    def test_output_includes_ordinary_dock_and_ranked_assets_without_stocking_them(self):
         output = bundle_bytes(self.packet(),NATIVE,CATALOG)
-        self.assertEqual(len(output),11)
+        self.assertEqual(len(output),15)
         self.assertIn(f"Assets/POI/Dock/{DOCK_ID}.json",output)
         self.assertTrue(any(path.endswith("wicksprat.png") for path in output))
-        self.assertFalse(any(path.endswith(".dll") or "brassfin" in path for path in output))
+        self.assertFalse(any(path.endswith(".dll") for path in output))
+        starter, = (json.loads(blob) for path,blob in output.items() if "/POI/Harvest/" in path)
+        self.assertEqual(starter["items"], [WICKSPRAT])
+        self.assertFalse(starter["doesRestock"])
+        for name, price, day in (("brassfin",58,True), ("wake-eel",72,False)):
+            path, = (key for key in output if key.endswith(name+".json"))
+            item = json.loads(output[path])
+            self.assertEqual((item["value"],item["day"],item["night"]), (price, day, True))
+            self.assertTrue(any(key.endswith(name+".png") for key in output))
 
     def test_requires_both_exact_survey_and_runtime_sounding(self):
         with self.assertRaisesRegex(ValueError,"exact survey"):
