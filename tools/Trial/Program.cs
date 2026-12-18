@@ -110,6 +110,7 @@ internal static class Program
         QuayTrial.Verify(Demand);
         MarketTrial.Verify(Demand);
         PartMergeTrial.Verify(Demand);
+        CatchWorkshopTrial.Verify(Demand);
         Console.WriteLine($"PASS {checks} Last Light checks (offline fixtures, not a DREDGE launch).");
         return 0;
     }

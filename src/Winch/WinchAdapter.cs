@@ -15,6 +15,7 @@ public static class WinchAdapter
     private static SailSurvey sailSurvey;
     private static HarborSoundings soundings;
     private static HarborCharterPanel charter;
+    private static CatchWorkshopPanel catchWorkshop;
 #if LAST_LIGHT_TERRAIN_DEV
     private static LastLightTerrainPreview terrainPreview;
 #endif
@@ -74,13 +75,17 @@ public static class WinchAdapter
         terrainPreview = obj.AddComponent<LastLightTerrainPreview>();
         terrainPreview.TryMount();
 #endif
+        catchWorkshop = obj.AddComponent<CatchWorkshopPanel>();
+        catchWorkshop.Bind(CheckStore);
         active = true;
-        WinchCore.Log.Info("[Drowned Ledger] All three gameplay DLC entitlements verified. F7 toggles the read-only sail trace; F8 marks a coordinate; F9 toggles the read-only Tow Lab; F6 lists nearby stock harvest spots; F5 opens the Harbor Charter.");
+        WinchCore.Log.Info("[Drowned Ledger] All three gameplay DLC entitlements verified. F7 toggles the read-only sail trace; F8 marks a coordinate; F9 toggles the read-only Tow Lab; F6 lists nearby stock harvest spots; F5 opens the Harbor Charter; F4 opens the Catch Workshop.");
     }
 
     private static void OnGameEnded()
     {
         active = false;
+        if (catchWorkshop != null) catchWorkshop.Stop();
+        catchWorkshop = null;
 #if LAST_LIGHT_TERRAIN_DEV
         if (terrainPreview != null) terrainPreview.Stop();
         terrainPreview = null;
