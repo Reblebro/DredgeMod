@@ -24,6 +24,10 @@ test fixtures, not actual ownership checks.
   If testing, use an isolated installation/profile and a copied save, never your
   only live save. To remove it, close the game and remove only this mod's folder.
 
+The [Last Light survey instructions](docs/LAST-LIGHT-SURVEY.md) name four
+placement samples needed for the real dock. Three authored fish entries and
+original icon sources are staged separately and are not shipped in the probe.
+
 ### Reproduce
 
 Requires the .NET 8 SDK. No game installation is needed for the build or offline
@@ -31,6 +35,7 @@ tests. Build references come from NuGet; do not redistribute the game or its
 assemblies.
 
 ```sh
+python3 -B -m unittest discover -s tools/Survey -v
 dotnet run --project tools/Trial -c Release
 dotnet run --project tools/Trial -c Release -- --demo
 dotnet build src/Winch -c Release

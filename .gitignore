@@ -3,3 +3,5 @@
 *.user
 last-light.trial.json
 artifacts/
+__pycache__/
+*.pyc
