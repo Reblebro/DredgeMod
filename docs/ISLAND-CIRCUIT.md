@@ -9,8 +9,7 @@ pressing F3 and keep using the existing F4 Catch Workshop. The boat never
 teleports, doors do not change scenes, and these scores never enter your wallet.
 
 This is an opt-in native visual island pilot, not the finished region. It
-asks the running game to corroborate local water height from two active stock
-harvest spots and rejects solid geometry at the island footprints. Those
+uses the running game’s WaveController for water height and rejects solid geometry at the island footprints. Those
 checks may decline to load the circuit, and they do not establish the stock
 boundary or terrain clearance for every route. Leave immediately if an
 area looks unsafe. The new scenery is non-colliding. No new native fishing

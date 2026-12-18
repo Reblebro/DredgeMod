@@ -132,3 +132,23 @@ across loaded island ports. Otherwise F2 preserves the stock pontoon option.
 The outer port envelopes are review-only; the early generic harvest pilot
 is not the final dark-water fish roster. Do not install the compiled review
 JSON without native placement, save/reload, uninstall, and DLC checks.
+
+## Rest, save, and removal gate
+
+Axl's Steam report exposed a private harvest-manager field despite a clean
+reference build. F3 now obtains water height from the native WaveController. F6 and the
+experimental ranked shoal enumerate active scene harvest objects through
+Unity's public scene query instead. This fixes that specific access path;
+it does not bypass water or obstacle checks.
+
+Before offering a custom dock in the F2 guide, the developer build now looks
+for the registered Winch dock and boat slot, native Rest and Undock actions,
+fish counter, shipyard, upgrades, and a loaded stock recovery dock.
+Winch v0.6.2's `ExtendedSaveData` stores the custom dock ID in its sidecar;
+when writing the base save it resets a modded dock to the stock
+`dock.outcast-isle` fallback. Verify that behavior in this build rather than
+assuming it: on a copied save, dock normally, rest, sell fish, buy gear, save,
+quit, and reopen at the new berth. Repeat with the add-on disabled and confirm
+the stock recovery location and ordinary cargo/wallet still load. Do not
+enable autosave on a new public berth before those checks. A scene registry
+match alone is not a completed save or trading test.

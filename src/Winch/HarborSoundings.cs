@@ -35,16 +35,15 @@ public sealed class HarborSoundings : MonoBehaviour
         if (!access.Open) return;
 
         var game = GameManager.Instance;
-        var manager = game == null ? null : game.HarvestPOIManager;
         var player = game == null ? null : game.Player;
-        if (manager == null || player == null || manager.allHarvestPOIs == null) return;
+        if (player == null) return;
         var origin = player.transform.position;
         double range = ledger.SoundingRange;
         decimal maxValue = ledger.SoundingValueCeiling;
         bool sortByValue = ledger.ChartRank > 0;
         var nearest = new List<Spot>(Limit + 1);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var poi in manager.allHarvestPOIs)
+        foreach (var poi in LoadedHarvestSpots.Snapshot())
         {
             if (poi == null || !poi.gameObject.scene.IsValid() || !poi.gameObject.scene.isLoaded ||
                 !poi.gameObject.activeInHierarchy || poi.Harvestable == null) continue;

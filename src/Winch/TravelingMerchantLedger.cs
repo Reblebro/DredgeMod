@@ -63,7 +63,7 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
             var upgrades = candidate.destinations.OfType<UpgradeDestination>().FirstOrDefault();
             var speaker = buyer?.SpeakerData;
             if (speaker == null || yard?.SpeakerData != speaker || upgrades?.SpeakerData != speaker ||
-                (shared != null && shared != speaker))
+                (shared != null && shared != speaker) || !IslandBerthCheck.Ready(candidate))
             { identityConflict = true; break; }
             shared = speaker;
             if (bestIsland == null || PlanarDistance(player,candidate.transform.position) <

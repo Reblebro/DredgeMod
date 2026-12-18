@@ -91,27 +91,12 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
             Notice(Islands[port] + " catch logged. Try a different fish for the next slot.");
     }
 
-    private static bool FindWater(GameManager game, Vector3 position, out float water)
+    private static bool FindWater(GameManager game, Vector3 boat, out float water)
     {
-        water = 0;
-        if (game.HarvestPOIManager == null || game.HarvestPOIManager.allHarvestPOIs == null) return false;
-        int count = 0;
-        float lowest = float.PositiveInfinity, highest = float.NegativeInfinity;
-        foreach (var poi in game.HarvestPOIManager.allHarvestPOIs)
-        {
-            if (poi == null || !poi.gameObject.activeInHierarchy || poi.Harvestable == null ||
-                !int.TryParse(poi.Harvestable.GetId(), out int id) || id < 0) continue;
-            var p = poi.transform.position;
-            float dx = p.x - position.x, dz = p.z - position.z;
-            if (dx*dx + dz*dz > 120*120 || float.IsNaN(p.y) || Math.Abs(p.y - position.y) > .8f)
-                continue;
-            count++;
-            lowest = Math.Min(lowest, p.y);
-            highest = Math.Max(highest, p.y);
-        }
-        if (count < 2 || highest-lowest > .6f) return false;
-        water = (lowest + highest)*.5f;
-        return true;
+        var waves = game.WaveController;
+        water = waves == null ? float.NaN : waves.WaterHeight;
+        return !float.IsNaN(water) && !float.IsInfinity(water) &&
+            Math.Abs(water) <= 50 && Math.Abs(boat.y - water) <= 2.5f;
     }
 
     private static bool BoxClear(Vector3 center, Vector3 halfExtents) =>
@@ -129,7 +114,7 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
         try
         {
             if (!FindWater(game, player, out float water))
-                throw new InvalidOperationException("Could not corroborate water height from two nearby stock harvest spots.");
+                throw new InvalidOperationException("The native water surface is unavailable here; no island was placed.");
             // Reject a competing object even though the new rocks are visual
             // only. This is not a terrain/boundary or swept-hull verification.
             for (int i=0; i<3; i++)

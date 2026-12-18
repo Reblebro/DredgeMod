@@ -70,6 +70,10 @@ jobs:
           if grep -aq 'DrownedLedger.LastLightTerrain.obj' src/Winch/bin/Release/net48/DrownedLedger.dll; then exit 1; fi
           dotnet build src/Winch -c Release -p:LastLightTerrainDev=true -o "${RUNNER_TEMP}/last-light-geometry"
           grep -aq 'DrownedLedger.LastLightTerrain.obj' "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll"
+          if grep -aq allHarvestPOIs "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll" || grep -aq allHarvestPOIs src/Winch/bin/Release/net48/DrownedLedger.dll; then
+            echo 'Do not link directly to the private native harvest list.'
+            exit 1
+          fi
       - name: Collect only our assembly and manifest
         run: |
           mkdir -p artifacts/omnivareth.drownedledger

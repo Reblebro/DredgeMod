@@ -36,9 +36,8 @@ internal sealed class RankedFishingGround
     internal bool TryStage(GameManager game, Vector2 port, Vector2 boat, int rank)
     {
         Restore();
-        if (rank < 1 || game == null || game.HarvestPOIManager == null) return false;
-        var all = game.HarvestPOIManager.allHarvestPOIs;
-        if (all == null) return false;
+        if (rank < 1 || game == null) return false;
+        var all = LoadedHarvestSpots.Snapshot();
         foreach (var poi in all.Where(PlainStock).OrderBy(p => Distance(p, port)))
         {
             if (Distance(poi, port) > 26 || Distance(poi, boat) < 9 ||
