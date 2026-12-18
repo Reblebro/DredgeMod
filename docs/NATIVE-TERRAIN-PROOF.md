@@ -152,3 +152,24 @@ quit, and reopen at the new berth. Repeat with the add-on disabled and confirm
 the stock recovery location and ordinary cargo/wallet still load. Do not
 enable autosave on a new public berth before those checks. A scene registry
 match alone is not a completed save or trading test.
+
+## First small berth: connect the native evidence
+
+The opt-in circuit now records one advisory 15-point depth/solid-clearance
+line when its first island mounts. It reuses the F3 approach, with no extra
+keypress or required survey voyage. The proposed Last Light berth is at
+the scale of that same circuit scenery, not the full world-authoring mesh.
+An unavailable or obstructed sounding does not prevent the scenery test.
+
+For review in a copied profile, `merchant_candidate.py --circuit-pilot` binds
+the smaller berth to the completed normal survey and to the verified shared
+merchant ID. `first_berth_bundle.py REVIEW.json SURVEY.txt NEW.zip` requires the
+exact same log (including the native sounding) and rejects discrepancies
+between the authored dock, the boat slot and measured water. It writes one
+fresh, hash-receipted review archive outside any Steam or Mods directory,
+with only the native dock/stock/shop metadata and the original Wicksprat
+assets. It does not install a mod or write a save.
+
+The bundle is not yet playable until the approval and live copied-save
+test described above. Positive sampled depth does not clear the whole
+channel or the world boundary. The normal mod remains unchanged.

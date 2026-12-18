@@ -155,6 +155,7 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
             run = new IslandRun();
             scene = SceneManager.GetActiveScene().handle;
             root.SetActive(true);
+            BerthSounding.TryRecord(game, Centers[0], water);
             bool useRankedShoal = Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1";
             if (useRankedShoal && workshop.ChartRank > 0 &&
                 upgradedWater.TryStage(game, Marks[0], new Vector2(player.x,player.z), workshop.ChartRank))

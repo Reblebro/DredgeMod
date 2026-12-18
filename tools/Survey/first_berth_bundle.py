@@ -1,0 +1,139 @@
+"""Emit a non-installing, digest-bound Winch asset bundle for the first berth."""
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import tempfile
+import zipfile
+
+from pier_candidate import DOCK_ID
+from market_candidate import COUNTER_ID, SPEAKER_ID
+from merchant_candidate import YARD_ID, HULL_ID
+from harvest_candidate import ID as HARVEST, WICKSPRAT
+
+MAX_SIZE = 8 * 1024 * 1024
+KEYS = {
+    "Assets/Docks/" + DOCK_ID + ".json",
+    "Assets/POI/Dock/" + DOCK_ID + ".json",
+    "Assets/POI/Harvest/" + HARVEST + ".json",
+    "Assets/Localization/en.json",
+    "Assets/GridConfigs/" + COUNTER_ID + ".json",
+    "Assets/GridConfigs/" + YARD_ID + ".json",
+    "Assets/Shops/" + COUNTER_ID + ".json",
+    "Assets/Shops/" + YARD_ID + ".json",
+}
+CATALOG = (
+    f"Assets/Items/Fish/{WICKSPRAT}.json",
+    f"Assets/Textures/{WICKSPRAT}.png",
+)
+NUM = r"([-+]?\d{1,6}\.\d{2})"
+SOUNDING = re.compile(
+    rf"\[Drowned Ledger\] Berth sounding v1: dockX={NUM} dockZ={NUM} "
+    rf"berthX={NUM} berthZ={NUM} waterY={NUM} minDepth=([0-9]+\.[0-9]{{3}}) probes=15; advisory only\.$"
+)
+DLC = "[Drowned Ledger] All three gameplay DLC entitlements verified."
+
+
+def depth_evidence(text):
+    latest = text.rfind(DLC)
+    if latest < 0 or "Survey inactive." in text[latest:]:
+        raise ValueError("No latest all-DLC native session.")
+    rows = [m for l in text[latest:].splitlines() if (m:=SOUNDING.search(l))]
+    if not rows:
+        raise ValueError("No usable native berth sounding in this session.")
+    x, z, bx, bz, y, depth = map(float, rows[-1].groups())
+    if depth <= 0 or math.dist((x,z),(bx,bz)) <= 0 or abs(y) > 50:
+        raise ValueError("Invalid berth geometry or native depth.")
+    return (x,z), (bx,bz), y
+
+
+def checked_assets(review, log):
+    if review.get("status") != "private-review-only-never-auto-install" or review.get("port") != "last-light" or review.get("circuitPilot") is not True:
+        raise ValueError("Supply the review-only first berth envelope.")
+    if review.get("evidenceSha256") != hashlib.sha256(log.encode("utf-8")).hexdigest():
+        raise ValueError("The review is not bound to this exact survey log.")
+    root = review["assets"]
+    if set(root) != KEYS:
+        raise ValueError("First berth must have exactly the expected native asset files.")
+    dock = root[f"Assets/POI/Dock/{DOCK_ID}.json"]
+    if dock["dockData"] != DOCK_ID or dock["prefab"] != "MAKESHIFT" or len(dock["dockSlots"]) != 1:
+        raise ValueError("Unexpected dock or slot configuration.")
+    proof_dock, proof_slot, water = depth_evidence(log)
+    p = dock["location"]
+    r = dock["rotation"]
+    a = dock["dockSlots"][0]["position"]
+    if not all(math.isfinite(float(v)) for v in (p["x"],p["y"],p["z"],r["y"],a["x"],a["z"])):
+        raise ValueError("Non-finite dock placement.")
+    s, c = math.sin(math.radians(r["y"])), math.cos(math.radians(r["y"]))
+    slot = (p["x"]+a["x"]*c+a["z"]*s, p["z"]-a["x"]*s+a["z"]*c)
+    if math.dist((p["x"],p["z"]),proof_dock) > 2 or math.dist(slot,proof_slot) > 2 or abs(p["y"]-water) > .25:
+        raise ValueError("The generated dock and boat slot don't match the native sounding.")
+    (buyer,), (yard,), (upgrades,) = dock["markets"], dock["shipyards"], dock["upgraders"]
+    speaker = buyer["speakerData"]
+    if not SPEAKER_ID.fullmatch(speaker) or {buyer["id"],yard["id"],upgrades["id"]} != {COUNTER_ID,YARD_ID,HULL_ID} or any(
+        m["speakerData"] != speaker for m in (yard,upgrades)
+    ) or not yard["allowRepairs"]:
+        raise ValueError("The same native merchant must provide all three services.")
+    if buyer["itemSubtypesBought"] != ["FISH"] or buyer["bulkItemSubtypesBought"] != ["FISH"]:
+        raise ValueError("The first market buys fish only.")
+    fish = root[f"Assets/POI/Harvest/{HARVEST}.json"]
+    if fish["items"] != [WICKSPRAT] or fish["nightItems"] != [WICKSPRAT] or fish["maxStock"] != 2 or fish["doesRestock"]:
+        raise ValueError("Expected the bounded two-catch Wicksprat pilot.")
+    return root
+
+
+def bundle_bytes(review, log, catalog):
+    assets = checked_assets(review, log)
+    localization = json.loads((catalog/"Assets/Localization/en.json").read_text())
+    native_text = {k:v for k,v in localization.items() if k.startswith(WICKSPRAT+".")}
+    if len(native_text) != 2:
+        raise ValueError("Original Wicksprat text is incomplete.")
+    payload = {k: json.dumps(v,indent=2,allow_nan=False).encode() for k,v in assets.items()}
+    payload["Assets/Localization/en.json"] = json.dumps({**assets["Assets/Localization/en.json"], **native_text},
+                                                         indent=2,allow_nan=False).encode()
+    for path in CATALOG:
+        asset = catalog/path
+        if asset.is_symlink() or not asset.is_file() or asset.stat().st_size > MAX_SIZE:
+            raise ValueError("Missing original Wicksprat asset.")
+        payload[path] = asset.read_bytes()
+    payload["PRIVATE-BERTH-RECEIPT.json"] = json.dumps({
+        "status":"review-artifact-not-an-installer",
+        "surveySha256": review["evidenceSha256"],
+        "files": {path:hashlib.sha256(data).hexdigest() for path,data in sorted(payload.items())},
+        "mustTest":["DLC gate","copy-only profile","sail to berth","rest","native sale and buy",
+                    "save/reopen on berth","remove add-on and recover at stock dock"],
+    },indent=2).encode()
+    return payload
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("review",type=Path)
+    p.add_argument("survey_log",type=Path)
+    p.add_argument("output",type=Path)
+    a=p.parse_args()
+    try:
+        if any(x.stat().st_size > MAX_SIZE for x in (a.review,a.survey_log)):
+            raise ValueError("Review and log must each be below 8 MiB.")
+        out=a.output.resolve()
+        if a.output.is_symlink() or out.exists() or out.suffix != ".zip" or any(
+            part.lower() in {"steamapps","mods"} for part in out.parts[:-1]
+        ):
+            raise ValueError("Choose a new ZIP outside every Steam or Mods folder.")
+        data=bundle_bytes(json.loads(a.review.read_text(encoding="utf-8-sig")),
+                          a.survey_log.read_text(encoding="utf-8-sig"),
+                          Path(__file__).resolve().parents[2]/"content/native-catalog")
+        with tempfile.TemporaryFile() as tmp:
+            with zipfile.ZipFile(tmp,"w",zipfile.ZIP_DEFLATED) as z:
+                for path,contents in sorted(data.items()): z.writestr(path,contents)
+            tmp.seek(0)
+            with out.open("xb") as saved: saved.write(tmp.read())
+        print(f"Private review bundle only: {out}")
+    except (OSError,TypeError,KeyError,ValueError) as exc:
+        p.exit(2, f"Berth review: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

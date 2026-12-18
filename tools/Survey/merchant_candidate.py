@@ -69,12 +69,13 @@ def main():
     p.add_argument("--native-speaker", required=True)
     p.add_argument("--native-stock", action="append", required=True)
     p.add_argument("--confirm-clear-water", action="store_true")
+    p.add_argument("--circuit-pilot", action="store_true")
     a = p.parse_args()
     try:
         if a.log.stat().st_size > 8 * 1024 * 1024:
             raise ValueError("Use a survey log below 8 MiB.")
         log = a.log.read_text(encoding="utf-8-sig", errors="replace")
-        pier = pier_candidate(log, (a.center_x, a.center_z), a.water_y, a.yaw, a.confirm_clear_water)
+        pier = pier_candidate(log, (a.center_x, a.center_z), a.water_y, a.yaw, a.confirm_clear_water, circuit_pilot=a.circuit_pilot)
         print(json.dumps(merchant(pier, a.native_speaker, a.native_stock), indent=2))
     except (OSError, ValueError) as exc:
         p.exit(2, f"Merchant candidate: {exc}\n")

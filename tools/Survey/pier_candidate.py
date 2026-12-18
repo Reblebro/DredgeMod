@@ -45,9 +45,14 @@ def distance_to_segment(center, a, b):
     return math.hypot(center[0]-a[0]-t*dx, center[1]-a[1]-t*dz)
 
 
-def pier_candidate(text, center, water_y, yaw, cleared, port="last-light"):
+def pier_candidate(text, center, water_y, yaw, cleared, port="last-light", circuit_pilot=False):
     prefix, name, bound, offset = port_keys(port)
     dock_id = prefix + ".berth"
+    berth_offset = BERTH_OFFSET
+    if circuit_pilot:
+        if port != "last-light":
+            raise ValueError("Only the first island has a scaled Steam circuit pilot.")
+        bound, offset, berth_offset = 6.6, -7.8, 4.0
     if len(center) != 2 or not all(math.isfinite(a) and abs(a) <= 4900 for a in center):
         raise ValueError("Supply a measured finite terrain center inside the preview bounds.")
     if not math.isfinite(yaw) or not -360 <= yaw <= 360:
@@ -57,7 +62,7 @@ def pier_candidate(text, center, water_y, yaw, cleared, port="last-light"):
     harvest = harvest_candidate.candidate(text, water_y, cleared)
     marks, crossings = harvest_candidate.read_route(text)
     dock = transform(center, yaw, 0, offset)
-    berth = transform(center, yaw, 0, offset-BERTH_OFFSET)
+    berth = transform(center, yaw, 0, offset-berth_offset)
     if math.dist(berth, (marks[0].x, marks[0].z)) > 9:
         raise ValueError("The proposed berth is not close to the surveyed departure.")
     fish = (marks[3].x, marks[3].z)
@@ -73,10 +78,10 @@ def pier_candidate(text, center, water_y, yaw, cleared, port="last-light"):
     dock_poi = {
         "prefab": "MAKESHIFT", "dockData": dock_id,
         "location": v(dock[0], water_y, dock[1]), "rotation": v(0, (yaw+90) % 360, 0),
-        "poiOffset": v(4.5, 0, 0),
+        "poiOffset": v(2.5 if circuit_pilot else 4.5, 0, 0),
         "collider": {"colliderType": "SPHERE", "radius": 2},
-        "dockSlots": [{"position": v(BERTH_OFFSET, 0, 0), "rotation": v(0, 180, 0)}],
-        "safeZone": {"position": v(BERTH_OFFSET, 0, 0), "radius": 8},
+        "dockSlots": [{"position": v(berth_offset, 0, 0), "rotation": v(0, 180, 0)}],
+        "safeZone": {"position": v(berth_offset, 0, 0), "radius": 8},
         "storage": {"enabled": True, "hasOverflow": False,
                     "position": v(-1.25, .6, -.35), "vCam": v(1, 2.5, 4.5)},
     }
@@ -84,6 +89,7 @@ def pier_candidate(text, center, water_y, yaw, cleared, port="last-light"):
     return {
         "status": "private-review-only-never-auto-install",
         "port": port,
+        "circuitPilot": circuit_pilot,
         "evidenceSha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
         "terrainPreview": {"center": v(center[0], water_y, center[1]), "yaw": yaw},
         "assets": {
@@ -105,6 +111,7 @@ def main():
     p.add_argument("--water-y", type=float, required=True)
     p.add_argument("--yaw", type=float, required=True)
     p.add_argument("--port", choices=PORTS, default="last-light")
+    p.add_argument("--circuit-pilot", action="store_true")
     p.add_argument("--confirm-clear-water", action="store_true")
     a = p.parse_args()
     try:
@@ -112,7 +119,7 @@ def main():
             raise ValueError("Use only the latest session log (maximum 8 MiB).")
         text = a.log.read_text(encoding="utf-8-sig", errors="replace")
         print(json.dumps(pier_candidate(text, (a.center_x, a.center_z), a.water_y,
-                                        a.yaw, a.confirm_clear_water, a.port), indent=2))
+                                        a.yaw, a.confirm_clear_water, a.port, a.circuit_pilot), indent=2))
     except (OSError, ValueError) as exc:
         p.exit(2, f"Pier candidate: {exc}\n")
 
