@@ -1,5 +1,5 @@
 import unittest
-from harvest_candidate import candidate, WICKSPRAT
+from harvest_candidate import candidate, route_report, WICKSPRAT
 
 PREFIX = "[Drowned Ledger] "
 FIXTURE = "\n".join(PREFIX + line for line in (
@@ -58,6 +58,26 @@ class HarvestCandidate(unittest.TestCase):
         old = "\n".join((PREFIX + "All three gameplay DLC entitlements verified.",
                          PREFIX + "Sail trace refused: focus lost"))
         self.assertEqual(candidate(old + "\n" + FIXTURE, 0, True), candidate(FIXTURE, 0, True))
+
+    def test_route_report_has_no_placement_payload(self):
+        r = route_report(FIXTURE)
+        self.assertEqual(r["status"], "trace-consistent-not-clearance")
+        self.assertEqual(r["crossings"]["outbound"]["samples"], 80)
+        self.assertEqual(r["crossings"]["return"]["distance"], 135)
+        self.assertNotIn("runtimeData", r)
+
+    def test_refuses_impossible_sample_steps(self):
+        for wrong in (
+            FIXTURE.replace("point 24: x=60.00", "point 2: x=60.00"),
+            FIXTURE.replace("distance=135.00 maxStep=6.10", "distance=135.00 maxStep=1.00"),
+            FIXTURE.replace("distance=135.00", "distance=999.00"),
+        ):
+            with self.subTest(wrong=wrong), self.assertRaisesRegex(ValueError, "inconsistent"):
+                route_report(wrong)
+
+    def test_accepts_rounded_maximum_step(self):
+        rounded = FIXTURE.replace("n=72 distance=135.00", "n=72 distance=433.20")
+        self.assertEqual(route_report(rounded)["crossings"]["return"]["distance"], 433.20)
 
     def test_no_guessed_height(self):
         for y in (float("nan"), float("inf"), 40.0):

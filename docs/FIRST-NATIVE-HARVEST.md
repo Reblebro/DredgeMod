@@ -27,7 +27,18 @@ transform height, not the water surface.
 
 ## Generate a review envelope, never install automatically
 
-With a complete latest log and a measured waterline Y, run from the repo:
+With a full log, get a read-only route check first. It requires neither
+a waterline measurement nor a clearance claim, and prints no harvest data:
+
+```bash
+python3 -B tools/Survey/harvest_candidate.py ./survey.log --check-route
+```
+
+The check compares distances between F7 breadcrumbs against the number of
+sample intervals and the maximum recorded step. A pass is not a collision
+survey and does not verify anything between recorded samples.
+
+After measuring the waterline and checking clearance, run from the repo:
 
 ```bash
 python3 -B tools/Survey/harvest_candidate.py ./survey.log --water-y MEASURED_Y --confirm-clear-water
