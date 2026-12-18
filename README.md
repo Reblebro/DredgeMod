@@ -79,3 +79,11 @@ normally, **F7** at the end. A stall, focus loss, pause, active scene change
 or large position jump refuses the trace. A good sampled trace is not evidence
 of obstacle clearance, a live landing, or zero movement between samples.
 A real same-world crossing remains a release requirement, not a teleport fallback.
+
+### Market & shipyard rehearsal
+
+`dotnet run --project tools/Trial -c Release -- --market`
+
+From the calm pier, `pier`, `pier`, `kitchen`, `hold` lands the first receipt and expands the boat without leaving the harbor. The regular buyer (`sell`) never requires a charter. Buy deeper tackle, fish Bellmouth for lantern skate and night glassback cod, then sell or fill the collector's order. Both repeatable order tracks draw on one permanent market rank; fulfillment consumes the specified catch and advances the rank, never requiring a reset.
+
+[Last Light Water Lab](tools/WaterLab/README.md) is a separate visual prototype with an offline, lightweight shader, golden-hour and night lighting, and a static fallback. It is not installed in DREDGE.

@@ -78,7 +78,7 @@ public sealed partial class LastLight
         DockOnly();
         long day = Minute / 1440;
         int casts = day == pierDay ? pierCasts : 0;
-        if (casts >= 2 || OccupiedSlots >= HoldSlots) return false;
+        if (casts >= 2 || OccupiedSlots >= HoldCapacity) return false;
         long next = Future(20);
         cargo[(int)Catch.Wicksprat]++;
         pierDay = day;

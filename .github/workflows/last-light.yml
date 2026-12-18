@@ -46,6 +46,13 @@ jobs:
           grep -F 'No charge, no clock, no job attached.' quay.log
           grep -F 'Market paid $45; balance $165.' quay.log
           grep -F 'Photos 2/16' quay.log
+      - name: Rehearse fishing, sale and the first hold upgrade
+        run: |
+          set -euo pipefail
+          printf 'pier\npier\nkitchen\nhold\nstatus\nleave\n' | dotnet run --project tools/Trial -c Release --no-build -- --market | tee market.log
+          grep -F 'Order paid $215.' market.log
+          grep -F 'New hold: 10 slots.' market.log
+          grep -F 'Orders filled: 1' market.log
       - run: dotnet build src/Winch -c Release
       - name: Collect only our assembly and manifest
         run: |
