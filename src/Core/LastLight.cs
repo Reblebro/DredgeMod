@@ -41,7 +41,7 @@ public sealed partial class LastLight
     private static readonly int[] SlotCost = { 1, 2, 2 };
     private readonly int[] cargo = new int[3];
     private readonly int[] remaining = { 3, 2, 2 };
-    public const int WinchPrice = 260, HoldSlots = 7, ChartedTrialVersion = 3;
+    public const int WinchPrice = 260, HoldSlots = 7, ChartedTrialVersion = 4;
     public Water Place { get; private set; } = Water.Harbor;
     public long Minute { get; private set; } = 360;
     public BigInteger Credits { get; private set; } = 120;
@@ -55,7 +55,7 @@ public sealed partial class LastLight
     public TowReport? Crossing => voyage?.Report;
     public int PendingRayQuote => rayQuote;
     public bool CanHookRay => Winch && Place == Water.BellmouthEdge && !Towing && !DeliveredTow;
-    public int OccupiedSlots => Enumerable.Range(0, cargo.Length).Sum(i => cargo[i] * SlotCost[i]);
+    public int OccupiedSlots => Enumerable.Range(0, cargo.Length).Sum(i => cargo[i] * SlotCost[i]) + DeepSlots;
     public string Daylight => Minute % 1440 >= 360 && Minute % 1440 < 1140 ? "daylight" : "night";
 
     private LastLight() {}
@@ -85,7 +85,7 @@ public sealed partial class LastLight
         if (remaining[i] <= 0) throw new InvalidOperationException("This shoal is depleted.");
         bool night = Daylight == "night";
         if (fish == Catch.WakeEel && !night) throw new InvalidOperationException("Wake eel only bites at night.");
-        if (OccupiedSlots + SlotCost[i] > HoldSlots) throw new InvalidOperationException("Not enough hold space.");
+        if (OccupiedSlots + SlotCost[i] > HoldCapacity) throw new InvalidOperationException("Not enough hold space.");
         long time = Future(30);
         remaining[i]--;
         cargo[i]++;
@@ -95,8 +95,9 @@ public sealed partial class LastLight
     public BigInteger SellCatch()
     {
         DockOnly();
-        BigInteger amount = Enumerable.Range(0, cargo.Length).Sum(i => cargo[i] * SaleCredits[i]);
+        BigInteger amount = Enumerable.Range(0, cargo.Length).Sum(i => cargo[i] * SaleCredits[i]) + DeepSaleValue;
         Array.Clear(cargo, 0, cargo.Length);
+        Array.Clear(deepCargo, 0, deepCargo.Length);
         Credit(amount);
         return amount;
     }
@@ -196,7 +197,9 @@ public sealed partial class LastLight
             Version = ChartedTrialVersion, Minute = Minute, Credits = Credits.ToString(CultureInfo.InvariantCulture),
             LifetimeSales = LifetimeSales.ToString(CultureInfo.InvariantCulture),
             Winch = Winch, DeliveredTow = DeliveredTow, PendingRayQuote = rayQuote, Contract = Contract, HarborPhotos = harborPhotos, SeaGlass = seaGlass,
-            PierDay = pierDay, PierCasts = pierCasts, Cargo = (int[])cargo.Clone(), Stock = (int[])remaining.Clone()
+            PierDay = pierDay, PierCasts = pierCasts, HoldTier = holdTier, TackleTier = tackleTier,
+            OrderCount = ordersCompleted.ToString(CultureInfo.InvariantCulture), DeepDay = deepDay,
+            DeepCargo = (int[])deepCargo.Clone(), DeepCaught = (int[])deepCaught.Clone(), Cargo = (int[])cargo.Clone(), Stock = (int[])remaining.Clone()
         };
     }
 
@@ -211,7 +214,8 @@ public sealed partial class LastLight
         if (s == null || (s.Version < 1 || s.Version > ChartedTrialVersion) || s.Minute < 360 || s.Minute > long.MaxValue - 2880 ||
             !BigInteger.TryParse(s.Credits, NumberStyles.None, CultureInfo.InvariantCulture, out var money) ||
             !BigInteger.TryParse(s.LifetimeSales, NumberStyles.None, CultureInfo.InvariantCulture, out var sales) ||
-            money != 120 + sales - (s.Winch ? WinchPrice : 0) || (s.DeliveredTow && !s.Winch) ||
+            !ValidShip(s, out var orders) || orders > sales / 125 ||
+            money != 120 + sales - (s.Winch ? WinchPrice : 0) - ShipSpent(s) || (s.DeliveredTow && !s.Winch) ||
             !Enum.IsDefined(typeof(TowContract), s.Contract) ||
             (!s.Winch && s.Contract != TowContract.Standard) ||
             (s.Version == 1 && (s.PendingRayQuote != 0 || s.Contract != TowContract.Standard)) ||
@@ -221,15 +225,18 @@ public sealed partial class LastLight
                  !ValidQuote(s.PendingRayQuote))) ||
             !ValidHarbor(s) ||
             s.Cargo == null || s.Cargo.Length != 3 || s.Stock == null || s.Stock.Length != 3 ||
-            s.Cargo.Any(n => n < 0 || n > HoldSlots) || s.Stock[0] < 0 || s.Stock[0] > 3 ||
+            s.Cargo.Any(n => n < 0 || n > HoldTiers[s.HoldTier]) || s.Stock[0] < 0 || s.Stock[0] > 3 ||
             s.Stock.Skip(1).Any(n => n < 0 || n > 2))
             throw new FormatException("Invalid or incompatible Last Light snapshot.");
         var t = new LastLight { Minute = s.Minute, Credits = money, LifetimeSales = sales, Winch = s.Winch, Contract = s.Contract,
-            harborPhotos = s.HarborPhotos, seaGlass = s.SeaGlass, pierDay = s.PierDay, pierCasts = s.PierCasts };
+            harborPhotos = s.HarborPhotos, seaGlass = s.SeaGlass, pierDay = s.PierDay, pierCasts = s.PierCasts,
+            holdTier = s.HoldTier, tackleTier = s.TackleTier, ordersCompleted = orders, deepDay = s.DeepDay };
         t.rayQuote = s.Version == 1 && s.DeliveredTow ? (t.Daylight == "night" ? 1800 : 2600) : s.PendingRayQuote;
         Array.Copy(s.Cargo, t.cargo, 3);
         Array.Copy(s.Stock, t.remaining, 3);
-        if (t.OccupiedSlots > HoldSlots || money < 0) throw new FormatException("Invalid cargo or credits.");
+        Array.Copy(s.DeepCargo, t.deepCargo, 2);
+        Array.Copy(s.DeepCaught, t.deepCaught, 2);
+        if (t.OccupiedSlots > t.HoldCapacity || money < 0) throw new FormatException("Invalid cargo or credits.");
         return t;
     }
 }
@@ -248,6 +255,12 @@ public sealed class Snapshot
     public int SeaGlass { get; set; }
     public long PierDay { get; set; } = -1;
     public int PierCasts { get; set; }
+    public int HoldTier { get; set; }
+    public int TackleTier { get; set; }
+    public string OrderCount { get; set; } = "0";
+    public long DeepDay { get; set; } = -1;
+    public int[] DeepCargo { get; set; } = new int[2];
+    public int[] DeepCaught { get; set; } = new int[2];
     public int[] Cargo { get; set; } = Array.Empty<int>();
     public int[] Stock { get; set; } = Array.Empty<int>();
 }
