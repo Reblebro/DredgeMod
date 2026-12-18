@@ -11,6 +11,7 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
     private Func<DlcGate> gate;
     private bool visible, started, hooked;
     private string status = "";
+    private bool savesLedger;
 
     internal void Bind(Func<DlcGate> check)
     {
@@ -27,6 +28,11 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
     }
     private void OnDestroy() => Stop();
     internal CatchWorkshop Workshop => workshop;
+    internal void ReportSaveMode(bool enabled)
+    {
+        savesLedger = enabled;
+        if (!enabled) status = "Workshop save unavailable. Existing progress was not replaced.";
+    }
     internal void QueueIslandBonus(int port) => workshop.StagePortBonus(port);
 
     private void Update()
@@ -83,7 +89,8 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
             gate().Open && workshop.BuyChartUpgrade(Docked()))
             status = "Chart improved. F6 now lists farther and more valuable known fish.";
         HarborLedgerSkin.Note(!docked ? "Dock to turn in your log or upgrade." : status);
-        HarborLedgerSkin.Note("This ledger is for the current voyage. It does not spend your native wallet.");
+        HarborLedgerSkin.Note(savesLedger ? "Workshop progress follows your next game save. Native wallet untouched." :
+            "This ledger is for the current voyage. It does not spend your native wallet.");
         HarborLedgerSkin.End();
     }
 }

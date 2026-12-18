@@ -20,12 +20,29 @@ public static class WinchAdapter
 #if LAST_LIGHT_TERRAIN_DEV
     private static LastLightTerrainPreview terrainPreview;
     private static IslandCircuitPanel circuit;
+    private static WorkshopSave rehearsalSave;
 #endif
     private static CatalogInspection inspection;
 
     public static void Initialize()
     {
         if (initialized) return;
+#if LAST_LIGHT_TERRAIN_DEV
+        // Only the separate berth rehearsal opts into mod progress writes.
+        if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_REHEARSAL") == "1")
+        {
+            try
+            {
+                var participant = new WorkshopSave();
+                Winch.Util.SaveUtil.RegisterDataParticipant(participant);
+                rehearsalSave = participant;
+            }
+            catch (Exception ex)
+            {
+                WinchCore.Log.Warn("[Drowned Ledger] Workshop saving disabled: " + ex.GetType().Name);
+            }
+        }
+#endif
         GameManager.Instance.OnGameStarted += OnGameStarted;
         GameManager.Instance.OnGameEnded += OnGameEnded;
         initialized = true;
@@ -73,6 +90,10 @@ public static class WinchAdapter
         charter.Bind(CheckStore);
         catchWorkshop = obj.AddComponent<CatchWorkshopPanel>();
         catchWorkshop.Bind(CheckStore);
+#if LAST_LIGHT_TERRAIN_DEV
+        if (rehearsalSave != null)
+            catchWorkshop.ReportSaveMode(rehearsalSave.Attach(catchWorkshop.Workshop, CheckStore));
+#endif
         merchant = obj.AddComponent<TravelingMerchantLedger>();
         merchant.Bind(CheckStore);
         soundings = obj.AddComponent<HarborSoundings>();

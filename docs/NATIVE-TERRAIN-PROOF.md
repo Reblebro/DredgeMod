@@ -190,3 +190,13 @@ copy through the normal library shortcut or point it at the normal profile.
 A staged receipt is not a pass. The first run still has to dock, rest,
 catch each rank's fish, trade, save, reload, and recover after removing the
 island add-on on that isolated profile.
+
+For the copied-profile test only, launch with both
+`DROWNED_LEDGER_BERTH_REHEARSAL=1` and `DROWNED_LEDGER_RANKED_SHOAL=1`.
+The developer assembly uses Winch’s per-slot mod save data to carry
+the fishing chart, log, workshop credits, and tray/box upgrades through
+a normal game save. It writes no progression to the vanilla wallet or
+inventory. Confirm by buying a chart tier, saving normally, reopening the
+same copy, and checking that tier and the catch pool. Open a second slot
+and confirm it does not inherit the first slot’s ledger. Only the dev
+assembly registers this participant; normal previews remain session-only.

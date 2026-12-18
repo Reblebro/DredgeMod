@@ -1,10 +1,11 @@
 using System;
 using System.Numerics;
+using System.Globalization;
 
 namespace DrownedLedger;
 
 // Independent shipping ledger. It never consumes native fish or writes the
-// base game's wallet, upgrades or inventory. Fresh for each loaded session.
+// base game's wallet, upgrades or inventory. Winch may store this ledger separately.
 public sealed class CatchWorkshop
 {
     private static readonly PartTrait Yield = new PartTrait("report-yield", 1, PartGrowth.HigherIsBetter);
@@ -27,6 +28,43 @@ public sealed class CatchWorkshop
         ChartRank++;
         return true;
     }
+    // Versioned, locale-invariant and small enough for a Winch sidecar value.
+    internal string Export() => FormattableString.Invariant(
+        $"1|{Credits}|{Pending}|{Count}|{TrayRank}|{BoxRank}|{ChartRank}|{(OwnsSpare ? 1 : 0)}|{portBonuses}");
+
+    internal bool TryRestore(string value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length > 220) return false;
+        var f = value.Split('|');
+        if (f.Length != 9 || f[0] != "1" ||
+            !TryBalance(f[1], out var credits) || !TryBalance(f[2], out var pending) ||
+            !TryCount(f[3], out int count) || !TryCount(f[4], out int trays) ||
+            !TryCount(f[5], out int boxes) || boxes > (int.MaxValue-6)/3 ||
+            !TryCount(f[6], out int chart) || chart > 2 ||
+            (f[7] != "0" && f[7] != "1") ||
+            !TryCount(f[8], out int bonuses) || bonuses > 7 ||
+            count > 6 + boxes*3 || (count > 0 && pending == 0))
+            return false;
+
+        Credits = credits;
+        Pending = pending;
+        Count = count;
+        TrayRank = trays;
+        BoxRank = boxes;
+        ChartRank = chart;
+        OwnsSpare = f[7] == "1";
+        portBonuses = bonuses;
+        return true;
+    }
+
+    private static bool TryBalance(string raw, out BigInteger value)
+        => BigInteger.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out value) &&
+           raw.Length <= 80 && value >= 0 && raw == value.ToString(CultureInfo.InvariantCulture);
+
+    private static bool TryCount(string raw, out int value)
+        => int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value >= 0 &&
+           raw == value.ToString(CultureInfo.InvariantCulture);
+
     public bool OwnsSpare { get; private set; }
     public int Capacity => 6 + BoxRank * 3;
     public decimal YieldMultiplier => Yield.AtRank(TrayRank);

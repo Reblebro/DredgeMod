@@ -32,5 +32,23 @@ internal static class CatchWorkshopTrial
               chart.SoundingRange == 150 && chart.SoundingValueCeiling == 100, "First dock upgrade reveals higher-value leads");
         check(chart.BuyChartUpgrade(true) && chart.SoundingRange == 250 &&
               chart.SoundingValueCeiling == decimal.MaxValue && !chart.BuyChartUpgrade(true), "Final chart extends radius without repeat charges");
+        check(chart.BuySpare(true) && chart.StagePortBonus(0) && chart.RecordFish(40), "Persist both a port bonus and catch log");
+        var snapshot = chart.Export();
+        var reopened = new CatchWorkshop();
+        check(reopened.TryRestore(snapshot) && reopened.Export() == snapshot && reopened.OwnsSpare,
+            "Reopened workshop keeps tiers, earned credits, catch log and pending turn-in");
+        check(!reopened.StagePortBonus(0) && reopened.StagePortBonus(1),
+            "Port bonus cannot be paid again by reopening");
+        var savedSpare = new CatchWorkshop();
+        check(savedSpare.TryRestore(w.Export()) && savedSpare.TrayRank == 1 &&
+              savedSpare.BoxRank == 1 && savedSpare.YieldMultiplier == w.YieldMultiplier,
+            "Restoring keeps the sorting tray and expanded log box");
+        var unchanged = reopened.Export();
+        foreach (string invalid in new[] {null, "", "2|0|0|0|0|0|2|0|0",
+            "1|-5|0|0|0|0|2|0|0", "1|0|0|0|0|0|3|0|0", "1|0|20|7|0|0|1|0|0",
+            "1|0|0|2|0|0|1|0|0", "1|0|0|0|0|2147483647|0|0|0",
+            "1|" + new string('9', 81) + "|0|0|0|0|0|0|0", "1|0|0|0|0|0|0|0|8"})
+            check(!reopened.TryRestore(invalid) && reopened.Export() == unchanged,
+                "Malformed record rejects atomically without wiping an existing ledger");
     }
 }
