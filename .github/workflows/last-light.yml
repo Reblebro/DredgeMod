@@ -29,6 +29,8 @@ jobs:
           dotnet-version: '8.0.x'
       - run: python3 -B -m unittest discover -s tools/Survey -v
       - run: python3 -B tools/NativeCatalog/catalog.py
+      - run: python3 -B tools/IslandKit/build.py content/island-kit --check
+      - run: python3 -B -m unittest discover -s tools/IslandKit -v
       - run: dotnet run --project tools/Trial -c Release
       - run: dotnet run --project tools/Trial -c Release -- --demo
       - run: dotnet run --project tools/Trial -c Release -- --tow
