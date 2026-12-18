@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Stage a private DREDGE berth rehearsal, without launching or touching Steam saves."""
+import argparse
+import configparser
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import tempfile
+import zipfile
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Survey"))
+from first_berth_bundle import CATALOG, KEYS
+
+MOD = "omnivareth.drownedledger"
+RECEIPT = "PRIVATE-BERTH-RECEIPT.json"
+MAX_ASSET = 8 << 20
+MAX_COPY = 24 << 30
+HEX = re.compile(r"[0-9a-f]{64}\Z")
+# Winch lives alongside the executable on this verified Steam/Proton route.
+WINCH_FILES = ("DREDGE.exe", "winhttp.dll", "doorstop_config.ini", "Winch.dll")
+SKIP_GAME = {"mods", "winch.log", "mod_list.json", "modlist.json", "steam_appid.txt"}
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def plain(path, directory=False):
+    mode = path.lstat().st_mode
+    if not (stat.S_ISDIR(mode) if directory else stat.S_ISREG(mode)):
+        raise ValueError(f"Not a plain {'directory' if directory else 'file'}: {path.name}")
+    if any(parent.is_symlink() for parent in path.parents):
+        raise ValueError("Symbolic path components are not supported.")
+    return path.resolve(strict=True)
+
+
+def archive_payload(path):
+    plain(path)
+    expected = KEYS | set(CATALOG)
+    with zipfile.ZipFile(path) as z:
+        seen = z.infolist()
+        names = [r.filename for r in seen]
+        if len(names) != len(expected) + 1 or set(names) != expected | {RECEIPT}:
+            raise ValueError("Unknown, duplicate, or missing berth asset.")
+        for record in seen:
+            mode = stat.S_IFMT(record.external_attr >> 16)
+            if mode not in (0, stat.S_IFREG) or not 0 < record.file_size <= MAX_ASSET:
+                raise ValueError("Invalid berth asset type or size.")
+        proof = json.loads(z.read(RECEIPT))
+        digest = proof.get("surveySha256", "")
+        catalog = proof.get("files")
+        if (proof.get("status") != "review-artifact-not-an-installer" or
+            not isinstance(digest, str) or not HEX.fullmatch(digest) or
+            not isinstance(catalog, dict) or set(catalog) != expected):
+            raise ValueError("Missing or invalid first-berth receipt.")
+        payload = {name: z.read(name) for name in sorted(expected)}
+        if any(sha(data) != catalog[name] for name, data in payload.items()):
+            raise ValueError("A berth asset does not match its receipt.")
+    return payload, proof
+
+
+def verify_loader(game):
+    for name in WINCH_FILES:
+        plain(game / name)
+    stamp = json.loads(plain(game / "mod_meta.json").read_text(encoding="utf-8-sig"))
+    if stamp.get("ModGUID") != "hacktix.winch" or stamp.get("Version") != "0.6.2":
+        raise ValueError("Expected the pinned Winch 0.6.2 loader.")
+    config = configparser.ConfigParser(interpolation=None)
+    config.read(game / "doorstop_config.ini", encoding="utf-8-sig")
+    settings = config["UnityDoorstop"]
+    if (not settings.getboolean("enabled", False) or
+        settings.get("targetAssembly") != "Winch.dll" or
+        settings.get("dllSearchPathOverride", "").strip() or
+        any(config.get("MonoBackend",key,fallback="").strip()
+            for key in ("runtimeLib", "configDir", "corlibDir"))):
+        raise ValueError("Winch must load locally from the copied game.")
+
+
+def fail_walk(error):
+    raise error
+
+
+def tree(source, skip=()):
+    result = []
+    size = 0
+    for root, dirs, files in os.walk(source, followlinks=False, onerror=fail_walk):
+        base = Path(root)
+        if base == source:
+            dirs[:] = sorted(d for d in dirs if d.casefold() not in skip)
+            files = [f for f in files if f.casefold() not in skip]
+        for name in dirs:
+            plain(base / name, directory=True)
+        for name in sorted(files):
+            p = plain(base / name)
+            size += p.stat().st_size
+            if size > MAX_COPY:
+                raise ValueError("Rehearsal input exceeds the copy limit.")
+            result.append((p, p.relative_to(source)))
+    return size, result
+
+
+def stage(game, saves, bundle, assembly, assembly_sha, output):
+    game = plain(game, directory=True)
+    saves = plain(saves, directory=True)
+    assembly = plain(assembly)
+    output = output.absolute()
+    parent = plain(output.parent, directory=True)
+    output = parent / output.name
+    if (output.exists() or output.is_symlink() or
+        any(part.casefold() in {"steamapps","steam","mods","compatdata","userdata"} for part in output.parts) or
+        any(output == source or output.is_relative_to(source) for source in (game,saves))):
+        raise ValueError("Use a new output directory outside Steam and both inputs.")
+    if saves == game or saves.is_relative_to(game) or game.is_relative_to(saves):
+        raise ValueError("Select the DREDGE save directory alone, not a parent of the installation.")
+    verify_loader(game)
+    plain(game / "DREDGE_Data", directory=True)
+    payload, proof = archive_payload(bundle)
+    if not HEX.fullmatch(assembly_sha) or assembly.stat().st_size > MAX_ASSET:
+        raise ValueError("Supply the exact review build's SHA-256.")
+    dll = assembly.read_bytes()
+    # These managed resource names exist only in the opt-in terrain build.
+    if sha(dll) != assembly_sha or not dll.startswith(b"MZ") or b"DrownedLedger.LastLightTerrain.obj" not in dll:
+        raise ValueError("Assembly does not match the opt-in review build.")
+    game_size, game_files = tree(game, SKIP_GAME)
+    save_size, save_files = tree(saves, {"steam_autocloud.vdf"})
+    if not any(rel.suffix.casefold() == ".bin" for _, rel in save_files):
+        raise ValueError("No DREDGE .bin save found in the selected directory.")
+    if save_size > 64 << 20 or shutil.disk_usage(parent).free < game_size + save_size + (64 << 20):
+        raise ValueError("Not enough space to make a separate game and save copy, or save source too broad.")
+    data = {**payload, "DrownedLedger.dll": dll, "mod_meta.json": json.dumps({
+        "Name":"Drowned Ledger - private berth rehearsal", "Author":"Omnivareth",
+        "ModGUID":MOD, "Version":"0.0.2", "MinWinchVersion":"0.6.2",
+        "ModAssembly":"DrownedLedger.dll", "Entrypoint":"DrownedLedger.WinchAdapter/Initialize",
+    }, indent=2).encode()}
+    # Reserve the final folder with exclusive creation. On failure only
+    # remove this tool's staging directory. Existing folders are never adopted.
+    output.mkdir(mode=0o700)
+    scratch = Path(tempfile.mkdtemp(prefix=".stage-", dir=output))
+    try:
+        for folder, files in ((scratch / "game", game_files), (scratch / "save-copy", save_files)):
+            for source, rel in files:
+                dest = folder / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, dest, follow_symlinks=False)
+        mod = scratch / "game" / "Mods" / MOD
+        for name, contents in data.items():
+            dest = mod / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(contents)
+        record = {
+            "status":"staged-not-launched", "assemblySha256":assembly_sha,
+            "surveySha256":proof["surveySha256"], "liveInstallationChanged":False,
+            "game":"game", "saves":"save-copy",
+            "remaining":"Launch only in a separate copied-save runtime, with cloud saves off.",
+        }
+        (scratch / "REHEARSAL.json").write_text(json.dumps(record, indent=2) + "\n")
+        for name in ("game", "save-copy", "REHEARSAL.json"):
+            (scratch / name).rename(output / name)
+    finally:
+        shutil.rmtree(scratch)
+    return output
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    for arg in ("game","saves","bundle","assembly","output"):
+        p.add_argument("--"+arg, required=True, type=Path)
+    p.add_argument("--assembly-sha256", required=True)
+    a = p.parse_args()
+    try:
+        print(stage(a.game,a.saves,a.bundle,a.assembly,a.assembly_sha256,a.output))
+    except (OSError, TypeError, ValueError, KeyError, configparser.Error, zipfile.BadZipFile) as ex:
+        p.exit(2, f"Berth rehearsal: {ex}\n")
+
+
+if __name__ == "__main__":
+    main()

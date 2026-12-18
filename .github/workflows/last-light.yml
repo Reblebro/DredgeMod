@@ -28,6 +28,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: python3 -B -m unittest discover -s tools/Survey -v
+      - run: python3 -B -m unittest discover -s tools/Steam -v
       - run: python3 -B tools/NativeCatalog/catalog.py
       - run: python3 -B tools/IslandKit/build.py content/island-kit --check
       - run: python3 -B -m unittest discover -s tools/IslandKit -v
@@ -93,4 +94,17 @@ jobs:
         with:
           name: drowned-ledger-native-catalog-dev-only
           path: catalog/
+          if-no-files-found: error
+      - name: Bind the private berth rehearsal assembly to this commit
+        run: |
+          set -euo pipefail
+          mkdir -p private-berth
+          cp "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll" private-berth/
+          git rev-parse HEAD > private-berth/COMMIT.txt
+          cd private-berth
+          sha256sum DrownedLedger.dll > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drowned-ledger-private-berth-review-only
+          path: private-berth/
           if-no-files-found: error

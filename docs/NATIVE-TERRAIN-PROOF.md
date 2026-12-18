@@ -173,3 +173,20 @@ and Wake Eel assets. Premium fish are not in the initial pool. It does not insta
 The bundle is not yet playable until the approval and live copied-save
 test described above. Positive sampled depth does not clear the whole
 channel or the world boundary. The normal mod remains unchanged.
+
+### Staging the private playtest
+
+Use the GitHub Actions artifact `drowned-ledger-private-berth-review-only`
+from this exact review commit, not the normal or catalog build. It contains
+only the opt-in mod assembly, its SHA-256, and a commit receipt. After the
+measured-berth review ZIP exists, `tools/Steam/stage_berth_rehearsal.py --help`
+shows how to combine that ZIP, the review assembly, a Winch 0.6.2 game
+installation and the DREDGE save directory into one disposable test folder.
+No Steam options, live game files, other mods, or original saves are changed.
+It does not change Steam Cloud or launch the game. Load only the separate
+save copy in an isolated runtime with cloud saves disabled. Do not launch this
+copy through the normal library shortcut or point it at the normal profile.
+
+A staged receipt is not a pass. The first run still has to dock, rest,
+catch each rank's fish, trade, save, reload, and recover after removing the
+island add-on on that isolated profile.
