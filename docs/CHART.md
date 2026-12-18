@@ -14,6 +14,8 @@ This is a navigation blueprint, not a screenshot or world placement. The mainlan
 
 ## Where it connects to the existing world
 
+[Open the full north-up world chart](DREDGE-WORLD-CHART.svg): The Iron Rig at J15, The Pale Reach to the south, Blackstone Isle at K7, and the proposed mod crossing at B8–B9. The two official expansions and the Blackstone Key add-on remain separate from the mod's islands.
+
 **Survey target: the west side of The Marrows.** From Greater Marrow (J8 on the reference chart), head west along row 8 toward D8 and C8. Survey B8–B9 for the crossing marker, staying clear of the small island in C7. These labels describe map squares, not Unity coordinates. The proposed expansion sits **beyond the western chart edge**: Last Light is the arrival port, and the rest of the district chart describes the new waters around it, not locations within the old chart.
 
 Use an opt-in bidirectional crossing rather than assuming the stock camera, map, hazards and world bounds can extend. A seamless westward passage remains a later option if verified on the actual build. Do not put dry land, an automatic transition or mod hazards in the existing shipping lanes.
