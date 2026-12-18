@@ -56,3 +56,17 @@ to check schema, then verify load order and entitlement failure before any
 private runtime package. The first runtime gate remains normal approach,
 dock, undock without clipping, catch, sell, reload and uninstall on a copied
 save. There is no late unlock for the island in the normal build.
+
+## Include the first native sale counter
+
+For a private review, run `tools/Survey/market_candidate.py` with the same
+survey and terrain arguments plus `--native-speaker VERIFIED_NATIVE_ID`.
+Use a fishmonger ID confirmed in the actual Winch speaker registry; a
+guess or the display name is not evidence. The script adds a named native
+MarketDestination, a separate empty stock grid and fish-only sale rules.
+It writes no files and does not create a fake payout or an upgrade receipt.
+
+Use the output checklist to verify a single sale and a bulk sale against
+cargo and the native wallet in DREDGE, including after opening the counter
+again. Only then connect upgrade spending. Keep the whole envelope out of
+normal Mods folders until DLC gating and save/uninstall runs are proven.
