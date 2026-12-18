@@ -24,17 +24,9 @@ internal sealed class RankedFishingGround
     {
         Restore();
         if (rank < 1 || rank > 2 || game == null || game.ItemManager == null) return false;
-        var all = LoadedHarvestSpots.Snapshot();
-        var matches = all.Where(p => string.Equals(p.Harvestable?.GetId(), Shoal,
-            StringComparison.Ordinal)).Take(2).ToArray();
-        if (matches.Length != 1) return false;
-        var poi = matches[0];
+        if (!TryFindShoal(LoadedHarvestSpots.Snapshot(), out var poi, out var data)) return false;
         var pos = poi.transform.position;
-        if (poi.IsDredgePOI || poi.IsCrabPotPOI || poi.IsBaitPOI ||
-            poi.IsCurrentlySpecial || poi.Stock <= 0 ||
-            Vector2.Distance(boat, new Vector2(pos.x,pos.z)) < 9 ||
-            !(poi.Harvestable is HarvestPOIDataModel data) ||
-            !ReferenceEquals(data, poi.HarvestPOIData) || data.doesRestock || data.maxStock != 2 ||
+        if (poi.IsCurrentlySpecial || Vector2.Distance(boat, new Vector2(pos.x,pos.z)) < 9 ||
             !IsStarter(data.items) || !IsStarter(data.nightItems))
             return false;
 
@@ -69,6 +61,33 @@ internal sealed class RankedFishingGround
         UpgradeName = rank == 1 ? "Brassfin (58 listed; day or night)" :
             "Brassfin (58 daytime) / Wake Eel (72 at night)";
         return true;
+    }
+
+    internal static bool TryFindShoal(List<HarvestPOI> spots, out HarvestPOI poi, out HarvestPOIDataModel data)
+    {
+        var matches = spots.Where(p => string.Equals(p.Harvestable?.GetId(), Shoal,
+            StringComparison.Ordinal)).Take(2).ToArray();
+        poi = matches.Length == 1 ? matches[0] : null;
+        data = poi?.Harvestable as HarvestPOIDataModel;
+        return poi != null && data != null && ReferenceEquals(data, poi.HarvestPOIData) &&
+            !poi.IsDredgePOI && !poi.IsCrabPotPOI && !poi.IsBaitPOI &&
+            data.startStock == 2 && data.maxStock == 2;
+    }
+
+    internal static string ChartLine(List<HarvestPOI> spots, Vector3 boat, double range, bool day)
+    {
+        if (!TryFindShoal(spots, out var poi, out var data)) return null;
+        var at = poi.transform.position;
+        float distance = Vector2.Distance(new Vector2(boat.x,boat.z), new Vector2(at.x,at.z));
+        if (float.IsNaN(distance) || distance > range) return null;
+        if (poi.Stock <= 0)
+            return data.doesRestock ? "Last Light shoal: depleted. Check back after it recovers." :
+                "Last Light shoal: depleted. This pilot stock does not recover.";
+        if (poi.IsCurrentlySpecial || !(data.GetActiveFirstHarvestableItem() is FishItemData f) ||
+            !(day ? f.day : f.night) || !f.id.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+        var label = f.itemNameKey?.GetLocalizedString() ?? f.id;
+        if (string.IsNullOrWhiteSpace(label)) label = f.id;
+        return FormattableString.Invariant($"Last Light: {label} · value {f.value:0.##} · {distance:F0} units");
     }
 
     private static bool IsStarter(List<HarvestableItemData> items) =>

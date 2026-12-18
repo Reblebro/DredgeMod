@@ -14,7 +14,7 @@ import zipfile
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Survey"))
-from first_berth_bundle import CATALOG, KEYS
+from first_berth_bundle import CATALOG, HARVEST, KEYS, WICKSPRAT
 
 MOD = "omnivareth.drownedledger"
 RECEIPT = "PRIVATE-BERTH-RECEIPT.json"
@@ -61,6 +61,13 @@ def archive_payload(path):
         payload = {name: z.read(name) for name in sorted(expected)}
         if any(sha(data) != catalog[name] for name, data in payload.items()):
             raise ValueError("A berth asset does not match its receipt.")
+        pool = json.loads(payload[f"Assets/POI/Harvest/{HARVEST}.json"])
+        restock = proof.get("shoalRestock", "disabled")
+        if (restock not in ("disabled","native-cadence") or
+            pool["doesRestock"] is not (restock == "native-cadence") or
+            pool["items"] != [WICKSPRAT] or pool["nightItems"] != [WICKSPRAT] or
+            pool["startStock"] != 2 or pool["maxStock"] != 2):
+            raise ValueError("Shoal data does not match the bounded restock rehearsal.")
     return payload, proof
 
 
@@ -155,6 +162,7 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
         record = {
             "status":"staged-not-launched", "assemblySha256":assembly_sha,
             "surveySha256":proof["surveySha256"], "liveInstallationChanged":False,
+            "shoalRestock":proof.get("shoalRestock", "disabled"),
             "game":"game", "saves":"save-copy",
             "remaining":"Launch only in a separate copied-save runtime, with cloud saves off.",
         }

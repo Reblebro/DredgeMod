@@ -48,6 +48,8 @@ bundle and `DROWNED_LEDGER_RANKED_SHOAL=1`, upgrades affect only the authored
 Last Light shoal. It starts with Wicksprat (45 listed). After the first
 chart purchase, approaching the open circuit stages Brassfin (58).
 The second purchase adds Wake Eel (72) after dark without removing
-daytime Brassfin. The two-catch pilot does not refill when upgraded.
+daytime Brassfin. Upgrades never refill the two-catch stock. The optional renewable rehearsal
+lets the ordinary game decide when the stock recovers. F6 reports the
+authored shoal’s current catch when stocked or marks it depleted.
 Clear the circuit to restore the original pool. The full in-game catch
 and sale sequence still requires a copied-save playtest.

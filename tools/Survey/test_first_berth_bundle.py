@@ -33,6 +33,22 @@ class BerthBundle(unittest.TestCase):
             self.assertEqual((item["value"],item["day"],item["night"]), (price, day, True))
             self.assertTrue(any(key.endswith(name+".png") for key in output))
 
+    def test_renewable_trial_changes_only_owned_shoal_recovery(self):
+        original = self.packet()
+        static = bundle_bytes(original,NATIVE,CATALOG)
+        renewable = bundle_bytes(original,NATIVE,CATALOG, renewable=True)
+        path, = (key for key in renewable if "/POI/Harvest/" in key)
+        receipt = "PRIVATE-BERTH-RECEIPT.json"
+        self.assertEqual({k for k,v in renewable.items() if v != static[k]}, {path,receipt})
+        static_data, renewal_data = json.loads(static[path]), json.loads(renewable[path])
+        self.assertEqual(renewal_data, dict(static_data, doesRestock=True))
+        self.assertEqual(renewal_data["startStock"],2)
+        self.assertEqual(renewal_data["maxStock"],2)
+        self.assertFalse(original["assets"][path]["doesRestock"])
+        proof = json.loads(renewable[receipt])
+        self.assertEqual(proof["shoalRestock"],"native-cadence")
+        self.assertTrue(proof["restockMustTest"])
+
     def test_requires_both_exact_survey_and_runtime_sounding(self):
         with self.assertRaisesRegex(ValueError,"exact survey"):
             bundle_bytes(self.packet(),RUN,CATALOG)

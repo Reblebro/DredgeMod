@@ -79,12 +79,13 @@ def checked_assets(review, log):
     if buyer["itemSubtypesBought"] != ["FISH"] or buyer["bulkItemSubtypesBought"] != ["FISH"]:
         raise ValueError("The first market buys fish only.")
     fish = root[f"Assets/POI/Harvest/{HARVEST}.json"]
-    if fish["items"] != [WICKSPRAT] or fish["nightItems"] != [WICKSPRAT] or fish["maxStock"] != 2 or fish["doesRestock"]:
+    if (fish["items"] != [WICKSPRAT] or fish["nightItems"] != [WICKSPRAT] or
+        fish["startStock"] != 2 or fish["maxStock"] != 2 or fish["doesRestock"] is not False):
         raise ValueError("Expected the bounded two-catch Wicksprat pilot.")
     return root
 
 
-def bundle_bytes(review, log, catalog):
+def bundle_bytes(review, log, catalog, renewable=False):
     assets = checked_assets(review, log)
     localization = json.loads((catalog/"Assets/Localization/en.json").read_text())
     labels = {fish + "." + key for fish in FISH for key in ("name", "desc")}
@@ -92,6 +93,10 @@ def bundle_bytes(review, log, catalog):
         raise ValueError("Original ranked catch text is incomplete.")
     native_text = {key: localization[key] for key in sorted(labels)}
     payload = {k: json.dumps(v,indent=2,allow_nan=False).encode() for k,v in assets.items()}
+    if renewable:
+        path = f"Assets/POI/Harvest/{HARVEST}.json"
+        data = dict(assets[path], doesRestock=True)
+        payload[path] = json.dumps(data,indent=2,allow_nan=False).encode()
     payload["Assets/Localization/en.json"] = json.dumps({**assets["Assets/Localization/en.json"], **native_text},
                                                          indent=2,allow_nan=False).encode()
     for path in CATALOG:
@@ -102,6 +107,9 @@ def bundle_bytes(review, log, catalog):
     payload["PRIVATE-BERTH-RECEIPT.json"] = json.dumps({
         "status":"review-artifact-not-an-installer",
         "surveySha256": review["evidenceSha256"],
+        "shoalRestock": "native-cadence" if renewable else "disabled",
+        "restockMustTest": ["deplete, leave, wait in-game, and catch again without reloading"]
+                           if renewable else [],
         "files": {path:hashlib.sha256(data).hexdigest() for path,data in sorted(payload.items())},
         "mustTest":["DLC gate","copy-only profile","sail to berth","rest","native sale and buy",
                     "ranked shoal catches through the stock fishing minigame",
@@ -115,6 +123,7 @@ def main():
     p.add_argument("review",type=Path)
     p.add_argument("survey_log",type=Path)
     p.add_argument("output",type=Path)
+    p.add_argument("--renewable", action="store_true", help="Opt into ordinary native shoal recovery for a copied-save test.")
     a=p.parse_args()
     try:
         if any(x.stat().st_size > MAX_SIZE for x in (a.review,a.survey_log)):
@@ -126,7 +135,7 @@ def main():
             raise ValueError("Choose a new ZIP outside every Steam or Mods folder.")
         data=bundle_bytes(json.loads(a.review.read_text(encoding="utf-8-sig")),
                           a.survey_log.read_text(encoding="utf-8-sig"),
-                          Path(__file__).resolve().parents[2]/"content/native-catalog")
+                          Path(__file__).resolve().parents[2]/"content/native-catalog", renewable=a.renewable)
         with tempfile.TemporaryFile() as tmp:
             with zipfile.ZipFile(tmp,"w",zipfile.ZIP_DEFLATED) as z:
                 for path,contents in sorted(data.items()): z.writestr(path,contents)

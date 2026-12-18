@@ -200,3 +200,9 @@ inventory. Confirm by buying a chart tier, saving normally, reopening the
 same copy, and checking that tier and the catch pool. Open a second slot
 and confirm it does not inherit the first slot’s ledger. Only the dev
 assembly registers this participant; normal previews remain session-only.
+
+Add `--renewable` to `first_berth_bundle.py` for the repeat-fishing trial.
+This changes just the authored shoal's normal restock setting. Chart
+purchases do not change its two-fish capacity or refill the spot. Verify
+natural recovery by fishing it out, leaving, spending normal time in-game,
+and returning for another catch without reloading or using debug commands.

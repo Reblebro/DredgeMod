@@ -43,7 +43,8 @@ public sealed class HarborSoundings : MonoBehaviour
         bool sortByValue = ledger.ChartRank > 0;
         var nearest = new List<Spot>(Limit + 1);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var poi in LoadedHarvestSpots.Snapshot())
+        var spots = LoadedHarvestSpots.Snapshot();
+        foreach (var poi in spots)
         {
             if (poi == null || !poi.gameObject.scene.IsValid() || !poi.gameObject.scene.isLoaded ||
                 !poi.gameObject.activeInHierarchy || poi.Harvestable == null) continue;
@@ -71,25 +72,38 @@ public sealed class HarborSoundings : MonoBehaviour
             if (nearest.Count > Limit) nearest.RemoveAt(Limit);
         }
 
-        lines = new string[Math.Max(1, nearest.Count)];
-        if (nearest.Count == 0) lines[0] = "None visible at this chart tier in the loaded waters.";
+        var chartLines = new List<string>(Limit + 1);
+#if LAST_LIGHT_TERRAIN_DEV
+        try
+        {
+            var shoal = RankedFishingGround.ChartLine(spots, origin, range, game.Time.IsDaytime);
+            if (shoal != null) chartLines.Add(shoal);
+        }
+        catch (Exception ex)
+        {
+            WinchCore.Log.Warn("[Drowned Ledger] Island shoal not shown: " + ex.GetType().Name);
+        }
+#endif
+        if (chartLines.Count == 0 && nearest.Count == 0)
+            chartLines.Add("None visible at this chart tier in the loaded waters.");
         WinchCore.Log.Info("[Drowned Ledger] Harbor soundings: " + nearest.Count + " nearby stock-game fish leads; not a clearance check.");
         for (int i = 0; i < nearest.Count; i++)
         {
             var spot = nearest[i];
             var offset = spot.Position - origin;
-            lines[i] = FormattableString.Invariant(
-                $"{spot.Name} · value {spot.Value:0.##} · {spot.Distance:F0} units · X {offset.x:+0;-0;0}, Z {offset.z:+0;-0;0}");
+            chartLines.Add(FormattableString.Invariant(
+                $"{spot.Name} · value {spot.Value:0.##} · {spot.Distance:F0} units · X {offset.x:+0;-0;0}, Z {offset.z:+0;-0;0}"));
             WinchCore.Log.Info(FormattableString.Invariant(
                 $"[Drowned Ledger] Harbor candidate {spot.Id}: x={spot.Position.x:F2} z={spot.Position.z:F2} distance={spot.Distance:F2}"));
         }
+        lines = chartLines.ToArray();
         shownUntil = Time.unscaledTime + 12;
     }
 
     private void OnGUI()
     {
         if (lines == null) return;
-        Rect slot = HarborLedgerSkin.RightSlot(510, 190, true);
+        Rect slot = HarborLedgerSkin.RightSlot(510, lines.Length > Limit ? 218 : 190, true);
         if (slot.width < 245) return;
         HarborLedgerSkin.Begin(slot, "LAST LIGHT  /  F6 TO CLOSE", "Fishing chart");
         foreach (string line in lines) HarborLedgerSkin.Text(line);
