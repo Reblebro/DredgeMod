@@ -33,3 +33,6 @@ This proves data lookup once it runs; it does not prove a fish can be
 caught, sold or spawned at Last Light. Do not guess positions or add a
 teleport. The next native step is a single verified harvest spot after a
 same-world sail and water/obstacle checks in both directions.
+
+The next development slice is documented in [First native harvest](FIRST-NATIVE-HARVEST.md).
+It intentionally creates no default asset or coordinates.
