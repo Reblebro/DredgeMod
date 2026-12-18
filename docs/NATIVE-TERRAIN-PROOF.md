@@ -28,3 +28,31 @@ mount visually on surveyed water; sail past the front and rear without a
 scene transition; then test collision on the confirmed layer. The dev
 preview only draws Last Light terrain. Piers, docking interactions, the
 market, fish spots, and official world map placement are separate gates.
+
+## Author the first berth and fishing spot together
+
+Use the explicitly opt-in terrain origin and a real completed two-way F7/F8
+survey with measured waterline. Keep the terminal output outside the game's
+Mods folder:
+
+```bash
+python3 -B tools/Survey/pier_candidate.py ./survey.log \
+  --center-x CENTER_X --center-z CENTER_Z --water-y WATER_Y --yaw YAW \
+  --confirm-clear-water
+```
+
+This joins the proposed Last Light terrain center, a Winch makeshift dock,
+one seaward boat berth, and the two-fish Wicksprat spot in one review envelope.
+The planned berth must be close to the actual departure, the catch has to be
+a short sail away, and recorded track segments and marks must not cut into
+the terrain envelope plus clearance. This checks only the mod geometry around
+logged samples. It cannot clear stock rocks, threats or the world boundary.
+It doesn't write assets, patch the stock map, generate a shop, or teleport.
+
+The envelope is not an installable Winch package. Winch's static POI loader
+can stage files before our DLC check. Do not copy its assets into a normal
+install. Use the [pinned v0.6.2 loader source and examples](https://github.com/DREDGE-Mods/Winch/tree/4b3e226d8217e5887e9045d639cb54cc0f8ab37e)
+to check schema, then verify load order and entitlement failure before any
+private runtime package. The first runtime gate remains normal approach,
+dock, undock without clipping, catch, sell, reload and uninstall on a copied
+save. There is no late unlock for the island in the normal build.
