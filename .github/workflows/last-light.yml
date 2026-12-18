@@ -57,6 +57,12 @@ jobs:
           grep -F 'New hold: 10 slots.' market.log
           grep -F 'Orders filled: 1' market.log
       - run: dotnet build src/Winch -c Release
+      - name: Compile opt-in terrain proof without leaking it into release artifacts
+        run: |
+          set -euo pipefail
+          if grep -aq 'DrownedLedger.LastLightTerrain.obj' src/Winch/bin/Release/net48/DrownedLedger.dll; then exit 1; fi
+          dotnet build src/Winch -c Release -p:LastLightTerrainDev=true -o "${RUNNER_TEMP}/last-light-geometry"
+          grep -aq 'DrownedLedger.LastLightTerrain.obj' "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll"
       - name: Collect only our assembly and manifest
         run: |
           mkdir -p artifacts/omnivareth.drownedledger
