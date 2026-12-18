@@ -75,6 +75,12 @@ def pier_candidate(text, center, water_y, yaw, cleared, port="last-light", circu
                for a, b in zip(path, path[1:])):
             raise ValueError("A recorded part of the approach cuts through the island clearance buffer.")
 
+    return pier_layout(text, center, water_y, yaw, port, circuit_pilot, berth_offset, dock, harvest)
+
+
+def pier_layout(text, center, water_y, yaw, port, circuit_pilot, berth_offset, dock, harvest):
+    prefix, name, _, _ = port_keys(port)
+    dock_id = prefix + ".berth"
     dock_poi = {
         "prefab": "MAKESHIFT", "dockData": dock_id,
         "location": v(dock[0], water_y, dock[1]), "rotation": v(0, (yaw+90) % 360, 0),

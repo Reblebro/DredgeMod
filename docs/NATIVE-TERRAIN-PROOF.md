@@ -206,3 +206,15 @@ This changes just the authored shoal's normal restock setting. Chart
 purchases do not change its two-fish capacity or refill the spot. Verify
 natural recovery by fishing it out, leaving, spending normal time in-game,
 and returning for another catch without reloading or using debug commands.
+
+### Single-approach berth and shoal review
+
+The next F3 developer capture can provide a single native placement seed.
+It samples a berth approach and the short leg to the fish, checks nearby
+colliders, and resolves the original merchant and ordinary engine/rod
+stock from her loaded pontoon. Use
+`python3 tools/Survey/first_berth_bundle.py - WINCH-LOG.txt PRIVATE-TRIAL.zip --renewable`
+to build the private dock/shop/harvest package from that capture, with no
+manual F7/F8 marks. If any sample or vendor is missing, the tool produces
+nothing. This is only permission to assemble a copied-save playtest, not
+proof of safe continuous travel, settling at the pier, or save compatibility.

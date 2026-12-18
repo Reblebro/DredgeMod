@@ -12,6 +12,7 @@ from pier_candidate import DOCK_ID
 from market_candidate import COUNTER_ID, SPEAKER_ID
 from merchant_candidate import YARD_ID, HULL_ID
 from harvest_candidate import ID as HARVEST, WICKSPRAT
+from native_seed import measured_candidate, read_seed
 
 MAX_SIZE = 8 * 1024 * 1024
 KEYS = {
@@ -60,7 +61,11 @@ def checked_assets(review, log):
     dock = root[f"Assets/POI/Dock/{DOCK_ID}.json"]
     if dock["dockData"] != DOCK_ID or dock["prefab"] != "MAKESHIFT" or len(dock["dockSlots"]) != 1:
         raise ValueError("Unexpected dock or slot configuration.")
-    proof_dock, proof_slot, water = depth_evidence(log)
+    measured = review.get("measuredSeed") == "one-approach-v2"
+    if measured:
+        _, proof_dock, proof_slot, proof_fish, water, proof_speaker, proof_stock = read_seed(log)
+    else:
+        proof_dock, proof_slot, water = depth_evidence(log)
     p = dock["location"]
     r = dock["rotation"]
     a = dock["dockSlots"][0]["position"]
@@ -68,7 +73,9 @@ def checked_assets(review, log):
         raise ValueError("Non-finite dock placement.")
     s, c = math.sin(math.radians(r["y"])), math.cos(math.radians(r["y"]))
     slot = (p["x"]+a["x"]*c+a["z"]*s, p["z"]-a["x"]*s+a["z"]*c)
-    if math.dist((p["x"],p["z"]),proof_dock) > 2 or math.dist(slot,proof_slot) > 2 or abs(p["y"]-water) > .25:
+    tolerance, height_tolerance = (.025, .025) if measured else (2., .25)
+    if (math.dist((p["x"],p["z"]),proof_dock) > tolerance or
+        math.dist(slot,proof_slot) > tolerance or abs(p["y"]-water) > height_tolerance):
         raise ValueError("The generated dock and boat slot don't match the native sounding.")
     (buyer,), (yard,), (upgrades,) = dock["markets"], dock["shipyards"], dock["upgraders"]
     speaker = buyer["speakerData"]
@@ -79,6 +86,12 @@ def checked_assets(review, log):
     if buyer["itemSubtypesBought"] != ["FISH"] or buyer["bulkItemSubtypesBought"] != ["FISH"]:
         raise ValueError("The first market buys fish only.")
     fish = root[f"Assets/POI/Harvest/{HARVEST}.json"]
+    if measured:
+        location = fish["location"]
+        if (math.dist((location["x"],location["z"]),proof_fish) > .025 or
+            abs(location["y"]-water) > .025 or speaker != proof_speaker or
+            root[f"Assets/Shops/{YARD_ID}.json"]["alwaysInStock"] != proof_stock):
+            raise ValueError("The fishing spot or merchant differs from the measured seed.")
     if (fish["items"] != [WICKSPRAT] or fish["nightItems"] != [WICKSPRAT] or
         fish["startStock"] != 2 or fish["maxStock"] != 2 or fish["doesRestock"] is not False):
         raise ValueError("Expected the bounded two-catch Wicksprat pilot.")
@@ -120,21 +133,23 @@ def bundle_bytes(review, log, catalog, renewable=False):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("review",type=Path)
+    p.add_argument("review",type=Path, help="Review JSON or a literal dash to use a measured F3 seed.")
     p.add_argument("survey_log",type=Path)
     p.add_argument("output",type=Path)
     p.add_argument("--renewable", action="store_true", help="Opt into ordinary native shoal recovery for a copied-save test.")
     a=p.parse_args()
     try:
-        if any(x.stat().st_size > MAX_SIZE for x in (a.review,a.survey_log)):
+        live = a.review == Path("-")
+        if any(x.stat().st_size > MAX_SIZE for x in ((a.survey_log,) if live else (a.review,a.survey_log))):
             raise ValueError("Review and log must each be below 8 MiB.")
         out=a.output.resolve()
         if a.output.is_symlink() or out.exists() or out.suffix != ".zip" or any(
             part.lower() in {"steamapps","mods"} for part in out.parts[:-1]
         ):
             raise ValueError("Choose a new ZIP outside every Steam or Mods folder.")
-        data=bundle_bytes(json.loads(a.review.read_text(encoding="utf-8-sig")),
-                          a.survey_log.read_text(encoding="utf-8-sig"),
+        log = a.survey_log.read_text(encoding="utf-8-sig")
+        review = measured_candidate(log) if live else json.loads(a.review.read_text(encoding="utf-8-sig"))
+        data=bundle_bytes(review, log,
                           Path(__file__).resolve().parents[2]/"content/native-catalog", renewable=a.renewable)
         with tempfile.TemporaryFile() as tmp:
             with zipfile.ZipFile(tmp,"w",zipfile.ZIP_DEFLATED) as z:
