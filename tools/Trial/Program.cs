@@ -94,6 +94,7 @@ internal static class Program
         bad.LifetimeSales = "99999999999999999999999999999999999999";
         bad.Credits = (System.Numerics.BigInteger.Parse(bad.LifetimeSales)-140).ToString();
         Demand(LastLight.Restore(FixtureGate,bad).Credits.ToString()==bad.Credits, "Ledger round trips above 64-bit capacity");
+        TowTrial.Verify(Demand);
         Console.WriteLine($"PASS {checks} Last Light checks (offline fixtures, not a DREDGE launch).");
         return 0;
     }
@@ -111,6 +112,7 @@ internal static class Program
     }
     private static int Main(string[] args)
     {
-        return args.SequenceEqual(new[] { "--demo" }) ? Demo() : args.Length == 0 ? Verify() : 2;
+        return args.SequenceEqual(new[] { "--demo" }) ? Demo() :
+            args.SequenceEqual(new[] { "--tow" }) ? TowTrial.Demo() : args.Length == 0 ? Verify() : 2;
     }
 }

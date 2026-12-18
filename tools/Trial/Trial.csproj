@@ -3,5 +3,5 @@
     <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
     <Deterministic>true</Deterministic><TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../../src/Core/LastLight.cs" Link="LastLight.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../src/Core/LastLight.cs" Link="LastLight.cs" /><Compile Include="../../src/Core/TowLine.cs" Link="TowLine.cs" /></ItemGroup>
 </Project>
