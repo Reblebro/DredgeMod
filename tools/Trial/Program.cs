@@ -109,6 +109,7 @@ internal static class Program
         ContractTrial.Verify(Demand);
         QuayTrial.Verify(Demand);
         MarketTrial.Verify(Demand);
+        PartMergeTrial.Verify(Demand);
         Console.WriteLine($"PASS {checks} Last Light checks (offline fixtures, not a DREDGE launch).");
         return 0;
     }
@@ -128,6 +129,6 @@ internal static class Program
     {
         return args.SequenceEqual(new[] { "--demo" }) ? Demo() :
             args.SequenceEqual(new[] { "--tow" }) ? TowTrial.Demo() :
-            args.SequenceEqual(new[] { "--contracts" }) ? ContractTrial.Play() : args.SequenceEqual(new[] { "--quay" }) ? QuayTrial.Play() : args.SequenceEqual(new[] { "--market" }) ? MarketTrial.Play() : args.Length == 0 ? Verify() : 2;
+            args.SequenceEqual(new[] { "--contracts" }) ? ContractTrial.Play() : args.SequenceEqual(new[] { "--quay" }) ? QuayTrial.Play() : args.SequenceEqual(new[] { "--market" }) ? MarketTrial.Play() : args.SequenceEqual(new[] { "--merge" }) ? PartMergeTrial.Play() : args.Length == 0 ? Verify() : 2;
     }
 }

@@ -56,6 +56,13 @@ jobs:
           grep -F 'Order paid $215.' market.log
           grep -F 'New hold: 10 slots.' market.log
           grep -F 'Orders filled: 1' market.log
+      - name: Rehearse a same-model shipyard merge
+        run: |
+          set -euo pipefail
+          printf 'merge\n' | dotnet run --project tools/Trial -c Release --no-build -- --merge | tee merge.log
+          grep -F 'Quiet motor +1; 1 part left; 0 credits.' merge.log
+          grep -F 'fuel-draw: 2.00 -> 2.00' merge.log
+          grep -F 'stall-penalty: -1.00 -> -1.00' merge.log
       - run: dotnet build src/Winch -c Release
       - name: Compile opt-in terrain proof without leaking it into release artifacts
         run: |
