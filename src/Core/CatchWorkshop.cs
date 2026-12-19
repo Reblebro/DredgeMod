@@ -65,6 +65,10 @@ public sealed class CatchWorkshop
         => int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value >= 0 &&
            raw == value.ToString(CultureInfo.InvariantCulture);
 
+    // Called once, after native storage verifies both inputs were replaced.
+    // The closed synchronous transaction checks the same balance before acting.
+    internal void DebitConfirmedEngineMerge(BigInteger cost) => Credits -= cost;
+
     public bool OwnsSpare { get; private set; }
     public int Capacity => 6 + BoxRank * 3;
     public decimal YieldMultiplier => Yield.AtRank(TrayRank);

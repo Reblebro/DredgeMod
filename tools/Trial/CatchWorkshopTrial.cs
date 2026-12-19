@@ -86,6 +86,33 @@ internal static class CatchWorkshopTrial
             engineResult.Traits[0].AtRank(engineResult.Rank)==quote.SpeedAfter &&
             engineResult.Fit==engine.Fit && quotesYard.SpareCount==1,
             "Bench quote matches merge maths and preserves footprint");
+        var p=new object();var q=new object();var o=new object();var unrelated=new object();
+        var storage=new System.Collections.Generic.HashSet<object>{p,q,unrelated};
+        var paid=0;
+        bool Original()=>storage.SetEquals(new[]{p,q,unrelated});
+        bool Updated()=>storage.SetEquals(new[]{o,unrelated});
+        EngineSwapResult Swap(bool ready, Action<object> remove, Action<object> place)=>
+            EngineStorageSwap.Run(p,q,o,()=>ready,storage.Contains,remove,
+                x=>storage.Add(x),x=>storage.Add(x),place,Original,Updated,()=>paid++);
+        check(Swap(false,x=>storage.Remove(x),x=>storage.Add(x))==EngineSwapResult.Unchanged &&
+            Original() && paid==0,"Stale or unaffordable engine quote causes no mutation");
+        check(Swap(true,x=>{storage.Remove(x); if(x==q)throw new InvalidOperationException();},
+            x=>storage.Add(x))==EngineSwapResult.Restored && Original() && paid==0,
+            "Partial native removal restores the exact original parts and charges nothing");
+        check(Swap(true,x=>storage.Remove(x),x=>{storage.Add(x);throw new InvalidOperationException();})==
+            EngineSwapResult.Restored && Original() && paid==0,
+            "Exception after output placement removes it and restores both originals");
+        check(Swap(true,x=>storage.Remove(x),_=>{})==EngineSwapResult.Restored && Original() && paid==0,
+            "Silent missing placement does not lose originals or credits");
+        check(Swap(true,x=>storage.Remove(x),x=>storage.Add(x))==EngineSwapResult.Swapped &&
+            Updated() && paid==1 && Swap(true,x=>storage.Remove(x),x=>storage.Add(x))==EngineSwapResult.Unchanged &&
+            paid==1,"Successful replacement preserves unrelated inventory and replay cannot charge twice");
+        storage.Clear();storage.UnionWith(new[]{p,q,unrelated});
+        var failedRestore=EngineStorageSwap.Run(p,q,o,()=>true,storage.Contains,x=>storage.Remove(x),
+            _=>throw new InvalidOperationException(),x=>storage.Add(x),
+            _=>throw new InvalidOperationException(),Original,Updated,()=>paid++);
+        check(failedRestore==EngineSwapResult.RestoreFailed && paid==1 && storage.Contains(q),
+            "An unsuccessful rollback is never reported as restored or charged");
         var harbor = new CatchWorkshop();
         for (int batch = 0; batch < 2; batch++)
         {
