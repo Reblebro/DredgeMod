@@ -1,0 +1,13 @@
+{
+  "gridKey": "OMNIVARETH_DROWNEDLEDGER_LASTLIGHT_YARD",
+  "alwaysInStock": [
+    "engine2",
+    "rod18",
+    "rod2",
+    {
+      "itemData": "omnivareth.drownedledger.engine.lantern-piston.r0",
+      "count": 2,
+      "chance": 1
+    }
+  ]
+}

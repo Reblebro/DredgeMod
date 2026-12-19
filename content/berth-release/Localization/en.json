@@ -1,0 +1,19 @@
+{
+  "omnivareth.drownedledger.lastlight.berth.name": "Last Light",
+  "omnivareth.drownedledger.lastlight.fish-counter.name": "Fishmonger",
+  "omnivareth.drownedledger.lastlight.traveling-merchant.name": "Shipyard",
+  "omnivareth.drownedledger.lastlight.hull-upgrades.name": "Hull Upgrades",
+  "omnivareth.drownedledger.lastlight.chart-desk.name": "Charts & Workshop",
+  "omnivareth.drownedledger.brassfin.desc": "Its fins ring against the side of the hold. They sound better after dark.",
+  "omnivareth.drownedledger.brassfin.name": "Brassfin",
+  "omnivareth.drownedledger.wake-eel.desc": "It follows an empty wake for hours. The fishermen at Last Light never look to see whose.",
+  "omnivareth.drownedledger.wake-eel.name": "Wake Eel",
+  "omnivareth.drownedledger.wicksprat.desc": "There is a yellow thread behind each gill, like a wick left in a spent candle.",
+  "omnivareth.drownedledger.wicksprat.name": "Wicksprat",
+  "omnivareth.drownedledger.engine.lantern-piston.r0.desc": "A compact harbor engine with a brass lantern hood. Two matching units can be combined at Last Light.",
+  "omnivareth.drownedledger.engine.lantern-piston.r0.name": "Lantern Piston",
+  "omnivareth.drownedledger.engine.lantern-piston.r1.desc": "Balanced at Last Light. The same single-slot engine, with a little more push.",
+  "omnivareth.drownedledger.engine.lantern-piston.r1.name": "Lantern Piston +1",
+  "omnivareth.drownedledger.engine.lantern-piston.r2.desc": "Balanced at Last Light. The same single-slot engine, with a little more push.",
+  "omnivareth.drownedledger.engine.lantern-piston.r2.name": "Lantern Piston +2"
+}

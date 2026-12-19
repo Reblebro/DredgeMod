@@ -1,0 +1,8 @@
+{
+  "baseSpeed": 18,
+  "price": 38,
+  "resale": 18,
+  "names": ["Lantern Piston", "Lantern Piston +1", "Lantern Piston +2"],
+  "starterDescription": "A compact harbor engine with a brass lantern hood. Two matching units can be combined at Last Light.",
+  "rankedDescription": "Balanced at Last Light. The same single-slot engine, with a little more push."
+}

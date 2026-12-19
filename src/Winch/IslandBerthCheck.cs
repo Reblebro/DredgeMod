@@ -18,7 +18,8 @@ internal static class IslandBerthCheck
         var player = game?.Player;
         if (player == null || !player.IsDocked) return false;
         var dock = DockUtil.GetModdedDock(LastLightDock);
-        if (dock == null || !dock.gameObject.activeInHierarchy || !dock.gameObject.scene.isLoaded) return false;
+        if (dock == null || player.CurrentDock != dock || !dock.gameObject.activeInHierarchy ||
+            !dock.gameObject.scene.isLoaded) return false;
         var slots = dock.dockPOI?.dockSlots;
         if (slots == null || slots.Length != 1 || slots[0] == null) return false;
         return Vector3.Distance(player.transform.position, slots[0].position) <= 4;
@@ -35,10 +36,10 @@ internal static class IslandBerthCheck
         bool rest = dock.GetComponentInChildren<RestDestination>(true) != null;
         bool depart = dock.GetComponentInChildren<UndockDestination>(true) != null;
         bool recoveryDock = DockUtil.GetDock("dock.outcast-isle") != null;
-        var markets = dock.destinations?.OfType<MarketDestination>()
+        var markets = dock.GetDestinations()?.OfType<MarketDestination>()
             .Where(m => !(m is ShipyardDestination)).ToArray();
-        var yards = dock.destinations?.OfType<ShipyardDestination>().ToArray();
-        var upgrades = dock.destinations?.OfType<UpgradeDestination>().ToArray();
+        var yards = dock.GetDestinations()?.OfType<ShipyardDestination>().ToArray();
+        var upgrades = dock.GetDestinations()?.OfType<UpgradeDestination>().ToArray();
         bool market = markets?.Length == 1 &&
             ReferenceEquals(markets[0].SpeakerData, originalMerchant) &&
             (markets[0].ItemSubtypesBought & ItemSubtype.FISH) != 0;

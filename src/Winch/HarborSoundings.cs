@@ -58,7 +58,7 @@ public sealed class HarborSoundings : MonoBehaviour
                 System.Globalization.CultureInfo.InvariantCulture, out var number) || number < 0 || !seen.Add(id)) continue;
             if (poi.IsDredgePOI || poi.IsCrabPotPOI || poi.IsBaitPOI || !(poi.Stock > 0) ||
                 !(poi.Harvestable.GetActiveFirstHarvestableItem() is FishItemData fish) ||
-                fish.locationHiddenUntilCaught || fish.isAberration || fish.value <= 0 || fish.value > maxValue) continue;
+                NativeFishTraits.HiddenOrUnknown(fish) || NativeFishTraits.AberrantOrUnknown(fish) || fish.value <= 0 || fish.value > maxValue) continue;
             var label = fish.itemNameKey?.GetLocalizedString() ?? fish.id;
             var candidate = new Spot { Id = id, Distance = Math.Sqrt(rangeSquared), Position = p,
                 Name = label, Value = fish.value };

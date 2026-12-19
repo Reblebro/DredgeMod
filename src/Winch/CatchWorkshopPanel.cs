@@ -134,18 +134,18 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
         bool docked = Docked() && GUI.enabled;
         if (!UsesDockChart && HarborLedgerSkin.Choice("Turn in the catch ledger", docked && workshop.HasTurnIn) && gate().Open && workshop.TurnIn(Docked()))
             status = "Credits collected. Sell the fish themselves at a fishmonger.";
-        if (HarborLedgerSkin.Choice($"Expand log box  ·  {workshop.BoxCost} credits", docked && workshop.Credits >= workshop.BoxCost) &&
+        if (!UsesDockChart && HarborLedgerSkin.Choice($"Expand log box  ·  {workshop.BoxCost} credits", docked && workshop.Credits >= workshop.BoxCost) &&
             gate().Open && workshop.BuyBoxUpgrade(Docked()))
             status = "Three more fish fit in the log each trip.";
-        if (HarborLedgerSkin.Choice($"Buy a spare sorting tray  ·  {workshop.SpareCost} credits", docked && !workshop.OwnsSpare && workshop.Credits >= workshop.SpareCost) &&
+        if (!UsesDockChart && HarborLedgerSkin.Choice($"Buy a spare sorting tray  ·  {workshop.SpareCost} credits", docked && !workshop.OwnsSpare && workshop.Credits >= workshop.SpareCost) &&
             gate().Open && workshop.BuySpare(Docked()))
             status = "Spare ready. Merge at the next opportunity to improve future yield.";
-        if (HarborLedgerSkin.Choice($"Merge sorting trays  ·  {workshop.MergeCost} credits", docked && workshop.OwnsSpare && workshop.Credits >= workshop.MergeCost) &&
+        if (!UsesDockChart && HarborLedgerSkin.Choice($"Merge sorting trays  ·  {workshop.MergeCost} credits", docked && workshop.OwnsSpare && workshop.Credits >= workshop.MergeCost) &&
             gate().Open && workshop.MergeTray(Docked()))
             status = "Trays merged. Future catch reports are worth more.";
         if (UsesDockChart)
         {
-            HarborLedgerSkin.Note("File reports and study this shoal at the Chart Desk at Last Light.");
+            HarborLedgerSkin.Note("File reports, study the shoal, or upgrade the log box and trays at Last Light’s Chart Desk.");
         }
         else if (HarborLedgerSkin.Choice(workshop.ChartRank >= 2 ? "Fishing chart fully studied" :
                  $"Study deeper fishing grounds  ·  {workshop.ChartCost} credits",

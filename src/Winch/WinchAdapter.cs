@@ -34,11 +34,19 @@ public static class WinchAdapter
         if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_REHEARSAL") == "1")
         {
             NativeChartDesk.Install();
+            if (System.IO.File.Exists(System.IO.Path.Combine(Paths.GameRootPath, ".drowned-ledger-island-visit")))
+                LastLightDockStrings.StartBeforeDockLoad();
             // Winch starts the mod before title setup. If the native save
             // strategy is not available yet, try again at the startable event.
             if (!TryRegisterRehearsal() && ApplicationEvents.Instance != null)
                 ApplicationEvents.Instance.OnGameStartable += RegisterWhenStartable;
         }
+#endif
+#if LAST_LIGHT_TERRAIN_DEV
+        if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_TEST_RESUME")=="1" &&
+            (System.IO.File.Exists(System.IO.Path.Combine(Paths.GameRootPath,".drowned-ledger-scout-only")) ||
+             System.IO.File.Exists(System.IO.Path.Combine(Paths.GameRootPath,".drowned-ledger-island-visit"))))
+            new GameObject("Drowned Ledger | private scout resume").AddComponent<PrivateScoutResume>();
 #endif
         GameManager.Instance.OnGameStarted += OnGameStarted;
         GameManager.Instance.OnGameEnded += OnGameEnded;
@@ -119,12 +127,6 @@ public static class WinchAdapter
         {
             bool saveAttached = rehearsalSave.Attach(catchWorkshop.Workshop, CheckStore);
             catchWorkshop.ReportSaveMode(saveAttached);
-            if (saveAttached && Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_TERRAIN") == "1")
-            {
-                nativeLandfall = obj.AddComponent<NativeLastLightLandfall>();
-                nativeLandfall.Bind(CheckStore,
-                    Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_COLLISION") == "1");
-            }
             if (saveAttached && Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1")
             {
                 nativeShoal = obj.AddComponent<NativeShoalProgression>();
@@ -135,16 +137,45 @@ public static class WinchAdapter
             }
         }
 #endif
-        merchant = obj.AddComponent<TravelingMerchantLedger>();
-        merchant.Bind(CheckStore);
+#if LAST_LIGHT_TERRAIN_DEV
+        // A private native island visit uses the real dock and shoal, never
+        // the old offshore circuit or the pointer back to a stock pontoon.
+        var nativeVisit = System.IO.File.Exists(System.IO.Path.Combine(
+            Paths.GameRootPath, ".drowned-ledger-island-visit"));
+        if (!nativeVisit)
+#endif
+        {
+            merchant = obj.AddComponent<TravelingMerchantLedger>();
+            merchant.Bind(CheckStore);
+        }
         soundings = obj.AddComponent<HarborSoundings>();
         soundings.Bind(CheckStore, catchWorkshop.Workshop);
 #if LAST_LIGHT_TERRAIN_DEV
-        if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_AUTO_BERTH") == "1")
+        bool scoutFlag = Environment.GetEnvironmentVariable("DROWNED_LEDGER_AUTO_BERTH") == "1";
+        bool scoutCopy = false;
+        try { scoutCopy = BerthSaveWitness.MatchesActiveGame(); }
+        catch (Exception ex) { WinchCore.Log.Warn("[Drowned Ledger] Scout save proof unavailable: "+ex.GetType().Name); }
+        // This scout is read-only and still requires a marker staged next
+        // to the copied game. Keep save writes behind the stronger native
+        // slot witness; an unavailable save strategy must not block probes.
+        bool scoutMarker = System.IO.File.Exists(System.IO.Path.Combine(
+            Paths.GameRootPath, ".drowned-ledger-scout-only"));
+        if (scoutCopy && Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_REHEARSAL")=="1" &&
+            Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_TERRAIN")=="1")
+        {
+            nativeLandfall = obj.AddComponent<NativeLastLightLandfall>();
+            nativeLandfall.Bind(CheckStore,
+                Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_COLLISION") == "1");
+        }
+        if (nativeVisit && scoutCopy) obj.AddComponent<LastLightWorkshopExit>();
+        if (scoutMarker && scoutFlag)
             obj.AddComponent<AutomaticBerthSearch>().Bind(CheckStore);
+        if (scoutMarker && !scoutCopy)
+            WinchCore.Log.Info("[Drowned Ledger] Read-only scout only; no save writes enabled.");
+        WinchCore.Log.Info($"[Drowned Ledger] Auto berth activation: launch flag={scoutFlag}, private profile={scoutCopy}.");
         terrainPreview = obj.AddComponent<LastLightTerrainPreview>();
         terrainPreview.TryMount();
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DROWNED_LEDGER_TERRAIN_PREVIEW")))
+        if (!nativeVisit && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DROWNED_LEDGER_TERRAIN_PREVIEW")))
         {
             circuit = obj.AddComponent<IslandCircuitPanel>();
             circuit.Bind(CheckStore, catchWorkshop.QueueIslandBonus, catchWorkshop.Workshop, nativeShoal == null);

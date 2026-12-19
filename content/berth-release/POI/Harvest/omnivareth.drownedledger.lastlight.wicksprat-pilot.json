@@ -1,0 +1,18 @@
+{
+  "location": {
+    "x": -282.2,
+    "y": 0.0,
+    "z": 429.97
+  },
+  "harvestableParticlePrefab": "MediumRoundFishParticles",
+  "items": [
+    "omnivareth.drownedledger.wicksprat"
+  ],
+  "nightItems": [
+    "omnivareth.drownedledger.wicksprat"
+  ],
+  "startStock": 2,
+  "maxStock": 2,
+  "doesRestock": true,
+  "usesTimeSpecificStock": false
+}

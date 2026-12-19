@@ -43,7 +43,7 @@ def add_market(review, speaker):
         "marketTabs": [{"gridKey": grid, "titleKey": title,
                         "tabSprite": "FishIcon", "isUnlockedBasedOnDialogue": False}],
     }]
-    assets["Assets/Localization/en.json"][title] = "Fish Counter"
+    assets["Assets/Localization/en.json"][title] = "Fishmonger"
     assets[f"Assets/GridConfigs/{counter}.json"] = {
         "gridKey": grid, "columns": 6, "rows": 6,
         "mainItemType": "GENERAL", "mainItemSubtype": "FISH",

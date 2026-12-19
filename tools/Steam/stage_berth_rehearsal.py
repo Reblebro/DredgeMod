@@ -17,7 +17,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Survey"))
 from first_berth_bundle import (
-    CATALOG, CHART_SOURCE, CHART_YARN, HARVEST, KEYS, WICKSPRAT, bundle_bytes,
+    CATALOG, CHART_SOURCE, CHART_YARN, ENGINE_CATALOG, ENGINE_IDS, ENGINE_PAIR_STOCK, HARVEST, KEYS, WICKSPRAT, YARD_ID, bundle_bytes,
 )
 from auto_berth_seed import measured_auto_candidate
 from install_circuit_preview import running
@@ -56,13 +56,20 @@ def checked_archive(source):
     with zipfile.ZipFile(source) as z:
         seen = z.infolist()
         names = [r.filename for r in seen]
-        if len(names) != len(expected) + 1 or set(names) != expected | {RECEIPT}:
+        if names.count(RECEIPT)!=1 or len(names)>len(expected)+len(ENGINE_CATALOG)+1 or len(names)!=len(set(names)):
             raise ValueError("Unknown, duplicate, or missing berth asset.")
         for record in seen:
             mode = stat.S_IFMT(record.external_attr >> 16)
             if mode not in (0, stat.S_IFREG) or not 0 < record.file_size <= MAX_ASSET:
                 raise ValueError("Invalid berth asset type or size.")
         proof = json.loads(z.read(RECEIPT))
+        engine = proof.get("enginePilot","disabled")
+        if engine == "lantern-piston-v1":
+            expected |= set(ENGINE_CATALOG)
+        elif engine != "disabled":
+            raise ValueError("Unknown engine pilot.")
+        if set(names) != expected | {RECEIPT}:
+            raise ValueError("Unknown, duplicate, or missing berth asset.")
         digest = proof.get("surveySha256", "")
         catalog = proof.get("files")
         if (proof.get("status") != "review-artifact-not-an-installer" or
@@ -74,6 +81,16 @@ def checked_archive(source):
             raise ValueError("A berth asset does not match its receipt.")
         if payload[CHART_YARN] != CHART_SOURCE.read_bytes():
             raise ValueError("Chart dialogue differs from the exact review source.")
+        if engine == "lantern-piston-v1":
+            root=Path(__file__).resolve().parents[2] / "content/native-catalog"
+            if any(payload[name] != plain(root/name).read_bytes() for name in ENGINE_CATALOG):
+                raise ValueError("Engine pilot differs from reviewed rank assets.")
+            yard = json.loads(payload[f"Assets/Shops/{YARD_ID}.json"])["alwaysInStock"]
+            def item_id(row):
+                return row if isinstance(row,str) else row.get("itemData") if isinstance(row,dict) else None
+            engine_rows = [row for row in yard if item_id(row) in ENGINE_IDS] if isinstance(yard,list) else []
+            if engine_rows != [ENGINE_PAIR_STOCK]:
+                raise ValueError("Engine trial stock must be exactly two starters, with no ranked items for sale.")
         pool = json.loads(payload[f"Assets/POI/Harvest/{HARVEST}.json"])
         restock = proof.get("shoalRestock", "disabled")
         if (restock not in ("disabled","native-cadence") or
@@ -178,7 +195,7 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
         payload, proof = local_candidate(game)
     else:
         payload, proof = archive_payload(bundle)
-    game_size, game_files = tree(game, SKIP_GAME | {"logs", SAVE_WITNESS})
+    game_size, game_files = tree(game, SKIP_GAME | {"logs", SAVE_WITNESS, ".drowned-ledger-scout-only", ".drowned-ledger-island-visit"})
     save_size, save_files = tree(saves, {"steam_autocloud.vdf", SAVE_WITNESS})
     if not any(rel.suffix.casefold() == ".bin" for _, rel in save_files):
         raise ValueError("No DREDGE .bin save found in the selected directory.")

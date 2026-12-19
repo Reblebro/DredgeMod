@@ -65,6 +65,10 @@ public sealed class CatchWorkshop
         => int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value >= 0 &&
            raw == value.ToString(CultureInfo.InvariantCulture);
 
+    // Called once, after native storage verifies both inputs were replaced.
+    // The closed synchronous transaction checks the same balance before acting.
+    internal void DebitConfirmedEngineMerge(BigInteger cost) => Credits -= cost;
+
     public bool OwnsSpare { get; private set; }
     public int Capacity => 6 + BoxRank * 3;
     public decimal YieldMultiplier => Yield.AtRank(TrayRank);
@@ -136,6 +140,9 @@ internal static class NativeChartActions
     {
         if (!provedBerth || ledger == null) return 0;
         if (action == "file") return ledger.TurnIn(true) ? 1 : 0;
+        if (action == "log-box") return ledger.BuyBoxUpgrade(true) ? 4 : 0;
+        if (action == "spare-tray") return ledger.BuySpare(true) ? 5 : 0;
+        if (action == "merge-trays") return ledger.MergeTray(true) ? 6 : 0;
         int requested = action == "brassfin" ? 1 : action == "wake-eel" ? 2 : 0;
         if (requested != ledger.ChartRank + 1 || requested > 2 || ledger.Credits < ledger.ChartCost)
             return 0;

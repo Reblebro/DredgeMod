@@ -1,0 +1,81 @@
+title: DrownedLedger_LastLightChartDesk
+---
+<<declare $dl_chart_ready = false>>
+<<declare $dl_chart_rank = 0>>
+<<declare $dl_chart_credits = "0">>
+<<declare $dl_chart_pending = "0">>
+<<declare $dl_chart_outcome = 0>>
+<<declare $dl_chart_slots = "0">>
+<<declare $dl_chart_box_cost = "0">>
+<<declare $dl_chart_tray_cost = "0">>
+<<declare $dl_chart_merge_cost = "0">>
+<<declare $dl_chart_has_spare = false>>
+<<declare $dl_engine_quote = "">>
+<<declare $dl_engine_confirm_ready = false>>
+<<SetIntVariable tm-portrait-state 0>>
+<<ShowUnavailableOptions false>>
+<<AutoResolveNextLine>>
+<<DrownedLedgerChart refresh>>
+<<if $dl_chart_ready>>
+    TRAVELLING_MERCHANT_NAME_KEY: Mind the oil on the bench. What are we working on? #aah #line:dlcharthello
+    -> File catch reports or read the fishing charts. #line:dlchartledger
+        <<ShowUnavailableOptions false>>
+        TRAVELLING_MERCHANT_NAME_KEY: {$dl_chart_credits} chart credits. {$dl_chart_pending} still in the log. #sigh #line:dlchartbalance
+        -> File my catch reports. #line:dlchartfile
+            <<DrownedLedgerChart file>>
+        -> Chart the Brassfin grounds. (55 credits) <<if $dl_chart_rank == 0>> #line:dlchartbrass
+            <<DrownedLedgerChart brassfin>>
+        -> Chart the night grounds for Wake Eel. (160 credits) <<if $dl_chart_rank == 1>> #line:dlchartwake
+            <<DrownedLedgerChart wake-eel>>
+        -> Back to the workbench. #line:dlchartledgerback
+            <<jump DrownedLedger_LastLightChartDesk>>
+    -> Look over the log box and sorting trays. #line:dlcharttools
+        <<ShowUnavailableOptions false>>
+        TRAVELLING_MERCHANT_NAME_KEY: A bigger box is {$dl_chart_box_cost} credits. A spare tray is {$dl_chart_tray_cost}; joining two costs {$dl_chart_merge_cost}. #sigh #line:dlchartprices
+        -> Expand my log box. #line:dlchartbox
+            <<DrownedLedgerChart log-box>>
+        -> Buy a matching sorting tray. <<if not $dl_chart_has_spare>> #line:dlchartspare
+            <<DrownedLedgerChart spare-tray>>
+        -> Merge the two sorting trays. <<if $dl_chart_has_spare>> #line:dlchartmerge
+            <<DrownedLedgerChart merge-trays>>
+        -> Back to the workbench. #line:dlcharttoolsback
+            <<jump DrownedLedger_LastLightChartDesk>>
+    -> Inspect matching engines in storage. #line:dlchartenginereview
+        <<DrownedLedgerChart inspect-engines>>
+    -> Back to the dock. #exit #line:dlchartleave
+        <<DrownedLedgerChart cancel-engine>>
+        <<stop>>
+    <<if $dl_chart_outcome == 1>>
+        TRAVELLING_MERCHANT_NAME_KEY: I've marked the soundings. The fish are yours to sell. #line:dlchartfiled
+    <<elseif $dl_chart_outcome == 2>>
+        TRAVELLING_MERCHANT_NAME_KEY: There. The shoal's marked for Brassfin now. #line:dlchartbrassdone
+    <<elseif $dl_chart_outcome == 3>>
+        TRAVELLING_MERCHANT_NAME_KEY: Try the shoal after dark for Wake Eel. No need to take chances if the fog comes in. #line:dlchartwakedone
+    <<elseif $dl_chart_outcome == 4>>
+        TRAVELLING_MERCHANT_NAME_KEY: There. Your log box now holds {$dl_chart_slots} reports. #line:dlchartboxdone
+    <<elseif $dl_chart_outcome == 5>>
+        TRAVELLING_MERCHANT_NAME_KEY: This tray matches yours. Bring both back when you're ready to join them. #line:dlchartsparedone
+    <<elseif $dl_chart_outcome == 6>>
+        TRAVELLING_MERCHANT_NAME_KEY: Hear that click? No more shifting when the boat rolls. I'll pay more for a tidy log. #line:dlchartmergedone
+    <<elseif $dl_chart_outcome == 7>>
+        TRAVELLING_MERCHANT_NAME_KEY: {$dl_engine_quote} #line:dlchartenginequote
+        <<if $dl_engine_confirm_ready>>
+            -> Merge these two engines and pay the quoted credits. #line:dlchartengineconfirm
+                <<DrownedLedgerChart confirm-engine>>
+                TRAVELLING_MERCHANT_NAME_KEY: {$dl_engine_quote} #line:dlchartengineresult
+            -> Keep both engines. #line:dlchartenginecancel
+                <<DrownedLedgerChart cancel-engine>>
+        <<endif>>
+    <<elseif $dl_chart_outcome == -1>>
+        TRAVELLING_MERCHANT_NAME_KEY: I cannot confirm those waters just now. I haven't charged you. #line:dlchartnotready
+    <<else>>
+        TRAVELLING_MERCHANT_NAME_KEY: Nothing to file or buy just yet. Bring me a few more catches from our shoal. #line:dlchartretry
+    <<endif>>
+    -> Back to the workbench. #line:dlchartback
+        <<jump DrownedLedger_LastLightChartDesk>>
+    -> Back to the dock. #exit #line:dlchartexit
+        <<stop>>
+<<else>>
+    TRAVELLING_MERCHANT_NAME_KEY: The chart desk is closed just now. The fish counter and yard are still open. #line:dlchartclosed
+<<endif>>
+===

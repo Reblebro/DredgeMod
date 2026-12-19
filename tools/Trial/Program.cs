@@ -169,6 +169,18 @@ internal static class Program
                "First fishing rank supports bounded better catch");
         Demand(FishGroundRank.Accepts(2, 30, 68) && !FishGroundRank.Accepts(2, 30, 91),
                "Second rank opens more expensive fish without extreme jumps");
+        var restoreWindow = new RankedShoalRestoreWindow();
+        Demand(Enumerable.Range(0, 16).All(_ => !restoreWindow.ShouldAttempt(false, 1, 0)),
+               "Waiting at a stock berth does not try or exhaust Last Light's restore");
+        Demand(Enumerable.Range(0, 8).All(_ => restoreWindow.ShouldAttempt(true, 1, 0)),
+               "The saved chart receives all eight retries on arrival");
+        Demand(!restoreWindow.ShouldAttempt(true, 1, 0), "Unavailable assets cannot cause unbounded retries");
+        Demand(!restoreWindow.ShouldAttempt(false, 1, 0) && restoreWindow.ShouldAttempt(true, 1, 0),
+               "A return visit opens a new window after a temporary outage");
+        Demand(!restoreWindow.ShouldAttempt(true, 1, 1) && restoreWindow.ShouldAttempt(true, 2, 1),
+               "Applied charts stay untouched; a new saved tier may attach");
+        Demand(!restoreWindow.ShouldAttempt(true, 0, 0) && !restoreWindow.ShouldAttempt(true, 3, 0),
+               "Starter and invalid tiers must not change the pool");
         var portContracts = new IslandFishingContracts();
         Demand(portContracts.Record(0, 5, "fish", 18) == 0, "No port payout before buoy arrival");
         portContracts.Arrive(0);

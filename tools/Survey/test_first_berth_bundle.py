@@ -1,9 +1,10 @@
 import copy
 import json
+import re
 import unittest
 from pathlib import Path
 
-from first_berth_bundle import bundle_bytes, WICKSPRAT, CHART_DESK, CHART_NODE, CHART_YARN
+from first_berth_bundle import bundle_bytes, WICKSPRAT, CHART_DESK, CHART_NODE, CHART_YARN, ENGINE_IDS, ENGINE_CATALOG, ENGINE_PAIR_STOCK, YARD_ID
 from merchant_candidate import merchant
 from pier_candidate import DOCK_ID, pier_candidate
 from test_pier_candidate import RUN
@@ -43,7 +44,7 @@ class BerthBundle(unittest.TestCase):
         self.assertEqual(desk["id"], CHART_DESK)
         self.assertEqual(desk["speakerData"], dock["markets"][0]["speakerData"])
         self.assertEqual(desk["speakerRootNodeOverride"], CHART_NODE)
-        self.assertEqual(json.loads(output["Assets/Localization/en.json"])[desk["titleKey"]], "Chart Desk")
+        self.assertEqual(json.loads(output["Assets/Localization/en.json"])[desk["titleKey"]], "Charts & Workshop")
         self.assertIn(f"title: {CHART_NODE}", output[CHART_YARN].decode())
         self.assertNotIn("title: TravellingMerchant_", output[CHART_YARN].decode())
 
@@ -62,6 +63,37 @@ class BerthBundle(unittest.TestCase):
         proof = json.loads(renewable[receipt])
         self.assertEqual(proof["shoalRestock"],"native-cadence")
         self.assertTrue(proof["restockMustTest"])
+
+    def test_native_workshop_has_fallback_for_every_authored_line_and_exit(self):
+        workshop=Path(__file__).resolve().parents[2] / "content/last-light"
+        yarn=(workshop/"DrownedLedgerChartDesk.yarn").read_text()
+        strings=json.loads((workshop/"workshop-lines.en.json").read_text())
+        tags=re.findall(r"#(line:dlchart[a-z]+)",yarn)
+        self.assertEqual(len(tags),len(set(tags)))
+        self.assertEqual(set(tags),set(strings))
+        self.assertTrue(all(isinstance(text,str) and text.strip() for text in strings.values()))
+        self.assertIn("<<AutoResolveNextLine>>",yarn.split("#line:dlcharthello")[0])
+        self.assertIn("<<jump DrownedLedger_LastLightChartDesk>>",yarn)
+        self.assertIn("#exit #line:dlchartexit",yarn)
+        options=[line for line in yarn.splitlines() if line.lstrip().startswith("-> ")]
+        root=yarn.split("<<if $dl_chart_outcome",1)[0]
+        self.assertEqual(sum(line.startswith("    -> ") for line in root.splitlines()),4)
+        self.assertTrue(all("{$" not in line for line in options))
+        self.assertEqual(len([line for line in options if "#exit" in line]),2)
+
+    def test_opt_in_pilot_stock_and_rank_traits(self):
+        packet=self.packet()
+        normal=bundle_bytes(packet,NATIVE,CATALOG)
+        pilot=bundle_bytes(packet,NATIVE,CATALOG,engine_pilot=True)
+        self.assertEqual(set(pilot)-set(normal),set(ENGINE_CATALOG))
+        yard=f"Assets/Shops/{YARD_ID}.json"
+        self.assertEqual(json.loads(pilot[yard])["alwaysInStock"],["fixture-engine",ENGINE_PAIR_STOCK])
+        self.assertEqual(json.loads(normal[yard])["alwaysInStock"],["fixture-engine"])
+        for rank,(price,speed) in enumerate(((38,18),(38,19.542857),(38,20.7))):
+            engine=json.loads(pilot[ENGINE_CATALOG[rank]])
+            self.assertEqual((engine["value"],engine["speedBonus"],engine["dimensions"]), (price,speed,["X"]))
+            self.assertEqual(engine["sellOverrideValue"],18)
+        self.assertEqual(json.loads(pilot["PRIVATE-BERTH-RECEIPT.json"])["enginePilot"],"lantern-piston-v1")
 
     def test_requires_both_exact_survey_and_runtime_sounding(self):
         with self.assertRaisesRegex(ValueError,"exact survey"):

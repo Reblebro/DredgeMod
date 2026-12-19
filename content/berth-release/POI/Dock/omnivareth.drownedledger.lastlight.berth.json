@@ -1,0 +1,249 @@
+{
+  "prefab": "MAKESHIFT",
+  "dockData": "omnivareth.drownedledger.lastlight.berth",
+  "location": {
+    "x": -280.41,
+    "y": 0.0,
+    "z": 441.01
+  },
+  "rotation": {
+    "x": 0,
+    "y": 35.82,
+    "z": 0
+  },
+  "poiOffset": {
+    "x": 2.5,
+    "y": 0,
+    "z": 0
+  },
+  "collider": {
+    "colliderType": "SPHERE",
+    "radius": 2
+  },
+  "dockSlots": [
+    {
+      "position": {
+        "x": 5.0,
+        "y": 0,
+        "z": 0
+      },
+      "rotation": {
+        "x": 0,
+        "y": 180,
+        "z": 0
+      }
+    }
+  ],
+  "safeZone": {
+    "position": {
+      "x": 5.0,
+      "y": 0,
+      "z": 0
+    },
+    "radius": 8
+  },
+  "storage": {
+    "enabled": true,
+    "hasOverflow": false,
+    "position": {
+      "x": -1.25,
+      "y": 0.6,
+      "z": -0.35
+    },
+    "vCam": {
+      "x": 1,
+      "y": 2.5,
+      "z": 4.5
+    }
+  },
+  "markets": [
+    {
+      "id": "omnivareth.drownedledger.lastlight.fish-counter",
+      "titleKey": "omnivareth.drownedledger.lastlight.fish-counter.name",
+      "icon": "FishIcon",
+      "alwaysShow": true,
+      "isIndoors": false,
+      "speakerData": "TravellingMerchant",
+      "position": {
+        "x": -1.5,
+        "y": 1.05,
+        "z": -1.25
+      },
+      "vCam": {
+        "x": 5.5,
+        "y": 3,
+        "z": -4
+      },
+      "lookAtTarget": {
+        "x": 0,
+        "y": 0.35,
+        "z": 0
+      },
+      "itemTypesBought": [
+        "GENERAL"
+      ],
+      "itemSubtypesBought": [
+        "FISH"
+      ],
+      "allowBulkSell": true,
+      "bulkItemTypesBought": [
+        "GENERAL"
+      ],
+      "bulkItemSubtypesBought": [
+        "FISH"
+      ],
+      "sellValueModifier": 0.5,
+      "allowSellIfGridFull": true,
+      "allowRepairs": false,
+      "allowStorageAccess": false,
+      "marketTabs": [
+        {
+          "gridKey": "OMNIVARETH_DROWNEDLEDGER_LASTLIGHT_FISH_COUNTER",
+          "titleKey": "omnivareth.drownedledger.lastlight.fish-counter.name",
+          "tabSprite": "FishIcon",
+          "isUnlockedBasedOnDialogue": false
+        }
+      ],
+      "useFixedScreenPosition": true,
+      "screenPosition": {
+        "x": -365,
+        "y": -175
+      },
+      "selectOnRight": [
+        "omnivareth.drownedledger.lastlight.traveling-merchant"
+      ],
+      "selectOnDown": [
+        "omnivareth.drownedledger.lastlight.chart-desk"
+      ]
+    }
+  ],
+  "shipyards": [
+    {
+      "id": "omnivareth.drownedledger.lastlight.traveling-merchant",
+      "titleKey": "omnivareth.drownedledger.lastlight.traveling-merchant.name",
+      "speakerData": "TravellingMerchant",
+      "icon": "WheelIcon",
+      "alwaysShow": true,
+      "isIndoors": false,
+      "position": {
+        "x": -1.3,
+        "y": 1.1,
+        "z": 1.7
+      },
+      "vCam": {
+        "x": 5,
+        "y": 3,
+        "z": 4.5
+      },
+      "lookAtTarget": {
+        "x": 0,
+        "y": 0.35,
+        "z": 0
+      },
+      "allowRepairs": true,
+      "allowBulkSell": false,
+      "itemTypesBought": [
+        "EQUIPMENT"
+      ],
+      "itemSubtypesBought": [
+        "ENGINE",
+        "ROD",
+        "LIGHT",
+        "NET",
+        "POT"
+      ],
+      "marketTabs": [
+        {
+          "gridKey": "OMNIVARETH_DROWNEDLEDGER_LASTLIGHT_YARD",
+          "titleKey": "omnivareth.drownedledger.lastlight.traveling-merchant.name",
+          "tabSprite": "WheelIcon",
+          "isUnlockedBasedOnDialogue": false
+        }
+      ],
+      "useFixedScreenPosition": true,
+      "screenPosition": {
+        "x": 365,
+        "y": -175
+      },
+      "selectOnLeft": [
+        "omnivareth.drownedledger.lastlight.fish-counter"
+      ],
+      "selectOnDown": [
+        "omnivareth.drownedledger.lastlight.hull-upgrades"
+      ]
+    }
+  ],
+  "upgraders": [
+    {
+      "id": "omnivareth.drownedledger.lastlight.hull-upgrades",
+      "titleKey": "omnivareth.drownedledger.lastlight.hull-upgrades.name",
+      "alwaysShow": true,
+      "icon": "GeneralEquipmentIcon",
+      "speakerData": "TravellingMerchant",
+      "isIndoors": false,
+      "position": {
+        "x": -2.7,
+        "y": 1.2,
+        "z": -1.55
+      },
+      "vCam": {
+        "x": 6.0,
+        "y": 3.1,
+        "z": -4.4
+      },
+      "lookAtTarget": {
+        "x": 0,
+        "y": 0.5,
+        "z": 0
+      },
+      "useFixedScreenPosition": true,
+      "screenPosition": {
+        "x": 365,
+        "y": -285
+      },
+      "selectOnLeft": [
+        "omnivareth.drownedledger.lastlight.chart-desk"
+      ],
+      "selectOnUp": [
+        "omnivareth.drownedledger.lastlight.traveling-merchant"
+      ]
+    }
+  ],
+  "characters": [
+    {
+      "id": "omnivareth.drownedledger.lastlight.chart-desk",
+      "titleKey": "omnivareth.drownedledger.lastlight.chart-desk.name",
+      "alwaysShow": true,
+      "speakerData": "TravellingMerchant",
+      "speakerRootNodeOverride": "DrownedLedger_LastLightChartDesk",
+      "position": {
+        "x": 0.7,
+        "y": 1.1,
+        "z": 1.75
+      },
+      "vCam": {
+        "x": 5,
+        "y": 3.1,
+        "z": 4.4
+      },
+      "lookAtTarget": {
+        "x": 0,
+        "y": 0.4,
+        "z": 0
+      },
+      "isIndoors": false,
+      "icon": "FishIcon",
+      "useFixedScreenPosition": true,
+      "screenPosition": {
+        "x": -365,
+        "y": -285
+      },
+      "selectOnRight": [
+        "omnivareth.drownedledger.lastlight.hull-upgrades"
+      ],
+      "selectOnUp": [
+        "omnivareth.drownedledger.lastlight.fish-counter"
+      ]
+    }
+  ]
+}

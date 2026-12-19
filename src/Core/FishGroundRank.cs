@@ -11,3 +11,28 @@ public static class FishGroundRank
                rank == 2 && upgrade <= 180 && upgrade <= original * 3;
     }
 }
+
+// Give an already purchased chart a fresh, bounded chance to reattach
+// on each native Last Light visit, not at arbitrary stock docks.
+internal sealed class RankedShoalRestoreWindow
+{
+    private const int Limit = 8;
+    private int rank, attempts;
+
+    internal bool ShouldAttempt(bool atLastLight, int savedRank, int appliedRank)
+    {
+        if (!atLastLight || savedRank < 1 || savedRank > 2)
+        {
+            rank = attempts = 0;
+            return false;
+        }
+        if (rank != savedRank)
+        {
+            rank = savedRank;
+            attempts = 0;
+        }
+        if (savedRank == appliedRank || attempts >= Limit) return false;
+        attempts++;
+        return true;
+    }
+}

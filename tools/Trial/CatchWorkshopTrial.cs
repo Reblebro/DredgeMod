@@ -47,6 +47,94 @@ internal static class CatchWorkshopTrial
             NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 0 &&
             nativeDesk.ChartRank == 2 && nativeDesk.Credits == 157,
             "Wake Eel spends and advances exactly once");
+        var deskGear = new CatchWorkshop();
+        for (int i=0; i<3; i++) deskGear.RecordFish(400);
+        NativeChartActions.Apply(deskGear, true, "file", null);
+        check(NativeChartActions.Apply(deskGear, false, "log-box", null) == 0 &&
+            NativeChartActions.Apply(deskGear, true, "merge-trays", null) == 0 && deskGear.Credits == 186,
+            "Workshop actions require the verified berth and a matching spare");
+        check(NativeChartActions.Apply(deskGear, true, "log-box", null) == 4 &&
+            deskGear.Capacity == 9 && deskGear.Credits == 151, "Native berth expands report capacity");
+        check(NativeChartActions.Apply(deskGear, true, "spare-tray", null) == 5 &&
+            NativeChartActions.Apply(deskGear, true, "spare-tray", null) == 0 &&
+            deskGear.OwnsSpare && deskGear.Credits == 111, "Native berth sells only one spare");
+        var savedAtBerth = new CatchWorkshop();
+        check(savedAtBerth.TryRestore(deskGear.Export()) &&
+            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", null) == 6 &&
+            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", null) == 0 &&
+            savedAtBerth.BoxRank == 1 && savedAtBerth.TrayRank == 1 &&
+            !savedAtBerth.OwnsSpare && savedAtBerth.Credits == 51,
+            "Reloaded gear merges once and preserves the independent box upgrade");
+        check(savedAtBerth.RecordFish(45) && savedAtBerth.Pending == 18,
+            "Merged tray improves future reports without changing fish or wallet");
+        MergePart Motor(string id,string model="twin",string fit="2x1",int rank=0,bool fitted=false) =>
+            new MergePart(id,"engine",model,fit,rank,fitted,
+                new[]{new PartTrait("speed",24,PartGrowth.HigherIsBetter)});
+        var engine=Motor("A");
+        check(EngineMergeQuote.Find(new[]{engine,engine})==null &&
+            EngineMergeQuote.Find(new[]{engine, Motor("B", fitted:true)})==null,
+            "Engine quotes reject aliases and fitted donors");
+        check(EngineMergeQuote.Find(new[]{engine, Motor("B", fit:"1x2"), Motor("C",model:"single"), Motor("D",rank:1)})==null,
+            "Engine quote does not mix different fit, model or rank");
+        var donor=Motor("B");
+        var quote=EngineMergeQuote.Find(new[]{engine, donor});
+        check(quote!=null && quote.SpeedBefore==24 && quote.SpeedAfter>24 && quote.Price==60 &&
+            ReferenceEquals(quote.Primary,engine) && ReferenceEquals(quote.Donor,donor) &&
+            engine.Rank==0 && donor.Rank==0, "Storage pair yields a nonmutating factual quote");
+        var quotesYard=new MergeWorkshop(quote.Price,new[]{engine,donor});
+        check(quotesYard.TryMerge("A","B",out var engineResult,out _) &&
+            engineResult.Traits[0].AtRank(engineResult.Rank)==quote.SpeedAfter &&
+            engineResult.Fit==engine.Fit && quotesYard.SpareCount==1,
+            "Bench quote matches merge maths and preserves footprint");
+        var p=new object();var q=new object();var o=new object();var unrelated=new object();
+        var storage=new System.Collections.Generic.HashSet<object>{p,q,unrelated};
+        var paid=0;
+        bool Original()=>storage.SetEquals(new[]{p,q,unrelated});
+        bool Updated()=>storage.SetEquals(new[]{o,unrelated});
+        EngineSwapResult Swap(bool ready, Action<object> remove, Action<object> place)=>
+            EngineStorageSwap.Run(p,q,o,()=>ready,storage.Contains,remove,
+                x=>storage.Add(x),x=>storage.Add(x),place,Original,Updated,()=>paid++);
+        check(Swap(false,x=>storage.Remove(x),x=>storage.Add(x))==EngineSwapResult.Unchanged &&
+            Original() && paid==0,"Stale or unaffordable engine quote causes no mutation");
+        check(Swap(true,x=>{storage.Remove(x); if(x==q)throw new InvalidOperationException();},
+            x=>storage.Add(x))==EngineSwapResult.Restored && Original() && paid==0,
+            "Partial native removal restores the exact original parts and charges nothing");
+        check(Swap(true,x=>storage.Remove(x),x=>{storage.Add(x);throw new InvalidOperationException();})==
+            EngineSwapResult.Restored && Original() && paid==0,
+            "Exception after output placement removes it and restores both originals");
+        check(Swap(true,x=>storage.Remove(x),_=>{})==EngineSwapResult.Restored && Original() && paid==0,
+            "Silent missing placement does not lose originals or credits");
+        check(Swap(true,x=>storage.Remove(x),x=>storage.Add(x))==EngineSwapResult.Swapped &&
+            Updated() && paid==1 && Swap(true,x=>storage.Remove(x),x=>storage.Add(x))==EngineSwapResult.Unchanged &&
+            paid==1,"Successful replacement preserves unrelated inventory and replay cannot charge twice");
+        storage.Clear();storage.UnionWith(new[]{p,q,unrelated});
+        var failedRestore=EngineStorageSwap.Run(p,q,o,()=>true,storage.Contains,x=>storage.Remove(x),
+            _=>throw new InvalidOperationException(),x=>storage.Add(x),
+            _=>throw new InvalidOperationException(),Original,Updated,()=>paid++);
+        check(failedRestore==EngineSwapResult.RestoreFailed && paid==1 && storage.Contains(q),
+            "An unsuccessful rollback is never reported as restored or charged");
+        check(HarborEngineFamily.Rank(HarborEngineFamily.Id(0)) == 0 &&
+            HarborEngineFamily.Rank(HarborEngineFamily.Id(2)) == 2 &&
+            HarborEngineFamily.Id(3) == null && HarborEngineFamily.Rank("engine2") == -1,
+            "Only exact item IDs identify a ranked Lantern Piston");
+        var rankOneA = new MergePart("A", "engine", HarborEngineFamily.Id(1), "1x1", 1, false, new[]{HarborEngineFamily.Speed});
+        var rankOneB = new MergePart("B", "engine", HarborEngineFamily.Id(1), "1x1", 1, false, new[]{HarborEngineFamily.Speed});
+        var rankTwoQuote=EngineMergeQuote.Find(new[]{rankOneA,rankOneB});
+        check(rankTwoQuote!=null && rankTwoQuote.SpeedBefore==HarborEngineFamily.Speed.AtRank(1) &&
+            rankTwoQuote.SpeedAfter==20.7m && rankTwoQuote.Price==240,
+            "Second native engine rank uses original base and does not compound an earlier boost");
+        var permit=new EngineOfferPermit<object>();
+        var visit=new object(); var otherVisit=new object(); var order=new object();
+        permit.Set(order,visit,10);
+        check(ReferenceEquals(permit.Take(visit,11),order) && permit.Take(visit,11)==null,
+            "Explicit engine confirmation can be taken exactly once");
+        permit.Set(order,visit,10);
+        check(permit.Take(otherVisit,11)==null && permit.Take(visit,11)==null,
+            "Switching the workshop session cancels pending confirmation without replay");
+        permit.Set(order,visit,10);
+        check(permit.Take(visit,131)==null,"An expired engine confirmation cannot spend credits");
+        permit.Set(order,visit,10);permit.Clear();
+        check(permit.Take(visit,11)==null,"Closing or canceling the engine quote never triggers the swap");
         var harbor = new CatchWorkshop();
         for (int batch = 0; batch < 2; batch++)
         {
