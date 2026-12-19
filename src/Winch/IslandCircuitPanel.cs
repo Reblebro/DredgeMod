@@ -117,6 +117,9 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
         {
             if (!FindWater(game, player, out float water))
                 throw new InvalidOperationException("The native water surface is unavailable here; no island was placed.");
+            // Survey Last Light independently. Later islands and their rendering
+            // must not suppress the dock and fishing-lane measurements.
+            BerthSounding.TryRecord(game, Centers[0], water);
             // Reject a competing object even though the new rocks are visual
             // only. This is not a terrain/boundary or swept-hull verification.
             for (int i=0; i<3; i++)
@@ -157,7 +160,6 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
             run = new IslandRun();
             scene = SceneManager.GetActiveScene().handle;
             root.SetActive(true);
-            BerthSounding.TryRecord(game, Centers[0], water);
             rankedShoalEnabled = Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1";
             Notice("Circuit ready. Sail past all three approach buoys.");
         }
