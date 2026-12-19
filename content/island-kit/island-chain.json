@@ -1,0 +1,140 @@
+{
+  "state": "authoring-only-not-in-native-package",
+  "coordinates": "local X/Z, Y up, water Y=0; no native-world origin assigned",
+  "gate": "all three gameplay DLCs; a clear native continuous route is still required",
+  "requiredDlc": [
+    "Blackstone Key",
+    "The Pale Reach",
+    "The Iron Rig"
+  ],
+  "route": [
+    [
+      0,
+      -1
+    ],
+    [
+      85,
+      -1
+    ],
+    [
+      85,
+      21
+    ],
+    [
+      178,
+      21
+    ],
+    [
+      178,
+      40
+    ]
+  ],
+  "areas": [
+    {
+      "id": "last-light",
+      "name": "Last Light",
+      "center": [
+        0,
+        28
+      ],
+      "radius": 15,
+      "height": 5,
+      "approach": [
+        0,
+        -1
+      ],
+      "pier": [
+        0,
+        13
+      ],
+      "catch_area": [
+        -20,
+        -3
+      ],
+      "price": [
+        18,
+        45
+      ],
+      "services": [
+        "starter fish market",
+        "cold storage",
+        "quiet mooring"
+      ],
+      "terrain": "last-light.obj",
+      "envelope": 21.861,
+      "routeClearance": 7.139
+    },
+    {
+      "id": "gallows-keys",
+      "name": "Gallows Keys",
+      "center": [
+        85,
+        54
+      ],
+      "radius": 17,
+      "height": 9,
+      "approach": [
+        85,
+        21
+      ],
+      "pier": [
+        85,
+        37
+      ],
+      "catch_area": [
+        68,
+        19
+      ],
+      "price": [
+        58,
+        180
+      ],
+      "services": [
+        "reef fish market",
+        "reef tackle",
+        "Gilded Wake: optional fictional-credit casino"
+      ],
+      "terrain": "gallows-keys.obj",
+      "envelope": 24.84,
+      "routeClearance": 8.16
+    },
+    {
+      "id": "bellmouth",
+      "name": "Bellmouth",
+      "center": [
+        178,
+        80
+      ],
+      "radius": 22,
+      "height": 15,
+      "approach": [
+        178,
+        40
+      ],
+      "pier": [
+        178,
+        58
+      ],
+      "catch_area": [
+        155,
+        39
+      ],
+      "price": [
+        260,
+        950
+      ],
+      "services": [
+        "deepwater market",
+        "powered winch",
+        "tow berth"
+      ],
+      "terrain": "bellmouth.obj",
+      "envelope": 32.002,
+      "routeClearance": 7.998
+    }
+  ],
+  "economy": {
+    "values": "proposed fish sale ranges, not native wallet changes",
+    "gambling": "optional, fictional credits only; no gear is casino-exclusive"
+  }
+}

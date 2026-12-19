@@ -28,6 +28,10 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: python3 -B -m unittest discover -s tools/Survey -v
+      - run: python3 -B -m unittest discover -s tools/Steam -v
+      - run: python3 -B tools/NativeCatalog/catalog.py
+      - run: python3 -B tools/IslandKit/build.py content/island-kit --check
+      - run: python3 -B -m unittest discover -s tools/IslandKit -v
       - run: dotnet run --project tools/Trial -c Release
       - run: dotnet run --project tools/Trial -c Release -- --demo
       - run: dotnet run --project tools/Trial -c Release -- --tow
@@ -53,7 +57,30 @@ jobs:
           grep -F 'Order paid $215.' market.log
           grep -F 'New hold: 10 slots.' market.log
           grep -F 'Orders filled: 1' market.log
+      - name: Rehearse a same-model shipyard merge
+        run: |
+          set -euo pipefail
+          printf 'merge\n' | dotnet run --project tools/Trial -c Release --no-build -- --merge | tee merge.log
+          grep -F 'Quiet motor +1; 1 part left; 0 credits.' merge.log
+          grep -F 'fuel-draw: 2.00 -> 2.00' merge.log
+          grep -F 'stall-penalty: -1.00 -> -1.00' merge.log
       - run: dotnet build src/Winch -c Release
+      - name: Compile opt-in terrain proof without leaking it into release artifacts
+        run: |
+          set -euo pipefail
+          if grep -aq 'DrownedLedger.LastLightTerrain.obj' src/Winch/bin/Release/net48/DrownedLedger.dll; then exit 1; fi
+          dotnet build src/Winch -c Release -p:LastLightTerrainDev=true -o "${RUNNER_TEMP}/last-light-geometry"
+          grep -aq 'DrownedLedger.LastLightTerrain.obj' "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll"
+          grep -aq 'RegisterDataParticipant' "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll"
+          grep -aq 'NativeChartDesk' "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll"
+          if grep -aq 'NativeChartDesk' src/Winch/bin/Release/net48/DrownedLedger.dll; then exit 1; fi
+          grep -aq 'LastLightContactWitness' "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll"
+          if grep -aq 'LastLightContactWitness' src/Winch/bin/Release/net48/DrownedLedger.dll; then exit 1; fi
+          if grep -aq 'RegisterDataParticipant' src/Winch/bin/Release/net48/DrownedLedger.dll; then exit 1; fi
+          if grep -aq allHarvestPOIs "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll" || grep -aq allHarvestPOIs src/Winch/bin/Release/net48/DrownedLedger.dll; then
+            echo 'Do not link directly to the private native harvest list.'
+            exit 1
+          fi
       - name: Collect only our assembly and manifest
         run: |
           mkdir -p artifacts/omnivareth.drownedledger
@@ -62,4 +89,50 @@ jobs:
         with:
           name: drowned-ledger-tow-lab-not-a-release
           path: artifacts/
+          if-no-files-found: error
+      - name: Collect opt-in native catalog fixture
+        run: |
+          set -euo pipefail
+          mkdir -p catalog/omnivareth.drownedledger
+          cp src/Winch/bin/Release/net48/DrownedLedger.dll src/Winch/mod_meta.json catalog/omnivareth.drownedledger/
+          cp -a content/native-catalog/Assets catalog/omnivareth.drownedledger/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drowned-ledger-native-catalog-dev-only
+          path: catalog/
+          if-no-files-found: error
+      - name: Bind the private berth rehearsal assembly to this commit
+        run: |
+          set -euo pipefail
+          mkdir -p private-berth
+          cp "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll" private-berth/
+          git rev-parse HEAD > private-berth/COMMIT.txt
+          cd private-berth
+          sha256sum DrownedLedger.dll > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drowned-ledger-private-berth-review-only
+          path: private-berth/
+          if-no-files-found: error
+      - name: Package the tested Steam preview updater
+        run: |
+          set -euo pipefail
+          folder="Last-Light-Preview"
+          mkdir -p "$folder"
+          cp tools/Steam/install_circuit_preview.py "$folder/install.py"
+          cp tools/Steam/PREVIEW-README.txt "$folder/README.txt"
+          cp private-berth/DrownedLedger.dll private-berth/COMMIT.txt "$folder/"
+          cut -d ' ' -f 1 private-berth/SHA256SUMS.txt > "$folder/dll.sha256"
+          python3 -B - "$folder/DrownedLedger.dll" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv.pop())
+          sys.path.insert(0, 'tools/Steam')
+          from test_install_circuit_preview import PreviewInstaller
+          PreviewInstaller().verify_cycle(p.read_bytes())
+          PY
+          zip -qr Drowned-Ledger-Last-Light-Preview.zip "$folder"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drowned-ledger-last-light-playtest-not-a-release
+          path: Drowned-Ledger-Last-Light-Preview.zip
           if-no-files-found: error

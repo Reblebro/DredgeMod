@@ -1,0 +1,150 @@
+using System;
+using System.Numerics;
+using System.Globalization;
+
+namespace DrownedLedger;
+
+// Independent shipping ledger. It never consumes native fish or writes the
+// base game's wallet, upgrades or inventory. Winch may store this ledger separately.
+public sealed class CatchWorkshop
+{
+    private static readonly PartTrait Yield = new PartTrait("report-yield", 1, PartGrowth.HigherIsBetter);
+    private static readonly PartTrait Footprint = new PartTrait("footprint", 2, PartGrowth.Locked);
+    public BigInteger Credits { get; private set; }
+    public BigInteger Pending { get; private set; }
+    public int Count { get; private set; }
+    public bool HasTurnIn => Pending > 0;
+    private int portBonuses;
+    public int TrayRank { get; private set; }
+    public int BoxRank { get; private set; }
+    public int ChartRank { get; private set; }
+    public BigInteger ChartCost => ChartRank == 0 ? 55 : 160;
+    public int SoundingRange => ChartRank == 0 ? 85 : ChartRank == 1 ? 150 : 250;
+    public decimal SoundingValueCeiling => ChartRank == 0 ? 30 : ChartRank == 1 ? 100 : decimal.MaxValue;
+    public bool BuyChartUpgrade(bool docked)
+    {
+        if (!docked || ChartRank >= 2 || Credits < ChartCost) return false;
+        Credits -= ChartCost;
+        ChartRank++;
+        return true;
+    }
+    // Versioned, locale-invariant and small enough for a Winch sidecar value.
+    internal string Export() => FormattableString.Invariant(
+        $"1|{Credits}|{Pending}|{Count}|{TrayRank}|{BoxRank}|{ChartRank}|{(OwnsSpare ? 1 : 0)}|{portBonuses}");
+
+    internal bool TryRestore(string value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length > 220) return false;
+        var f = value.Split('|');
+        if (f.Length != 9 || f[0] != "1" ||
+            !TryBalance(f[1], out var credits) || !TryBalance(f[2], out var pending) ||
+            !TryCount(f[3], out int count) || !TryCount(f[4], out int trays) ||
+            !TryCount(f[5], out int boxes) || boxes > (int.MaxValue-6)/3 ||
+            !TryCount(f[6], out int chart) || chart > 2 ||
+            (f[7] != "0" && f[7] != "1") ||
+            !TryCount(f[8], out int bonuses) || bonuses > 7 ||
+            count > 6 + boxes*3 || (count > 0 && pending == 0))
+            return false;
+
+        Credits = credits;
+        Pending = pending;
+        Count = count;
+        TrayRank = trays;
+        BoxRank = boxes;
+        ChartRank = chart;
+        OwnsSpare = f[7] == "1";
+        portBonuses = bonuses;
+        return true;
+    }
+
+    private static bool TryBalance(string raw, out BigInteger value)
+        => BigInteger.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out value) &&
+           raw.Length <= 80 && value >= 0 && raw == value.ToString(CultureInfo.InvariantCulture);
+
+    private static bool TryCount(string raw, out int value)
+        => int.TryParse(raw, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value >= 0 &&
+           raw == value.ToString(CultureInfo.InvariantCulture);
+
+    public bool OwnsSpare { get; private set; }
+    public int Capacity => 6 + BoxRank * 3;
+    public decimal YieldMultiplier => Yield.AtRank(TrayRank);
+    public BigInteger BoxCost => 35 * (new BigInteger(BoxRank) + 1) * (new BigInteger(BoxRank) + 1);
+    public BigInteger SpareCost => MergeWorkshop.Cost(TrayRank) * 2 / 3;
+    public BigInteger MergeCost => MergeWorkshop.Cost(TrayRank);
+
+    public bool RecordFish(decimal value)
+    {
+        if (value <= 0 || Count >= Capacity) return false;
+        decimal baseCredit = 12 + Math.Floor(Math.Min(value, 400m) / 8m);
+        Pending += new BigInteger(Math.Floor(baseCredit * YieldMultiplier));
+        Count++;
+        return true;
+    }
+
+    public bool StagePortBonus(int port)
+    {
+        if (port < 0 || port >= 3 || (portBonuses & (1 << port)) != 0) return false;
+        portBonuses |= 1 << port;
+        Pending += IslandFishingContracts.Reward(port);
+        return true;
+    }
+
+    public bool TurnIn(bool docked)
+    {
+        if (!docked || !HasTurnIn) return false;
+        Credits += Pending;
+        Pending = 0;
+        Count = 0;
+        return true;
+    }
+
+    public bool BuyBoxUpgrade(bool docked)
+    {
+        if (!docked || BoxRank >= (int.MaxValue - 6)/3 || Credits < BoxCost) return false;
+        Credits -= BoxCost;
+        BoxRank++;
+        return true;
+    }
+
+    public bool BuySpare(bool docked)
+    {
+        if (!docked || OwnsSpare || Credits < SpareCost || TrayRank == int.MaxValue) return false;
+        Credits -= SpareCost;
+        OwnsSpare = true;
+        return true;
+    }
+
+    public bool MergeTray(bool docked)
+    {
+        if (!docked || !OwnsSpare) return false;
+        MergePart Tray(string id) => new MergePart(id, "workshop", "sorting-tray", "counter:2x1",
+            TrayRank, false, new[] { Yield, Footprint });
+        var yard = new MergeWorkshop(Credits, new[] { Tray("tray"), Tray("spare") });
+        if (!yard.TryMerge("tray", "spare", out var result, out _)) return false;
+        Credits = yard.Credits;
+        TrayRank = result.Rank;
+        OwnsSpare = false;
+        return true;
+    }
+}
+
+// One transaction each, using the same earned credits and tier limits as the
+// workshop, but a delayed or repeated choice cannot buy the next rank.
+internal static class NativeChartActions
+{
+    internal static int Apply(CatchWorkshop ledger, bool provedBerth, string action, Func<int,bool> stageTier)
+    {
+        if (!provedBerth || ledger == null) return 0;
+        if (action == "file") return ledger.TurnIn(true) ? 1 : 0;
+        if (action == "log-box") return ledger.BuyBoxUpgrade(true) ? 4 : 0;
+        if (action == "spare-tray") return ledger.BuySpare(true) ? 5 : 0;
+        if (action == "merge-trays") return ledger.MergeTray(true) ? 6 : 0;
+        int requested = action == "brassfin" ? 1 : action == "wake-eel" ? 2 : 0;
+        if (requested != ledger.ChartRank + 1 || requested > 2 || ledger.Credits < ledger.ChartCost)
+            return 0;
+        // Never take the player's credits until the native resolver returns
+        // the desired fish. The callback is synchronous and changes only the pool.
+        if (stageTier == null || !stageTier(requested)) return -1;
+        return ledger.BuyChartUpgrade(true) ? requested + 1 : 0;
+    }
+}

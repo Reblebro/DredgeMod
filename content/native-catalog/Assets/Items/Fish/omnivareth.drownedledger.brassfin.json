@@ -1,0 +1,40 @@
+{
+  "itemNameKey": "omnivareth.drownedledger.brassfin.name",
+  "itemDescriptionKey": "omnivareth.drownedledger.brassfin.desc",
+  "itemType": "GENERAL",
+  "itemSubtype": "FISH",
+  "sprite": "omnivareth.drownedledger.brassfin",
+  "itemColor": {
+    "r": 173,
+    "g": 121,
+    "b": 73,
+    "a": 70
+  },
+  "tooltipTextColor": {
+    "r": 173,
+    "g": 121,
+    "b": 73,
+    "a": 255
+  },
+  "squishFactor": 1,
+  "value": 58,
+  "dimensions": [
+    "XX"
+  ],
+  "zonesFoundIn": "OPEN_OCEAN",
+  "day": true,
+  "night": true,
+  "minSizeCentimeters": 44,
+  "maxSizeCentimeters": 91,
+  "harvestMinigameType": "FISHING_RADIAL",
+  "perSpotMin": 1,
+  "perSpotMax": 2,
+  "harvestPOICategory": "FISH_SMALL",
+  "harvestableType": "COASTAL",
+  "harvestDifficulty": "EASY",
+  "canBeCaughtByRod": true,
+  "canBeCaughtByNet": false,
+  "canAppearInBaitBalls": false,
+  "canBeInfected": false,
+  "locationHiddenUntilCaught": true
+}

@@ -1,0 +1,41 @@
+{
+  "itemNameKey": "omnivareth.drownedledger.wake-eel.name",
+  "itemDescriptionKey": "omnivareth.drownedledger.wake-eel.desc",
+  "itemType": "GENERAL",
+  "itemSubtype": "FISH",
+  "sprite": "omnivareth.drownedledger.wake-eel",
+  "itemColor": {
+    "r": 120,
+    "g": 166,
+    "b": 179,
+    "a": 70
+  },
+  "tooltipTextColor": {
+    "r": 120,
+    "g": 166,
+    "b": 179,
+    "a": 255
+  },
+  "squishFactor": 1,
+  "value": 72,
+  "dimensions": [
+    "X",
+    "X"
+  ],
+  "zonesFoundIn": "OPEN_OCEAN",
+  "day": false,
+  "night": true,
+  "minSizeCentimeters": 81,
+  "maxSizeCentimeters": 142,
+  "harvestMinigameType": "FISHING_RADIAL",
+  "perSpotMin": 1,
+  "perSpotMax": 2,
+  "harvestPOICategory": "FISH_SMALL",
+  "harvestableType": "COASTAL",
+  "harvestDifficulty": "MEDIUM",
+  "canBeCaughtByRod": true,
+  "canBeCaughtByNet": false,
+  "canAppearInBaitBalls": false,
+  "canBeInfected": false,
+  "locationHiddenUntilCaught": true
+}

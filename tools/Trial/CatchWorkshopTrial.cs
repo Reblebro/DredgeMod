@@ -1,0 +1,115 @@
+using System;
+using DrownedLedger;
+
+internal static class CatchWorkshopTrial
+{
+    private static void DemandChartTurnIn(CatchWorkshop chart, Action<bool, string> check)
+        => check(chart.TurnIn(true) && chart.Credits == 372, "Fishing funds chart study");
+    public static void Verify(Action<bool, string> check)
+    {
+        var w = new CatchWorkshop();
+        check(!w.TurnIn(true) && !w.RecordFish(0), "No empty or invalid credits");
+        for (int i=0; i<6; i++) check(w.RecordFish(24), "Regular catch counts while capacity remains");
+        check(!w.RecordFish(24) && !w.TurnIn(false) && w.Pending == 90 && w.Credits == 0,
+              "Full box does not block actual fishing; afloat claim refused");
+        check(w.TurnIn(true) && !w.TurnIn(true) && w.Credits == 90 && w.Pending == 0, "Reports pay exactly once");
+        check(!w.BuyBoxUpgrade(false) && !w.BuySpare(false) && !w.MergeTray(true), "Dock required, no free merge");
+        check(w.BuyBoxUpgrade(true) && w.Capacity == 9 && w.Credits == 55, "Box upgrade adds three report slots");
+        check(w.BuySpare(true) && !w.BuySpare(true) && w.Credits == 15, "Only one matching spare is reserved");
+        check(!w.MergeTray(true) && w.OwnsSpare, "Unaffordable merge does not eat the spare");
+        for (int i=0; i<3; i++) w.RecordFish(24);
+        check(w.TurnIn(true) && w.MergeTray(true) && w.TrayRank == 1 &&
+              w.Credits == 0 && !w.OwnsSpare, "Fish report finances first real tray merge");
+        check(w.RecordFish(24) && w.Pending == 16, "Same fish earns more after the merge");
+        check(w.RecordFish(decimal.MaxValue) && w.Pending < 100, "Unusually valuable fish cannot blow up report credits");
+        check(new CatchWorkshop().Credits == 0, "New loaded session is isolated from earlier workshop");
+        var nativeDesk = new CatchWorkshop();
+        for (int i=0; i<6; i++) nativeDesk.RecordFish(400);
+        check(NativeChartActions.Apply(nativeDesk, false, "file", _ => true) == 0 && nativeDesk.Pending == 372,
+            "Live or off-berth interaction cannot file reports");
+        check(NativeChartActions.Apply(nativeDesk, true, "file", _ => true) == 1 &&
+            NativeChartActions.Apply(nativeDesk, true, "file", _ => true) == 0 && nativeDesk.Credits == 372,
+            "Native chart desk files each batch once");
+        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 0 &&
+            nativeDesk.Credits == 372, "Cannot skip the starter chart");
+        int asked = 0;
+        check(NativeChartActions.Apply(nativeDesk, true, "brassfin", rank => { asked=rank; return false; }) == -1 &&
+            asked == 1 && nativeDesk.ChartRank == 0 && nativeDesk.Credits == 372,
+            "Missing or unresolved native shoal keeps the player's credits and previous chart");
+        check(NativeChartActions.Apply(nativeDesk, true, "brassfin", _ => true) == 2 &&
+            NativeChartActions.Apply(nativeDesk, true, "brassfin", _ => true) == 0 &&
+            nativeDesk.ChartRank == 1 && nativeDesk.Credits == 317,
+            "Repeating the Brassfin selection never spends on the next tier");
+        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => false) == -1 &&
+            nativeDesk.ChartRank == 1 && nativeDesk.Credits == 317,
+            "A failed night chart leaves the earned Brassfin rank and balance");
+        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 3 &&
+            NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 0 &&
+            nativeDesk.ChartRank == 2 && nativeDesk.Credits == 157,
+            "Wake Eel spends and advances exactly once");
+        var deskGear = new CatchWorkshop();
+        for (int i=0; i<3; i++) deskGear.RecordFish(400);
+        NativeChartActions.Apply(deskGear, true, "file", null);
+        check(NativeChartActions.Apply(deskGear, false, "log-box", null) == 0 &&
+            NativeChartActions.Apply(deskGear, true, "merge-trays", null) == 0 && deskGear.Credits == 186,
+            "Workshop actions require the verified berth and a matching spare");
+        check(NativeChartActions.Apply(deskGear, true, "log-box", null) == 4 &&
+            deskGear.Capacity == 9 && deskGear.Credits == 151, "Native berth expands report capacity");
+        check(NativeChartActions.Apply(deskGear, true, "spare-tray", null) == 5 &&
+            NativeChartActions.Apply(deskGear, true, "spare-tray", null) == 0 &&
+            deskGear.OwnsSpare && deskGear.Credits == 111, "Native berth sells only one spare");
+        var savedAtBerth = new CatchWorkshop();
+        check(savedAtBerth.TryRestore(deskGear.Export()) &&
+            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", null) == 6 &&
+            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", null) == 0 &&
+            savedAtBerth.BoxRank == 1 && savedAtBerth.TrayRank == 1 &&
+            !savedAtBerth.OwnsSpare && savedAtBerth.Credits == 51,
+            "Reloaded gear merges once and preserves the independent box upgrade");
+        check(savedAtBerth.RecordFish(45) && savedAtBerth.Pending == 18,
+            "Merged tray improves future reports without changing fish or wallet");
+        var harbor = new CatchWorkshop();
+        for (int batch = 0; batch < 2; batch++)
+        {
+            check(harbor.RecordFish(45) && harbor.RecordFish(45) && harbor.TurnIn(true),
+                "Two native starter catches fund the ledger; a renewed shoal supplies the next two");
+        }
+        check(harbor.Credits == 68 && !harbor.BuyChartUpgrade(false) &&
+            harbor.BuyChartUpgrade(true) && harbor.Credits == 13 && harbor.ChartRank == 1,
+            "Four Last Light Wicksprat reports pay for the Brassfin chart, only at the allowed berth");
+        for (int i = 0; i < 8; i++)
+        {
+            check(harbor.RecordFish(58), "Native Brassfin report accepted");
+            if ((i + 1) % 2 == 0) check(harbor.TurnIn(true), "Reports turn in exactly once per run");
+        }
+        check(harbor.Credits == 165 && harbor.BuyChartUpgrade(true) && harbor.ChartRank == 2 &&
+            harbor.Credits == 5 && !harbor.BuyChartUpgrade(true),
+            "Brassfin reports unlock the night chart with no repeat charge");
+        var chart = new CatchWorkshop();
+        check(chart.SoundingRange == 85 && chart.SoundingValueCeiling == 30 &&
+              !chart.BuyChartUpgrade(true), "Unpaid chart stays in the shallows");
+        for (int i=0; i<6; i++) chart.RecordFish(400);
+        DemandChartTurnIn(chart, check);
+        check(!chart.BuyChartUpgrade(false) && chart.BuyChartUpgrade(true) &&
+              chart.SoundingRange == 150 && chart.SoundingValueCeiling == 100, "First dock upgrade reveals higher-value leads");
+        check(chart.BuyChartUpgrade(true) && chart.SoundingRange == 250 &&
+              chart.SoundingValueCeiling == decimal.MaxValue && !chart.BuyChartUpgrade(true), "Final chart extends radius without repeat charges");
+        check(chart.BuySpare(true) && chart.StagePortBonus(0) && chart.RecordFish(40), "Persist both a port bonus and catch log");
+        var snapshot = chart.Export();
+        var reopened = new CatchWorkshop();
+        check(reopened.TryRestore(snapshot) && reopened.Export() == snapshot && reopened.OwnsSpare,
+            "Reopened workshop keeps tiers, earned credits, catch log and pending turn-in");
+        check(!reopened.StagePortBonus(0) && reopened.StagePortBonus(1),
+            "Port bonus cannot be paid again by reopening");
+        var savedSpare = new CatchWorkshop();
+        check(savedSpare.TryRestore(w.Export()) && savedSpare.TrayRank == 1 &&
+              savedSpare.BoxRank == 1 && savedSpare.YieldMultiplier == w.YieldMultiplier,
+            "Restoring keeps the sorting tray and expanded log box");
+        var unchanged = reopened.Export();
+        foreach (string invalid in new[] {null, "", "2|0|0|0|0|0|2|0|0",
+            "1|-5|0|0|0|0|2|0|0", "1|0|0|0|0|0|3|0|0", "1|0|20|7|0|0|1|0|0",
+            "1|0|0|2|0|0|1|0|0", "1|0|0|0|0|2147483647|0|0|0",
+            "1|" + new string('9', 81) + "|0|0|0|0|0|0|0", "1|0|0|0|0|0|0|0|8"})
+            check(!reopened.TryRestore(invalid) && reopened.Export() == unchanged,
+                "Malformed record rejects atomically without wiping an existing ledger");
+    }
+}
