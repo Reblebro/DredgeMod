@@ -5,6 +5,11 @@ title: DrownedLedger_LastLightChartDesk
 <<declare $dl_chart_credits = "0">>
 <<declare $dl_chart_pending = "0">>
 <<declare $dl_chart_outcome = 0>>
+<<declare $dl_chart_slots = "0">>
+<<declare $dl_chart_box_cost = "0">>
+<<declare $dl_chart_tray_cost = "0">>
+<<declare $dl_chart_merge_cost = "0">>
+<<declare $dl_chart_has_spare = false>>
 <<DrownedLedgerChart refresh>>
 <<if $dl_chart_ready>>
     TRAVELLING_MERCHANT_NAME_KEY: Set your log down here. I'll mark what those catches tell us. #line:dlcharthello
@@ -15,6 +20,12 @@ title: DrownedLedger_LastLightChartDesk
         <<DrownedLedgerChart brassfin>>
     -> Chart the night grounds for Wake Eel. (160 credits) <<if $dl_chart_rank == 1>> #line:dlchartwake
         <<DrownedLedgerChart wake-eel>>
+    -> Expand my log box. ({$dl_chart_box_cost} credits) #line:dlchartbox
+        <<DrownedLedgerChart log-box>>
+    -> Buy a matching sorting tray. ({$dl_chart_tray_cost} credits) <<if not $dl_chart_has_spare>> #line:dlchartspare
+        <<DrownedLedgerChart spare-tray>>
+    -> Merge the two sorting trays. ({$dl_chart_merge_cost} credits) <<if $dl_chart_has_spare>> #line:dlchartmerge
+        <<DrownedLedgerChart merge-trays>>
     -> I'll be on my way. #exit #line:dlchartleave
         <<stop>>
     <<if $dl_chart_outcome == 1>>
@@ -23,6 +34,12 @@ title: DrownedLedger_LastLightChartDesk
         TRAVELLING_MERCHANT_NAME_KEY: There. The shoal's marked for Brassfin now. #line:dlchartbrassdone
     <<elseif $dl_chart_outcome == 3>>
         TRAVELLING_MERCHANT_NAME_KEY: Try the shoal after dark for Wake Eel. No need to take chances if the fog comes in. #line:dlchartwakedone
+    <<elseif $dl_chart_outcome == 4>>
+        TRAVELLING_MERCHANT_NAME_KEY: There. Your log box now holds {$dl_chart_slots} reports. #line:dlchartboxdone
+    <<elseif $dl_chart_outcome == 5>>
+        TRAVELLING_MERCHANT_NAME_KEY: This tray matches yours. Bring both back when you're ready to join them. #line:dlchartsparedone
+    <<elseif $dl_chart_outcome == 6>>
+        TRAVELLING_MERCHANT_NAME_KEY: The trays fit together nicely. I'll pay a little more for future reports. #line:dlchartmergedone
     <<elseif $dl_chart_outcome == -1>>
         TRAVELLING_MERCHANT_NAME_KEY: I cannot confirm those waters just now. I haven't charged you. #line:dlchartnotready
     <<else>>

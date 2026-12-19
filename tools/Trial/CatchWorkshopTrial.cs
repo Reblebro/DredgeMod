@@ -47,6 +47,26 @@ internal static class CatchWorkshopTrial
             NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 0 &&
             nativeDesk.ChartRank == 2 && nativeDesk.Credits == 157,
             "Wake Eel spends and advances exactly once");
+        var deskGear = new CatchWorkshop();
+        for (int i=0; i<3; i++) deskGear.RecordFish(400);
+        NativeChartActions.Apply(deskGear, true, "file", null);
+        check(NativeChartActions.Apply(deskGear, false, "log-box", null) == 0 &&
+            NativeChartActions.Apply(deskGear, true, "merge-trays", null) == 0 && deskGear.Credits == 186,
+            "Workshop actions require the verified berth and a matching spare");
+        check(NativeChartActions.Apply(deskGear, true, "log-box", null) == 4 &&
+            deskGear.Capacity == 9 && deskGear.Credits == 151, "Native berth expands report capacity");
+        check(NativeChartActions.Apply(deskGear, true, "spare-tray", null) == 5 &&
+            NativeChartActions.Apply(deskGear, true, "spare-tray", null) == 0 &&
+            deskGear.OwnsSpare && deskGear.Credits == 111, "Native berth sells only one spare");
+        var savedAtBerth = new CatchWorkshop();
+        check(savedAtBerth.TryRestore(deskGear.Export()) &&
+            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", null) == 6 &&
+            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", null) == 0 &&
+            savedAtBerth.BoxRank == 1 && savedAtBerth.TrayRank == 1 &&
+            !savedAtBerth.OwnsSpare && savedAtBerth.Credits == 51,
+            "Reloaded gear merges once and preserves the independent box upgrade");
+        check(savedAtBerth.RecordFish(45) && savedAtBerth.Pending == 18,
+            "Merged tray improves future reports without changing fish or wallet");
         var harbor = new CatchWorkshop();
         for (int batch = 0; batch < 2; batch++)
         {

@@ -136,6 +136,9 @@ internal static class NativeChartActions
     {
         if (!provedBerth || ledger == null) return 0;
         if (action == "file") return ledger.TurnIn(true) ? 1 : 0;
+        if (action == "log-box") return ledger.BuyBoxUpgrade(true) ? 4 : 0;
+        if (action == "spare-tray") return ledger.BuySpare(true) ? 5 : 0;
+        if (action == "merge-trays") return ledger.MergeTray(true) ? 6 : 0;
         int requested = action == "brassfin" ? 1 : action == "wake-eel" ? 2 : 0;
         if (requested != ledger.ChartRank + 1 || requested > 2 || ledger.Credits < ledger.ChartCost)
             return 0;

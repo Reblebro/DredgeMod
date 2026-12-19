@@ -41,6 +41,11 @@ internal static class NativeChartDesk
         store.SetValue("$dl_chart_rank", (float)(ledger?.ChartRank ?? 0));
         store.SetValue("$dl_chart_credits", ledger?.Credits.ToString() ?? "0");
         store.SetValue("$dl_chart_pending", ledger?.Pending.ToString() ?? "0");
+        store.SetValue("$dl_chart_slots", (ledger?.Capacity ?? 0).ToString());
+        store.SetValue("$dl_chart_box_cost", ledger?.BoxCost.ToString() ?? "0");
+        store.SetValue("$dl_chart_tray_cost", ledger?.SpareCost.ToString() ?? "0");
+        store.SetValue("$dl_chart_merge_cost", ledger?.MergeCost.ToString() ?? "0");
+        store.SetValue("$dl_chart_has_spare", ledger?.OwnsSpare ?? false);
         store.SetValue("$dl_chart_outcome", (float)outcome);
     }
 }
