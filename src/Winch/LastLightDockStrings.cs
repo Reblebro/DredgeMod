@@ -12,8 +12,8 @@ namespace DrownedLedger;
 // Ensure our labels exist there, not only in Winch's missing-text fallback.
 internal sealed class LastLightDockStrings : MonoBehaviour
 {
-    private static readonly string[] Labels = {
-        "fish-counter.name", "traveling-merchant.name", "hull-upgrades.name", "chart-desk.name"
+    private static readonly string[] Destinations = {
+        "fish-counter", "traveling-merchant", "hull-upgrades", "chart-desk"
     };
     private const string Prefix = "omnivareth.drownedledger.lastlight.";
     private int revision;
@@ -58,24 +58,29 @@ internal sealed class LastLightDockStrings : MonoBehaviour
         if (current != revision || !load.IsValid() || load.Result == null) yield break;
 
         int resolved = 0;
-        foreach (var suffix in Labels)
+        foreach (var destination in Destinations)
         {
-            var key = Prefix + suffix;
-            var value = LocalizationUtil.GetLocalizedString(locale.Identifier.Code, key)
-                ?? LocalizationUtil.GetLocalizedString("en", key);
+            var nativeKey = Prefix + destination;
+            var titleKey = nativeKey + ".name";
+            var value = LocalizationUtil.GetLocalizedString(locale.Identifier.Code, titleKey)
+                ?? LocalizationUtil.GetLocalizedString("en", titleKey);
             if (string.IsNullOrWhiteSpace(value)) continue;
-            if (load.Result.GetEntry(key) == null) load.Result.AddEntry(key, value);
-            // Verify through the same public API Winch's destination converter uses,
-            // not by counting rows in the table that the UI may not resolve.
-            var reference = LocalizationUtil.CreateStringsReference(key);
-            var text = LocalizationSettings.StringDatabase.GetLocalizedStringAsync(
-                reference.TableReference, reference.TableEntryReference, locale);
-            yield return text;
-            if (current != revision) yield break;
-            if (text.IsValid() && text.Result == value) resolved++;
+            // DestinationButton.Init asks for BaseDestination.Id, not
+            // BaseDestination.TitleKey. Other game text uses the latter.
+            foreach (var key in new[] { nativeKey, titleKey })
+            {
+                if (load.Result.GetEntry(key) == null) load.Result.AddEntry(key, value);
+                var reference = LocalizationUtil.CreateStringsReference(key);
+                var text = LocalizationSettings.StringDatabase.GetLocalizedStringAsync(
+                    reference.TableReference, reference.TableEntryReference, locale);
+                yield return text;
+                if (current != revision) yield break;
+                if (text.IsValid() && text.Result == value) resolved++;
+            }
         }
-        Ready = resolved == Labels.Length;
-        WinchCore.Log.Info($"[Drowned Ledger] Last Light native title lookup resolved: {resolved}/{Labels.Length}.");
+        int required = 2 * Destinations.Length;
+        Ready = resolved == required;
+        WinchCore.Log.Info($"[Drowned Ledger] Last Light native destination ID and title lookups resolved: {resolved}/{required}.");
     }
 }
 #endif
