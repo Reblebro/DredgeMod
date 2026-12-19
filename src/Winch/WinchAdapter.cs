@@ -33,6 +33,7 @@ public static class WinchAdapter
         // Only the separate berth rehearsal opts into mod progress writes.
         if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_REHEARSAL") == "1")
         {
+            NativeChartDesk.Install();
             // Winch starts the mod before title setup. If the native save
             // strategy is not available yet, try again at the startable event.
             if (!TryRegisterRehearsal() && ApplicationEvents.Instance != null)
@@ -129,6 +130,7 @@ public static class WinchAdapter
                 nativeShoal = obj.AddComponent<NativeShoalProgression>();
                 nativeShoal.Bind(catchWorkshop.Workshop, CheckStore);
                 catchWorkshop.EnableNativeShoalLedger();
+                NativeChartDesk.Panel = catchWorkshop;
             }
         }
 #endif
@@ -159,6 +161,7 @@ public static class WinchAdapter
         if (catchWorkshop != null) catchWorkshop.Stop();
         catchWorkshop = null;
 #if LAST_LIGHT_TERRAIN_DEV
+        NativeChartDesk.Panel = null;
         if (nativeLandfall != null) nativeLandfall.Stop();
         nativeLandfall = null;
         if (nativeShoal != null) nativeShoal.Stop();

@@ -127,3 +127,20 @@ public sealed class CatchWorkshop
         return true;
     }
 }
+
+// One transaction each, using the same earned credits and tier limits as the
+// workshop, but a delayed or repeated choice cannot buy the next rank.
+internal static class NativeChartActions
+{
+    internal static int Apply(CatchWorkshop ledger, bool provedBerth, string action)
+    {
+        if (!provedBerth || ledger == null) return 0;
+        return action switch
+        {
+            "file" when ledger.TurnIn(true) => 1,
+            "brassfin" when ledger.ChartRank == 0 && ledger.BuyChartUpgrade(true) => 2,
+            "wake-eel" when ledger.ChartRank == 1 && ledger.BuyChartUpgrade(true) => 3,
+            _ => 0
+        };
+    }
+}

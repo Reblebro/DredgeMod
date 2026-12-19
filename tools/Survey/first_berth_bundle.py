@@ -1,5 +1,6 @@
 """Emit a non-installing, digest-bound Winch asset bundle for the first berth."""
 import argparse
+from copy import deepcopy
 import hashlib
 import json
 import math
@@ -8,7 +9,7 @@ import re
 import tempfile
 import zipfile
 
-from pier_candidate import DOCK_ID
+from pier_candidate import DOCK_ID, v
 from market_candidate import COUNTER_ID, SPEAKER_ID
 from merchant_candidate import YARD_ID, HULL_ID
 from harvest_candidate import ID as HARVEST, WICKSPRAT
@@ -27,6 +28,10 @@ KEYS = {
     "Assets/Shops/" + YARD_ID + ".json",
 }
 FISH = (WICKSPRAT, "omnivareth.drownedledger.brassfin", "omnivareth.drownedledger.wake-eel")
+CHART_DESK = "omnivareth.drownedledger.lastlight.chart-desk"
+CHART_NODE = "DrownedLedger_LastLightChartDesk"
+CHART_YARN = "Assets/Dialogues/DrownedLedgerChartDesk.yarn"
+CHART_SOURCE = Path(__file__).resolve().parents[2] / "content/last-light/DrownedLedgerChartDesk.yarn"
 CATALOG = tuple(path for fish in FISH for path in (
     f"Assets/Items/Fish/{fish}.json", f"Assets/Textures/{fish}.png",
 ))
@@ -103,7 +108,17 @@ def checked_assets(review, log):
 
 
 def bundle_bytes(review, log, catalog, renewable=False):
-    assets = checked_assets(review, log)
+    assets = deepcopy(checked_assets(review, log))
+    dock = assets[f"Assets/POI/Dock/{DOCK_ID}.json"]
+    if dock.get("characters"):
+        raise ValueError("Refusing unexpected pre-existing dock dialogue.")
+    dock["characters"] = [{
+        "id": CHART_DESK, "titleKey": CHART_DESK+".name", "alwaysShow": True,
+        "speakerData": dock["markets"][0]["speakerData"], "speakerRootNodeOverride": CHART_NODE,
+        "position": v(.7, 1.1, 1.75), "vCam": v(5, 3.1, 4.4), "lookAtTarget": v(0, .4, 0),
+        "isIndoors": False, "icon": "FishIcon",
+    }]
+    assets["Assets/Localization/en.json"][CHART_DESK+".name"] = "Chart Desk"
     localization = json.loads((catalog/"Assets/Localization/en.json").read_text())
     labels = {fish + "." + key for fish in FISH for key in ("name", "desc")}
     if any(not isinstance(localization.get(key), str) or not localization[key].strip() for key in labels):
@@ -121,6 +136,7 @@ def bundle_bytes(review, log, catalog, renewable=False):
         if asset.is_symlink() or not asset.is_file() or asset.stat().st_size > MAX_SIZE:
             raise ValueError("Missing original ranked catch asset.")
         payload[path] = asset.read_bytes()
+    payload[CHART_YARN] = CHART_SOURCE.read_bytes()
     payload["PRIVATE-BERTH-RECEIPT.json"] = json.dumps({
         "status":"review-artifact-not-an-installer",
         "surveySha256": review["evidenceSha256"],
@@ -129,6 +145,7 @@ def bundle_bytes(review, log, catalog, renewable=False):
                            if renewable else [],
         "files": {path:hashlib.sha256(data).hexdigest() for path,data in sorted(payload.items())},
         "mustTest":["DLC gate","copy-only profile","sail to berth","rest","native sale and buy",
+                    "Chart Desk through native dock UI; no workshop hotkey",
                     "ranked shoal catches through the stock fishing minigame",
                     "save/reopen on berth","remove add-on and recover at stock dock"],
     },indent=2).encode()

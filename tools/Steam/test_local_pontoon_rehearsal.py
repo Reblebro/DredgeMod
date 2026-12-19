@@ -20,7 +20,7 @@ class StageLocalPontoon(unittest.TestCase):
         self.log.parent.mkdir()
         self.seed = seed_fixture.PontoonSeed().fixture()
         self.log.write_text("UNRELATED PRIVATE LOG LINE\n" + self.seed)
-        self.f.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj-AutomaticBerthSearch-NativeShoalProgression-NativeLastLightLandfall")
+        self.f.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj-AutomaticBerthSearch-NativeShoalProgression-NativeLastLightLandfall-NativeChartDesk")
 
     def prepare(self):
         f = self.f
@@ -66,7 +66,7 @@ class StageLocalPontoon(unittest.TestCase):
         self.assertFalse(self.f.output.exists())
 
     def test_refuses_older_review_binary(self):
-        self.f.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj")
+        self.f.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj-NativeChartDesk")
         with self.assertRaisesRegex(ValueError,"current automatic-berth"):
             self.prepare()
         self.assertFalse(self.f.output.exists())

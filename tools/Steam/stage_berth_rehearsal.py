@@ -16,7 +16,9 @@ from uuid import uuid4
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Survey"))
-from first_berth_bundle import CATALOG, HARVEST, KEYS, WICKSPRAT, bundle_bytes
+from first_berth_bundle import (
+    CATALOG, CHART_SOURCE, CHART_YARN, HARVEST, KEYS, WICKSPRAT, bundle_bytes,
+)
 from auto_berth_seed import measured_auto_candidate
 from install_circuit_preview import running
 
@@ -50,7 +52,7 @@ def archive_payload(path):
 
 
 def checked_archive(source):
-    expected = KEYS | set(CATALOG)
+    expected = KEYS | set(CATALOG) | {CHART_YARN}
     with zipfile.ZipFile(source) as z:
         seen = z.infolist()
         names = [r.filename for r in seen]
@@ -70,6 +72,8 @@ def checked_archive(source):
         payload = {name: z.read(name) for name in sorted(expected)}
         if any(sha(data) != catalog[name] for name, data in payload.items()):
             raise ValueError("A berth asset does not match its receipt.")
+        if payload[CHART_YARN] != CHART_SOURCE.read_bytes():
+            raise ValueError("Chart dialogue differs from the exact review source.")
         pool = json.loads(payload[f"Assets/POI/Harvest/{HARVEST}.json"])
         restock = proof.get("shoalRestock", "disabled")
         if (restock not in ("disabled","native-cadence") or
@@ -161,7 +165,8 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
         raise ValueError("Supply the exact review build's SHA-256.")
     dll = assembly.read_bytes()
     # These managed resource names exist only in the opt-in terrain build.
-    if sha(dll) != assembly_sha or not dll.startswith(b"MZ") or b"DrownedLedger.LastLightTerrain.obj" not in dll:
+    if (sha(dll) != assembly_sha or not dll.startswith(b"MZ") or
+            b"DrownedLedger.LastLightTerrain.obj" not in dll or b"NativeChartDesk" not in dll):
         raise ValueError("Assembly does not match the opt-in review build.")
     if bundle is None:
         if running():

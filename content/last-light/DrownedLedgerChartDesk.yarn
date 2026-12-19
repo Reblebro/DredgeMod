@@ -1,0 +1,32 @@
+title: DrownedLedger_LastLightChartDesk
+---
+<<declare $dl_chart_ready = false>>
+<<declare $dl_chart_rank = 0>>
+<<declare $dl_chart_credits = "0">>
+<<declare $dl_chart_pending = "0">>
+<<declare $dl_chart_outcome = 0>>
+<<DrownedLedgerChart refresh>>
+<<if $dl_chart_ready>>
+    TRAVELLING_MERCHANT_NAME_KEY: Set your log down here. I'll mark what those catches tell us. #line:dlcharthello
+    TRAVELLING_MERCHANT_NAME_KEY: You have {$dl_chart_credits} chart credits, and {$dl_chart_pending} in unfiled reports. #line:dlchartbalance
+    -> File my catch reports. #line:dlchartfile
+        <<DrownedLedgerChart file>>
+    -> Chart the Brassfin grounds. (55 credits) <<if $dl_chart_rank == 0>> #line:dlchartbrass
+        <<DrownedLedgerChart brassfin>>
+    -> Chart the night grounds for Wake Eel. (160 credits) <<if $dl_chart_rank == 1>> #line:dlchartwake
+        <<DrownedLedgerChart wake-eel>>
+    -> I'll be on my way. #exit #line:dlchartleave
+        <<stop>>
+    <<if $dl_chart_outcome == 1>>
+        TRAVELLING_MERCHANT_NAME_KEY: All filed. You keep the fish; I only needed your notes. #line:dlchartfiled
+    <<elseif $dl_chart_outcome == 2>>
+        TRAVELLING_MERCHANT_NAME_KEY: There. The shoal's marked for Brassfin now. #line:dlchartbrassdone
+    <<elseif $dl_chart_outcome == 3>>
+        TRAVELLING_MERCHANT_NAME_KEY: Try the shoal after dark for Wake Eel. No need to take chances if the fog comes in. #line:dlchartwakedone
+    <<else>>
+        TRAVELLING_MERCHANT_NAME_KEY: Nothing to file or buy just yet. Bring me a few more catches from our shoal. #line:dlchartretry
+    <<endif>>
+<<else>>
+    TRAVELLING_MERCHANT_NAME_KEY: The chart desk is closed just now. The fish counter and yard are still open. #line:dlchartclosed
+<<endif>>
+===

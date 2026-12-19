@@ -23,6 +23,23 @@ internal static class CatchWorkshopTrial
         check(w.RecordFish(24) && w.Pending == 16, "Same fish earns more after the merge");
         check(w.RecordFish(decimal.MaxValue) && w.Pending < 100, "Unusually valuable fish cannot blow up report credits");
         check(new CatchWorkshop().Credits == 0, "New loaded session is isolated from earlier workshop");
+        var nativeDesk = new CatchWorkshop();
+        for (int i=0; i<6; i++) nativeDesk.RecordFish(400);
+        check(NativeChartActions.Apply(nativeDesk, false, "file") == 0 && nativeDesk.Pending == 372,
+            "Live or off-berth interaction cannot file reports");
+        check(NativeChartActions.Apply(nativeDesk, true, "file") == 1 &&
+            NativeChartActions.Apply(nativeDesk, true, "file") == 0 && nativeDesk.Credits == 372,
+            "Native chart desk files each batch once");
+        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel") == 0 &&
+            nativeDesk.Credits == 372, "Cannot skip the starter chart");
+        check(NativeChartActions.Apply(nativeDesk, true, "brassfin") == 2 &&
+            NativeChartActions.Apply(nativeDesk, true, "brassfin") == 0 &&
+            nativeDesk.ChartRank == 1 && nativeDesk.Credits == 317,
+            "Repeating the Brassfin selection never spends on the next tier");
+        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel") == 3 &&
+            NativeChartActions.Apply(nativeDesk, true, "wake-eel") == 0 &&
+            nativeDesk.ChartRank == 2 && nativeDesk.Credits == 157,
+            "Wake Eel spends and advances exactly once");
         var harbor = new CatchWorkshop();
         for (int batch = 0; batch < 2; batch++)
         {

@@ -92,10 +92,29 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
         return game != null && game.Player != null && game.Player.IsDocked;
     }
 
+#if LAST_LIGHT_TERRAIN_DEV
+    internal bool CanUseNativeChartDesk() => nativeShoalLedger && gate != null && gate().Open &&
+        IslandBerthCheck.AtLastLight(GameManager.Instance) && BerthSaveWitness.MatchesActiveGame();
+
+    internal int UseNativeChartDesk(string action) => NativeChartActions.Apply(workshop, CanUseNativeChartDesk(), action);
+#endif
+
+    private bool UsesDockChart
+    {
+        get
+        {
+#if LAST_LIGHT_TERRAIN_DEV
+            return nativeShoalLedger;
+#else
+            return false;
+#endif
+        }
+    }
+
     private bool CanStudyChart()
     {
 #if LAST_LIGHT_TERRAIN_DEV
-        if (nativeShoalLedger) return IslandBerthCheck.AtLastLight(GameManager.Instance);
+        if (nativeShoalLedger) return false; // The native destination owns ranked chart purchases.
 #endif
         return Docked();
     }
@@ -112,7 +131,7 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
         HarborLedgerSkin.Note($"Pending {workshop.Pending}   ·   Log Box +{workshop.BoxRank}   ·   Sorting Tray +{workshop.TrayRank} ({workshop.YieldMultiplier:P0})");
         GUILayout.Space(5);
         bool docked = Docked() && GUI.enabled;
-        if (HarborLedgerSkin.Choice("Turn in the catch ledger", docked && workshop.HasTurnIn) && gate().Open && workshop.TurnIn(Docked()))
+        if (!UsesDockChart && HarborLedgerSkin.Choice("Turn in the catch ledger", docked && workshop.HasTurnIn) && gate().Open && workshop.TurnIn(Docked()))
             status = "Credits collected. Sell the fish themselves at a fishmonger.";
         if (HarborLedgerSkin.Choice($"Expand log box  ·  {workshop.BoxCost} credits", docked && workshop.Credits >= workshop.BoxCost) &&
             gate().Open && workshop.BuyBoxUpgrade(Docked()))
@@ -123,25 +142,17 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
         if (HarborLedgerSkin.Choice($"Merge sorting trays  ·  {workshop.MergeCost} credits", docked && workshop.OwnsSpare && workshop.Credits >= workshop.MergeCost) &&
             gate().Open && workshop.MergeTray(Docked()))
             status = "Trays merged. Future catch reports are worth more.";
-        string chartOffer = $"Study deeper fishing grounds  ·  {workshop.ChartCost} credits";
-        string upgraded = "Chart improved. F6 now lists farther and more valuable known fish.";
-#if LAST_LIGHT_TERRAIN_DEV
-        if (nativeShoalLedger)
+        if (UsesDockChart)
         {
-            chartOffer = workshop.ChartRank == 0 ?
-                $"Chart Brassfin waters  ·  {workshop.ChartCost} credits" :
-                $"Chart night waters for Wake Eel  ·  {workshop.ChartCost} credits";
-            upgraded = "Last Light shoal chart improved. Check the active catch in F6.";
+            HarborLedgerSkin.Note("File reports and study this shoal at the Chart Desk at Last Light.");
         }
-#endif
-        if (HarborLedgerSkin.Choice(workshop.ChartRank >= 2 ? "Fishing chart fully studied" : chartOffer,
-              docked && CanStudyChart() && workshop.ChartRank < 2 && workshop.Credits >= workshop.ChartCost) &&
-            gate().Open && workshop.BuyChartUpgrade(CanStudyChart()))
-            status = upgraded;
-#if LAST_LIGHT_TERRAIN_DEV
-        if (nativeShoalLedger && docked && !CanStudyChart())
-            HarborLedgerSkin.Note("Bring the chart to Last Light to upgrade this shoal.");
-#endif
+        else if (HarborLedgerSkin.Choice(workshop.ChartRank >= 2 ? "Fishing chart fully studied" :
+                 $"Study deeper fishing grounds  ·  {workshop.ChartCost} credits",
+                 docked && CanStudyChart() && workshop.ChartRank < 2 && workshop.Credits >= workshop.ChartCost) &&
+                 gate().Open && workshop.BuyChartUpgrade(CanStudyChart()))
+        {
+            status = "Chart improved. F6 now lists farther and more valuable known fish.";
+        }
         HarborLedgerSkin.Note(!docked ? "Dock to turn in your log or upgrade." : status);
         HarborLedgerSkin.Note(savesLedger ? "Workshop progress follows your next game save. Native wallet untouched." :
             "This ledger is for the current voyage. It does not spend your native wallet.");

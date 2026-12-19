@@ -9,7 +9,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Survey"))
 import test_first_berth_bundle as fixture
 from first_berth_bundle import bundle_bytes
-from stage_berth_rehearsal import sha, stage, archive_payload, WINCH_FILES, SAVE_WITNESS
+from stage_berth_rehearsal import sha, stage, archive_payload, WINCH_FILES, SAVE_WITNESS, CHART_YARN, RECEIPT
 
 
 class StageBerth(unittest.TestCase):
@@ -35,7 +35,7 @@ class StageBerth(unittest.TestCase):
         mods = self.game / "Mods/previous"
         mods.mkdir(parents=True)
         (mods / "do-not-load.dll").write_bytes(b"other mod")
-        self.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj")
+        self.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj-NativeChartDesk")
         p = bundle_bytes(fixture.BerthBundle().packet(),fixture.NATIVE,fixture.CATALOG)
         with zipfile.ZipFile(self.bundle,"w") as z:
             for name,data in p.items():
@@ -83,6 +83,20 @@ class StageBerth(unittest.TestCase):
         self.config.write_text("[UnityDoorstop]\nenabled=true\ntargetAssembly=Winch.dll")
         (self.game/"DREDGE_Data/link").symlink_to(self.saves)
         with self.assertRaisesRegex(ValueError,"plain directory"):
+            self.prepare()
+        self.assertFalse(self.output.exists())
+
+    def test_refuses_altered_chart_even_with_matching_archive_digest(self):
+        with zipfile.ZipFile(self.bundle) as z:
+            files = {name: z.read(name) for name in z.namelist()}
+        files[CHART_YARN] += b"\n// different source"
+        record = json.loads(files[RECEIPT])
+        record["files"][CHART_YARN] = sha(files[CHART_YARN])
+        files[RECEIPT] = json.dumps(record).encode()
+        with zipfile.ZipFile(self.bundle, "w") as z:
+            for name, data in files.items():
+                z.writestr(name, data)
+        with self.assertRaisesRegex(ValueError, "Chart dialogue differs"):
             self.prepare()
         self.assertFalse(self.output.exists())
 

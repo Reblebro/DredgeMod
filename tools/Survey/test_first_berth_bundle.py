@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from first_berth_bundle import bundle_bytes, WICKSPRAT
+from first_berth_bundle import bundle_bytes, WICKSPRAT, CHART_DESK, CHART_NODE, CHART_YARN
 from merchant_candidate import merchant
 from pier_candidate import DOCK_ID, pier_candidate
 from test_pier_candidate import RUN
@@ -20,7 +20,7 @@ class BerthBundle(unittest.TestCase):
 
     def test_output_includes_ordinary_dock_and_ranked_assets_without_stocking_them(self):
         output = bundle_bytes(self.packet(),NATIVE,CATALOG)
-        self.assertEqual(len(output),15)
+        self.assertEqual(len(output),16)
         self.assertIn(f"Assets/POI/Dock/{DOCK_ID}.json",output)
         self.assertTrue(any(path.endswith("wicksprat.png") for path in output))
         self.assertFalse(any(path.endswith(".dll") for path in output))
@@ -32,6 +32,20 @@ class BerthBundle(unittest.TestCase):
             item = json.loads(output[path])
             self.assertEqual((item["value"],item["day"],item["night"]), (price, day, True))
             self.assertTrue(any(key.endswith(name+".png") for key in output))
+
+    def test_chart_desk_uses_the_native_dock_and_same_local_merchant(self):
+        packet = self.packet()
+        output = bundle_bytes(packet,NATIVE,CATALOG)
+        dock_file = f"Assets/POI/Dock/{DOCK_ID}.json"
+        dock = json.loads(output[dock_file])
+        desk, = dock.pop("characters")
+        self.assertEqual(dock, packet["assets"][dock_file])
+        self.assertEqual(desk["id"], CHART_DESK)
+        self.assertEqual(desk["speakerData"], dock["markets"][0]["speakerData"])
+        self.assertEqual(desk["speakerRootNodeOverride"], CHART_NODE)
+        self.assertEqual(json.loads(output["Assets/Localization/en.json"])[desk["titleKey"]], "Chart Desk")
+        self.assertIn(f"title: {CHART_NODE}", output[CHART_YARN].decode())
+        self.assertNotIn("title: TravellingMerchant_", output[CHART_YARN].decode())
 
     def test_renewable_trial_changes_only_owned_shoal_recovery(self):
         original = self.packet()

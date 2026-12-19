@@ -1,0 +1,46 @@
+#if LAST_LIGHT_TERRAIN_DEV
+using System.Runtime.CompilerServices;
+using UnityEngine;
+using Winch.Core.API;
+
+namespace DrownedLedger;
+
+// Use the existing merchant's dialogue UI, not input interception or a global
+// replacement of her dialogue. Each runner gets one narrowly scoped command.
+internal static class NativeChartDesk
+{
+    private const string Node = "DrownedLedger_LastLightChartDesk";
+    private static readonly ConditionalWeakTable<DredgeDialogueRunner, object> Registered = new();
+    internal static CatchWorkshopPanel Panel { private get; set; }
+
+    internal static void Install()
+    {
+        DredgeEvent.OnDialogueRunnerLoaded += Register;
+        foreach (var runner in Resources.FindObjectsOfTypeAll<DredgeDialogueRunner>())
+            if (runner && runner.gameObject.scene.IsValid() && runner.gameObject.scene.isLoaded)
+                Register(runner);
+    }
+
+    private static void Register(DredgeDialogueRunner runner)
+    {
+        if (!runner || Registered.TryGetValue(runner, out _)) return;
+        runner.AddCommandHandler<string>("DrownedLedgerChart", action => Handle(runner, action));
+        Registered.Add(runner, new object());
+    }
+
+    private static void Handle(DredgeDialogueRunner runner, string action)
+    {
+        if (runner.CurrentNodeName != Node || runner.VariableStorage == null) return;
+        var panel = Panel;
+        bool ready = panel != null && panel.CanUseNativeChartDesk();
+        var store = runner.VariableStorage;
+        store.SetValue("$dl_chart_ready", ready);
+        int outcome = ready ? panel.UseNativeChartDesk(action) : 0;
+        var ledger = ready ? panel.Workshop : null;
+        store.SetValue("$dl_chart_rank", (float)(ledger?.ChartRank ?? 0));
+        store.SetValue("$dl_chart_credits", ledger?.Credits.ToString() ?? "0");
+        store.SetValue("$dl_chart_pending", ledger?.Pending.ToString() ?? "0");
+        store.SetValue("$dl_chart_outcome", (float)outcome);
+    }
+}
+#endif

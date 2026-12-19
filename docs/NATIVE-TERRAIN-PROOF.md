@@ -257,9 +257,10 @@ not proof of launch or gameplay.
 In the copied-save ranked-shoal mode, native rod catches from the authored
 Last Light shoal feed the ledger immediately, even before the player opens it.
 Other catches do not count in this mode. The fish remain in the native hold
-for sale to the Traveling Merchant. F4 lets the player turn in reports and
-buy named Brassfin and Wake Eel chart tiers at the Last Light berth only; F6
-shows the current shoal catch and offset. This does not credit cash directly
+for sale to the Traveling Merchant. At Last Light, choose **Chart Desk**
+in the native dock menu to file reports and buy Brassfin and Wake Eel charts
+from the same merchant. No workshop hotkey is needed. F6 remains an optional
+diagnostic showing the current shoal catch and offset. This does not credit cash directly
 or modify the base-game wallet, inventory, or a vanilla fish pool.
 
 The staged receipt lists flags for the **isolated runtime**, not normal Steam
@@ -286,3 +287,7 @@ This is an additional check, not isolation or a launcher: do not launch the
 staged mod until its disposable Proton profile is set up independently of the
 real profile with Steam Cloud unavailable. Stock DREDGE and Winch asset loading
 are outside the workshop guard. The receipt always says routing is unverified.
+
+The chart uses a separate Last Light dialogue node; it does not replace the
+merchant's dialogue elsewhere. Test it using ordinary dock controls, including
+leave without spending, repeat confirmation, and saving/reopening the chart.
