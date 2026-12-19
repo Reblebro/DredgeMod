@@ -28,16 +28,39 @@ public sealed class NativeShoalProgression : MonoBehaviour
         if (!gate().Open) { Stop(); return; }
         int rank=workshop.ChartRank;
         var game=GameManager.Instance;
-        if (restore.ShouldAttempt(IslandBerthCheck.AtLastLight(game), rank, applied))
+        if (restore.ShouldAttempt(IslandBerthCheck.AtLastLight(game), rank, shoal.IsApplied ? applied : 0))
             TryActivatePool(game, rank);
     }
 
-    internal bool TryActivate(int rank)
+    internal bool TryPurchase(int rank, decimal cost)
     {
         var game=GameManager.Instance;
-        if (workshop==null || gate==null || !gate().Open || !IslandBerthCheck.AtLastLight(game))
+        var save=game?.SaveData;
+        if (save==null || workshop==null || gate==null || !gate().Open ||
+            !IslandBerthCheck.AtLastLight(game) || !BerthSaveWitness.MatchesActiveGame() ||
+            rank!=workshop.ChartRank+1 || cost<=0 || save.Funds<cost)
             return false;
-        return TryActivatePool(game, rank);
+
+        decimal funds=save.Funds;
+        if (!TryActivatePool(game, rank)) return false;
+        try
+        {
+            if (ReferenceEquals(game.SaveData,save) && save.Funds==funds)
+            {
+                // The native funds event is published after NativeChartActions
+                // commits the rank, so listeners see both changes together.
+                save.Funds=funds-cost;
+                return true;
+            }
+        }
+        catch(Exception ex)
+        {
+            WinchCore.Log.Warn("[Drowned Ledger] Shoal payment failed: "+ex.GetType().Name);
+        }
+        shoal.Restore();
+        applied=0;
+        if (workshop.ChartRank>0) TryActivatePool(game, workshop.ChartRank);
+        return false;
     }
 
     private bool TryActivatePool(GameManager game, int rank)

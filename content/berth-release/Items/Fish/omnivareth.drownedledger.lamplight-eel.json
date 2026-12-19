@@ -1,0 +1,41 @@
+{
+  "itemNameKey": "omnivareth.drownedledger.lamplight-eel.name",
+  "itemDescriptionKey": "omnivareth.drownedledger.lamplight-eel.desc",
+  "itemType": "GENERAL",
+  "itemSubtype": "FISH",
+  "sprite": "omnivareth.drownedledger.wake-eel",
+  "itemColor": {
+    "r": 187,
+    "g": 163,
+    "b": 104,
+    "a": 70
+  },
+  "tooltipTextColor": {
+    "r": 187,
+    "g": 163,
+    "b": 104,
+    "a": 255
+  },
+  "squishFactor": 1,
+  "value": 70,
+  "dimensions": [
+    "X",
+    "X"
+  ],
+  "zonesFoundIn": "OPEN_OCEAN",
+  "day": true,
+  "night": false,
+  "minSizeCentimeters": 67,
+  "maxSizeCentimeters": 126,
+  "harvestMinigameType": "FISHING_RADIAL",
+  "perSpotMin": 1,
+  "perSpotMax": 2,
+  "harvestPOICategory": "FISH_SMALL",
+  "harvestableType": "COASTAL",
+  "harvestDifficulty": "MEDIUM",
+  "canBeCaughtByRod": true,
+  "canBeCaughtByNet": false,
+  "canAppearInBaitBalls": false,
+  "canBeInfected": false,
+  "locationHiddenUntilCaught": true
+}

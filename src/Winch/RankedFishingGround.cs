@@ -14,6 +14,7 @@ internal sealed class RankedFishingGround
     private const string Prefix = "omnivareth.drownedledger.";
     private const string Shoal = Prefix + "lastlight.wicksprat-pilot";
     private const string Starter = Prefix + "wicksprat";
+    private HarvestPOI targetPoi;
     private HarvestPOIDataModel target;
     private List<HarvestableItemData> originalDay, originalNight, activeDay, activeNight;
     private bool originalTimed, activeTimed;
@@ -21,30 +22,32 @@ internal sealed class RankedFishingGround
     {
         if (poi == null || item == null || poi.IsDredgePOI || poi.IsCrabPotPOI || poi.IsBaitPOI ||
             !string.Equals(poi.Harvestable?.GetId(), Shoal, StringComparison.Ordinal)) return false;
-        return item.id == Starter || item.id == Prefix+"brassfin" || item.id == Prefix+"wake-eel";
+        return item.id == Starter || item.id == Prefix+"brassfin" || item.id == Prefix+"lamplight-eel" || item.id == Prefix+"wake-eel";
     }
     public string UpgradeName { get; private set; }
     public Vector3 Position { get; private set; }
+    internal bool IsApplied => targetPoi != null && targetPoi.isActiveAndEnabled && OwnsFields();
 
     internal bool TryStage(GameManager game, Vector2 boat, int rank)
     {
         if (rank < 1 || rank > 2 || game == null || game.ItemManager == null) return false;
         if (!TryFindShoal(LoadedHarvestSpots.Snapshot(), out var poi, out var data)) return false;
         var pos = poi.transform.position;
+        if (target != null && !ReferenceEquals(data, target)) Restore();
         bool alreadyOwned = target != null;
         if (poi.IsCurrentlySpecial || Vector2.Distance(boat, new Vector2(pos.x,pos.z)) < 9 ||
             (alreadyOwned ? !ReferenceEquals(data,target) || !OwnsFields() :
              !IsStarter(data.items) || !IsStarter(data.nightItems)))
             return false;
 
-        var brass = Find(game, "brassfin", 58, true);
-        var night = rank == 1 ? brass : Find(game, "wake-eel", 72, false);
-        if (brass == null || night == null) return false;
+        var day = rank == 1 ? Find(game, "brassfin", 58, true, true) : Find(game, "lamplight-eel", 70, true, false);
+        var night = rank == 1 ? day : Find(game, "wake-eel", 72, false, true);
+        if (day == null || night == null) return false;
 
         var priorDay = data.items;
         var priorNight = data.nightItems;
         bool priorTimed = data.usesTimeSpecificStock;
-        var newDay = new List<HarvestableItemData> { brass };
+        var newDay = new List<HarvestableItemData> { day };
         var newNight = new List<HarvestableItemData> { night };
         bool timed = rank == 2 || (alreadyOwned ? originalTimed : priorTimed);
         data.items = newDay;
@@ -53,7 +56,7 @@ internal sealed class RankedFishingGround
         bool matched = false;
         try
         {
-            matched = ReferenceEquals(data.GetActiveFirstHarvestableItem(), game.Time.IsDaytime ? brass : night);
+            matched = ReferenceEquals(data.GetActiveFirstHarvestableItem(), game.Time.IsDaytime ? day : night);
         }
         finally
         {
@@ -74,12 +77,12 @@ internal sealed class RankedFishingGround
             originalTimed = priorTimed;
         }
         target = data;
+        targetPoi = poi;
         activeDay = newDay;
         activeNight = newNight;
         activeTimed = timed;
         Position = pos;
-        UpgradeName = rank == 1 ? "Brassfin (58 listed; day or night)" :
-            "Brassfin (58 daytime) / Wake Eel (72 at night)";
+        UpgradeName = rank == 1 ? "Brassfin (58 listed; day or night)" : "Lamplight Eel (70 daytime) / Wake Eel (72 at night)";
         return true;
     }
 
@@ -115,12 +118,13 @@ internal sealed class RankedFishingGround
         items != null && items.Count == 1 && items[0] is FishItemData f &&
         f.id == Starter && f.value == 45 && NativeFishTraits.Day(f) && NativeFishTraits.Night(f);
 
-    private static FishItemData Find(GameManager game, string id, decimal price, bool daytime)
+    private static FishItemData Find(GameManager game, string id, decimal price, bool daytime, bool nighttime)
     {
         id = Prefix + id;
         var item = game.ItemManager.GetItemDataById<FishItemData>(id);
         return item != null && ReferenceEquals(item, ItemUtil.GetModdedItemData(id)) &&
-            item.value == price && !NativeFishTraits.AberrantOrUnknown(item) && NativeFishTraits.HasDaySetting(item,daytime) && NativeFishTraits.Night(item) &&
+            item.value == price && !NativeFishTraits.AberrantOrUnknown(item) &&
+            NativeFishTraits.HasDaySetting(item,daytime) && NativeFishTraits.HasNightSetting(item,nighttime) &&
             item.canBeCaughtByRod && !NativeFishTraits.BaitOrUnknown(item) ? item : null;
     }
 
@@ -138,6 +142,7 @@ internal sealed class RankedFishingGround
             target.usesTimeSpecificStock = originalTimed;
         }
         target = null;
+        targetPoi = null;
         originalDay = originalNight = activeDay = activeNight = null;
         UpgradeName = null;
     }

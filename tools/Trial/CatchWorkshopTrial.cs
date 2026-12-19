@@ -25,43 +25,50 @@ internal static class CatchWorkshopTrial
         check(new CatchWorkshop().Credits == 0, "New loaded session is isolated from earlier workshop");
         var nativeDesk = new CatchWorkshop();
         for (int i=0; i<6; i++) nativeDesk.RecordFish(400);
-        check(NativeChartActions.Apply(nativeDesk, false, "file", _ => true) == 0 && nativeDesk.Pending == 372,
+        decimal wallet = 200;
+        bool Purchase(int rank, decimal cost)
+        {
+            wallet -= cost;
+            return true;
+        }
+        int Desk(string action, bool ready = true, Func<int,decimal,bool> buy = null) =>
+            NativeChartActions.Apply(nativeDesk, ready, action, wallet, buy ?? Purchase);
+        check(Desk("file", false) == 0 && nativeDesk.Pending == 372,
             "Live or off-berth interaction cannot file reports");
-        check(NativeChartActions.Apply(nativeDesk, true, "file", _ => true) == 1 &&
-            NativeChartActions.Apply(nativeDesk, true, "file", _ => true) == 0 && nativeDesk.Credits == 372,
+        check(Desk("file") == 1 && Desk("file") == 0 && nativeDesk.Credits == 372,
             "Native chart desk files each batch once");
-        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 0 &&
-            nativeDesk.Credits == 372, "Cannot skip the starter chart");
+        check(Desk("wake-eel") == 0 && wallet == 200 && nativeDesk.ChartRank == 0,
+            "Cannot skip the starter chart");
+        check(NativeChartActions.Apply(nativeDesk,true,"brassfin",59.99m,Purchase) == -2 && wallet == 200 &&
+            nativeDesk.ChartRank == 0, "An unaffordable native upgrade cannot stage or charge");
         int asked = 0;
-        check(NativeChartActions.Apply(nativeDesk, true, "brassfin", rank => { asked=rank; return false; }) == -1 &&
-            asked == 1 && nativeDesk.ChartRank == 0 && nativeDesk.Credits == 372,
-            "Missing or unresolved native shoal keeps the player's credits and previous chart");
-        check(NativeChartActions.Apply(nativeDesk, true, "brassfin", _ => true) == 2 &&
-            NativeChartActions.Apply(nativeDesk, true, "brassfin", _ => true) == 0 &&
-            nativeDesk.ChartRank == 1 && nativeDesk.Credits == 317,
-            "Repeating the Brassfin selection never spends on the next tier");
-        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => false) == -1 &&
-            nativeDesk.ChartRank == 1 && nativeDesk.Credits == 317,
-            "A failed night chart leaves the earned Brassfin rank and balance");
-        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 3 &&
-            NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 0 &&
-            nativeDesk.ChartRank == 2 && nativeDesk.Credits == 157,
-            "Wake Eel spends and advances exactly once");
+        check(Desk("brassfin", buy: (rank, _) => { asked=rank; return false; }) == -1 &&
+            asked == 1 && nativeDesk.ChartRank == 0 && wallet == 200,
+            "An unresolved native shoal keeps the player's money and previous chart");
+        check(Desk("brassfin") == 2 && Desk("brassfin") == 0 && nativeDesk.ChartRank == 1 && wallet == 140,
+            "Brassfin spends $60 exactly once");
+        check(Desk("wake-eel", buy: (_, _) => false) == -1 && nativeDesk.ChartRank == 1 && wallet == 140,
+            "A failed Wake Eel upgrade leaves the earned Brassfin rank and wallet");
+        check(Desk("wake-eel") == 3 && Desk("wake-eel") == 0 && nativeDesk.ChartRank == 2 && wallet == 0 &&
+            nativeDesk.Credits == 372, "Wake Eel spends $140 once and does not spend report credits");
+        var loadedDesk = new CatchWorkshop();
+        check(loadedDesk.TryRestore(nativeDesk.Export()) && loadedDesk.ChartRank == 2 && loadedDesk.Credits == 372,
+            "Native chart rank survives the existing save format");
         var deskGear = new CatchWorkshop();
         for (int i=0; i<3; i++) deskGear.RecordFish(400);
-        NativeChartActions.Apply(deskGear, true, "file", null);
-        check(NativeChartActions.Apply(deskGear, false, "log-box", null) == 0 &&
-            NativeChartActions.Apply(deskGear, true, "merge-trays", null) == 0 && deskGear.Credits == 186,
+        NativeChartActions.Apply(deskGear, true, "file", 0m, null);
+        check(NativeChartActions.Apply(deskGear, false, "log-box", 0m, null) == 0 &&
+            NativeChartActions.Apply(deskGear, true, "merge-trays", 0m, null) == 0 && deskGear.Credits == 186,
             "Workshop actions require the verified berth and a matching spare");
-        check(NativeChartActions.Apply(deskGear, true, "log-box", null) == 4 &&
+        check(NativeChartActions.Apply(deskGear, true, "log-box", 0m, null) == 4 &&
             deskGear.Capacity == 9 && deskGear.Credits == 151, "Native berth expands report capacity");
-        check(NativeChartActions.Apply(deskGear, true, "spare-tray", null) == 5 &&
-            NativeChartActions.Apply(deskGear, true, "spare-tray", null) == 0 &&
+        check(NativeChartActions.Apply(deskGear, true, "spare-tray", 0m, null) == 5 &&
+            NativeChartActions.Apply(deskGear, true, "spare-tray", 0m, null) == 0 &&
             deskGear.OwnsSpare && deskGear.Credits == 111, "Native berth sells only one spare");
         var savedAtBerth = new CatchWorkshop();
         check(savedAtBerth.TryRestore(deskGear.Export()) &&
-            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", null) == 6 &&
-            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", null) == 0 &&
+            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", 0m, null) == 6 &&
+            NativeChartActions.Apply(savedAtBerth, true, "merge-trays", 0m, null) == 0 &&
             savedAtBerth.BoxRank == 1 && savedAtBerth.TrayRank == 1 &&
             !savedAtBerth.OwnsSpare && savedAtBerth.Credits == 51,
             "Reloaded gear merges once and preserves the independent box upgrade");

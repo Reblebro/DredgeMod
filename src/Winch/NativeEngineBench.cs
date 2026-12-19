@@ -51,15 +51,12 @@ internal static class NativeEngineBench
         var ordered=engines.OrderBy(x=>x.Model,StringComparer.Ordinal)
             .ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
         var supported=EngineMergeQuote.Find(ordered.Where(x=>HarborEngineFamily.Rank(x.Model)>=0).ToArray());
-        var quote=supported??EngineMergeQuote.Find(ordered);
-        if (quote==null) return "Put two matching, undamaged engines in storage and I can quote the job.";
-        if (supported!=null)
-        {
-            var result=NativeHarborEngineFamily.Resolve(game,supported.Primary.Rank+1);
-            if (result!=null)
-                offer=new Offer{Quote=supported,Primary=originals[supported.Primary.Id],
-                    Donor=originals[supported.Donor.Id],Ranked=result,Storage=game.SaveData.Storage};
-        }
+        if (supported==null) return "Buy Lantern Pistons at the Shipyard and put two matching, undamaged engines in storage. I can merge them here.";
+        var quote=supported;
+        var result=NativeHarborEngineFamily.Resolve(game,quote.Primary.Rank+1);
+        if (result==null) return "The upgraded engine is unavailable. I haven't moved anything.";
+        offer=new Offer{Quote=quote,Primary=originals[quote.Primary.Id],
+            Donor=originals[quote.Donor.Id],Ranked=result,Storage=game.SaveData.Storage};
         var culture=CultureInfo.CurrentCulture;
         return names[quote.Primary.Id]+": "+quote.SpeedBefore.ToString("0.##",culture)+" to "+
             quote.SpeedAfter.ToString("0.##",culture)+" kn, same footprint. Estimate: "+

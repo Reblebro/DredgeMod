@@ -96,8 +96,8 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
     internal bool CanUseNativeChartDesk() => nativeShoalLedger && gate != null && gate().Open &&
         IslandBerthCheck.AtLastLight(GameManager.Instance) && BerthSaveWitness.MatchesActiveGame();
 
-    internal int UseNativeChartDesk(string action, Func<int,bool> stage) =>
-        NativeChartActions.Apply(workshop, CanUseNativeChartDesk(), action, stage);
+    internal int UseNativeChartDesk(string action, decimal funds, Func<int,decimal,bool> purchase) =>
+        NativeChartActions.Apply(workshop, CanUseNativeChartDesk(), action, funds, purchase);
 #endif
 
     private bool UsesDockChart
@@ -155,7 +155,7 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
             status = "Chart improved. F6 now lists farther and more valuable known fish.";
         }
         HarborLedgerSkin.Note(!docked ? "Dock to turn in your log or upgrade." : status);
-        HarborLedgerSkin.Note(savesLedger ? "Workshop progress follows your next game save. Native wallet untouched." :
+        HarborLedgerSkin.Note(savesLedger ? "Reports pay workshop credits. Shoal charts use cash at the Chart Desk." :
             "This ledger is for the current voyage. It does not spend your native wallet.");
         HarborLedgerSkin.End();
     }

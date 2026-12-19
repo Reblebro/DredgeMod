@@ -16,6 +16,7 @@ internal static class NativeFishTraits
     internal static bool Day(FishItemData data) => Read(DayField,data) == true;
     internal static bool Night(FishItemData data) => Read(NightField,data) == true;
     internal static bool HasDaySetting(FishItemData data,bool expected) => Read(DayField,data) == expected;
+    internal static bool HasNightSetting(FishItemData data,bool expected) => Read(NightField,data) == expected;
     internal static bool BaitOrUnknown(FishItemData data) => Read(BaitField,data) != false;
     internal static bool AberrantOrUnknown(FishItemData data) => Read(AberrantField,data) != false;
     internal static bool HiddenOrUnknown(FishItemData data) => Read(HiddenField,data) != false;

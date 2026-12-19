@@ -28,6 +28,7 @@ public sealed class CatchWorkshop
         ChartRank++;
         return true;
     }
+    internal void SetPurchasedChartRank(int rank) => ChartRank = rank;
     // Versioned, locale-invariant and small enough for a Winch sidecar value.
     internal string Export() => FormattableString.Invariant(
         $"1|{Credits}|{Pending}|{Count}|{TrayRank}|{BoxRank}|{ChartRank}|{(OwnsSpare ? 1 : 0)}|{portBonuses}");
@@ -132,11 +133,15 @@ public sealed class CatchWorkshop
     }
 }
 
-// One transaction each, using the same earned credits and tier limits as the
-// workshop, but a delayed or repeated choice cannot buy the next rank.
+// Reports and workbench supplies use workshop credits. Shoal charts use the
+// same wallet as the Fishmonger, so a catch sale funds the next tier directly.
 internal static class NativeChartActions
 {
-    internal static int Apply(CatchWorkshop ledger, bool provedBerth, string action, Func<int,bool> stageTier)
+    internal const decimal BrassfinPrice = 60m;
+    internal const decimal WakeEelPrice = 140m;
+
+    internal static int Apply(CatchWorkshop ledger, bool provedBerth, string action, decimal funds,
+        Func<int,decimal,bool> purchaseTier)
     {
         if (!provedBerth || ledger == null) return 0;
         if (action == "file") return ledger.TurnIn(true) ? 1 : 0;
@@ -144,11 +149,12 @@ internal static class NativeChartActions
         if (action == "spare-tray") return ledger.BuySpare(true) ? 5 : 0;
         if (action == "merge-trays") return ledger.MergeTray(true) ? 6 : 0;
         int requested = action == "brassfin" ? 1 : action == "wake-eel" ? 2 : 0;
-        if (requested != ledger.ChartRank + 1 || requested > 2 || ledger.Credits < ledger.ChartCost)
+        if (requested != ledger.ChartRank + 1 || requested > 2)
             return 0;
-        // Never take the player's credits until the native resolver returns
-        // the desired fish. The callback is synchronous and changes only the pool.
-        if (stageTier == null || !stageTier(requested)) return -1;
-        return ledger.BuyChartUpgrade(true) ? requested + 1 : 0;
+        decimal price = requested == 1 ? BrassfinPrice : WakeEelPrice;
+        if (funds < price) return -2;
+        if (purchaseTier == null || !purchaseTier(requested, price)) return -1;
+        ledger.SetPurchasedChartRank(requested);
+        return requested + 1;
     }
 }

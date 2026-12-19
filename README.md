@@ -4,6 +4,9 @@ An unofficial expansion mod by Omnivareth. The outer chain has five islands,
 a deep-water shipyard, giant towable catches, dangerous Sounding, and the Gilded
 Wake casino. [Read the expansion blueprint](docs/DESIGN.md).
 
+The [Last Light Market review](docs/LAST-LIGHT-MARKET.md) packages the native
+shoal, Fishmonger, Shipyard, and engine bench for the copied berth rehearsal.
+
 ## Required game content
 
 DREDGE with **Blackstone Key, The Pale Reach, and The Iron Rig**. Soundtrack

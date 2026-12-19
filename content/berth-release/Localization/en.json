@@ -15,5 +15,7 @@
   "omnivareth.drownedledger.engine.lantern-piston.r1.desc": "Balanced at Last Light. The same single-slot engine, with a little more push.",
   "omnivareth.drownedledger.engine.lantern-piston.r1.name": "Lantern Piston +1",
   "omnivareth.drownedledger.engine.lantern-piston.r2.desc": "Balanced at Last Light. The same single-slot engine, with a little more push.",
-  "omnivareth.drownedledger.engine.lantern-piston.r2.name": "Lantern Piston +2"
+  "omnivareth.drownedledger.engine.lantern-piston.r2.name": "Lantern Piston +2",
+  "omnivareth.drownedledger.lamplight-eel.name": "Lamplight Eel",
+  "omnivareth.drownedledger.lamplight-eel.desc": "This pale eel follows the shallows as the morning light reaches the harbor."
 }

@@ -46,11 +46,20 @@ internal static class NativeChartDesk
         bool ready = LastLightDockStrings.WorkshopReady && panel != null && panel.CanUseNativeChartDesk();
         var store = runner.VariableStorage;
         store.SetValue("$dl_chart_ready", ready);
-        int outcome = ready ? panel.UseNativeChartDesk(action, tier => Progression != null && Progression.TryActivate(tier)) : 0;
+        var wallet = GameManager.Instance?.SaveData;
+        decimal before = wallet?.Funds ?? 0m;
+        int outcome = ready ? panel.UseNativeChartDesk(action, before,
+            (tier,cost) => Progression != null && Progression.TryPurchase(tier,cost)) : 0;
+        if (outcome == 2 || outcome == 3)
+        {
+            try { GameEvents.Instance.TriggerPlayerFundsChanged(wallet.Funds, wallet.Funds - before); }
+            catch (System.Exception ex) { Winch.Core.WinchCore.Log.Warn("[Drowned Ledger] Funds display unavailable: " + ex.GetType().Name); }
+        }
         var ledger = ready ? panel.Workshop : null;
         store.SetValue("$dl_chart_rank", (float)(ledger?.ChartRank ?? 0));
         store.SetValue("$dl_chart_credits", ledger?.Credits.ToString() ?? "0");
         store.SetValue("$dl_chart_pending", ledger?.Pending.ToString() ?? "0");
+        store.SetValue("$dl_chart_funds", (wallet?.Funds ?? 0m).ToString("0.00"));
         store.SetValue("$dl_chart_slots", (ledger?.Capacity ?? 0).ToString());
         store.SetValue("$dl_chart_box_cost", ledger?.BoxCost.ToString() ?? "0");
         store.SetValue("$dl_chart_tray_cost", ledger?.SpareCost.ToString() ?? "0");
