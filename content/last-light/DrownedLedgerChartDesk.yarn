@@ -11,6 +11,7 @@ title: DrownedLedger_LastLightChartDesk
 <<declare $dl_chart_merge_cost = "0">>
 <<declare $dl_chart_has_spare = false>>
 <<declare $dl_engine_quote = "">>
+<<declare $dl_engine_confirm_ready = false>>
 <<DrownedLedgerChart refresh>>
 <<if $dl_chart_ready>>
     TRAVELLING_MERCHANT_NAME_KEY: Set your log down here. I'll mark what those catches tell us. #line:dlcharthello
@@ -45,6 +46,13 @@ title: DrownedLedger_LastLightChartDesk
         TRAVELLING_MERCHANT_NAME_KEY: The trays fit together nicely. I'll pay a little more for future reports. #line:dlchartmergedone
     <<elseif $dl_chart_outcome == 7>>
         TRAVELLING_MERCHANT_NAME_KEY: {$dl_engine_quote} #line:dlchartenginequote
+        <<if $dl_engine_confirm_ready>>
+            -> Merge these two engines and pay the quoted credits. #line:dlchartengineconfirm
+                <<DrownedLedgerChart confirm-engine>>
+                TRAVELLING_MERCHANT_NAME_KEY: {$dl_engine_quote} #line:dlchartengineresult
+            -> Keep both engines. #line:dlchartenginecancel
+                <<DrownedLedgerChart cancel-engine>>
+        <<endif>>
     <<elseif $dl_chart_outcome == -1>>
         TRAVELLING_MERCHANT_NAME_KEY: I cannot confirm those waters just now. I haven't charged you. #line:dlchartnotready
     <<else>>

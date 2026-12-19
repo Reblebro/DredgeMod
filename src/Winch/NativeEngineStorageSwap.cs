@@ -7,8 +7,8 @@ using Winch.Util;
 
 namespace DrownedLedger;
 
-// Kept off the live dialogue until a rank asset is registered and survives
-// native save/reload and removal. No custom engine is invented at runtime.
+// Exposed only in an explicitly opted-in private trial, after preflight
+// resolves the authored rank asset. No custom engine is invented at runtime.
 internal static class NativeEngineStorageSwap
 {
     internal static EngineSwapResult TryApply(GameManager game, CatchWorkshop ledger, EngineMergeQuote quote,

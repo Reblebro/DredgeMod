@@ -11,6 +11,9 @@ internal static class NativeChartDesk
 {
     private const string Node = "DrownedLedger_LastLightChartDesk";
     private static readonly ConditionalWeakTable<DredgeDialogueRunner, object> Registered = new();
+    private static readonly ConditionalWeakTable<DredgeDialogueRunner, EngineOfferPermit<NativeEngineBench.Offer>>
+        Offers = new();
+    private static readonly ConditionalWeakTable<CatchWorkshopPanel, object> FaultedBenches = new();
     internal static CatchWorkshopPanel Panel { private get; set; }
     internal static NativeShoalProgression Progression { private get; set; }
 
@@ -46,14 +49,55 @@ internal static class NativeChartDesk
         store.SetValue("$dl_chart_tray_cost", ledger?.SpareCost.ToString() ?? "0");
         store.SetValue("$dl_chart_merge_cost", ledger?.MergeCost.ToString() ?? "0");
         store.SetValue("$dl_chart_has_spare", ledger?.OwnsSpare ?? false);
+        var permit=Offers.GetValue(runner,_=>new EngineOfferPermit<NativeEngineBench.Offer>());
+        bool canConfirm=false;
+        // Explicit opt-in for an isolated engine trial only. Ordinary Last
+        // Light visits show quotes without offering to touch cargo.
+        bool pilot=ready && System.Environment.GetEnvironmentVariable("DROWNED_LEDGER_ENGINE_MERGE_TRIAL")=="1" &&
+            !FaultedBenches.TryGetValue(panel,out _);
         if (ready && action=="inspect-engines")
         {
+            permit.Clear();
             string message;
-            try { message=NativeEngineBench.Inspect(GameManager.Instance); }
-            catch (System.Exception) { message="I can't inspect your storage just now. Nothing was changed."; }
+            try
+            {
+                message=NativeEngineBench.Inspect(GameManager.Instance,out var offer);
+                canConfirm=pilot && offer!=null && ledger.Credits>=offer.Quote.Price;
+                if (canConfirm) permit.Set(offer,panel,Time.realtimeSinceStartup);
+            }
+            catch (System.Exception)
+            {
+                permit.Clear();
+                canConfirm=false;
+                message="I can't inspect your storage just now. Nothing was changed.";
+            }
             store.SetValue("$dl_engine_quote",message);
             outcome=7;
         }
+        else if (action=="confirm-engine")
+        {
+            var offer=permit.Take(panel,Time.realtimeSinceStartup);
+            var game=GameManager.Instance;
+            var result=EngineSwapResult.Unchanged;
+            if (pilot && offer!=null && ReferenceEquals(offer.Storage,game?.SaveData?.Storage))
+            {
+                try { result=NativeEngineStorageSwap.TryApply(game,ledger,offer.Quote,offer.Primary,offer.Donor,offer.Ranked); }
+                catch (System.Exception) { result=EngineSwapResult.RestoreFailed; }
+            }
+            if (result==EngineSwapResult.RestoreFailed)
+            {
+                FaultedBenches.GetValue(panel,_=>new object());
+                Winch.Core.WinchCore.Log.Error("[Drowned Ledger] Engine bench halted in private trial: storage rollback could not be verified.");
+            }
+            string message=result==EngineSwapResult.Swapped ? "Done. The upgraded engine is in the first one's storage slot." :
+                result==EngineSwapResult.Restored ? "It wouldn't fit. Both engines are back in storage, and I didn't charge you." :
+                result==EngineSwapResult.RestoreFailed ? "Stop here. I can't confirm both engines are back. Leave this test voyage without saving." :
+                "That quote is no longer available. I didn't charge you.";
+            store.SetValue("$dl_engine_quote",message);
+            outcome=8;
+        }
+        else permit.Clear();
+        store.SetValue("$dl_engine_confirm_ready",canConfirm);
         store.SetValue("$dl_chart_outcome", (float)outcome);
     }
 }

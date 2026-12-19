@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import struct
+from decimal import Decimal
 
 ROOT = Path(__file__).resolve().parents[2]
 AUTHOR = ROOT / "content" / "last-light.json"
@@ -41,10 +42,33 @@ def catalog():
         raise ValueError("Missing authoring entries")
     return docs, localized
 
+def engines():
+    spec = json.loads((ROOT/"content/last-light-engines.json").read_text())
+    names = spec["names"]
+    if len(names)!=3 or any(not isinstance(n,str) or not n.strip() for n in names):
+        raise ValueError("Engine catalog needs exactly three distinct rank names.")
+    if len(set(names))!=3 or not 0<spec["resale"]<=spec["price"] or not 0<spec["baseSpeed"]<=1000:
+        raise ValueError("Invalid engine family values.")
+    docs, localized = {}, {}
+    for rank,name in enumerate(names):
+        id=PREFIX+"engine.lantern-piston.r"+str(rank)
+        speed=Decimal(spec["baseSpeed"])*(1+Decimal(".6")*rank/(rank+6))
+        docs[id]={
+            "itemNameKey":id+".name","itemDescriptionKey":id+".desc",
+            "sprite":"EngineIcon","itemColor":{"r":51,"g":65,"b":62,"a":255},
+            "value":spec["price"],"hasSellOverride":True,"sellOverrideValue":spec["resale"],
+            "dimensions":["X"],"speedBonus":round(float(speed),6),
+        }
+        localized[id+".name"]=name
+        localized[id+".desc"]=spec["starterDescription"] if rank==0 else spec["rankedDescription"]
+    return docs,localized
+
 def outputs():
-    docs, text = catalog()
-    files = {ASSETS / "Localization/en.json": text}
+    docs,text = catalog()
+    motors,engine_text = engines()
+    files = {ASSETS / "Localization/en.json": {**text,**engine_text}}
     files.update({ASSETS / f"Items/Fish/{name}.json": doc for name, doc in docs.items()})
+    files.update({ASSETS / f"Items/Engines/{name}.json": doc for name, doc in motors.items()})
     return files
 
 def main():
@@ -69,7 +93,7 @@ def main():
     present = {p for p in ASSETS.rglob("*") if p.is_file()}
     if present != set(expected) | texture_paths:
         raise SystemExit("The test payload must not contain extra content or harvest locations.")
-    print(f"PASS {len(labels)} Winch fish, original sprites, English strings; no world or harvest overrides.")
+    print(f"PASS {len(labels)} Winch fish, 3 opt-in engine ranks, original fish sprites, English strings; no world or harvest overrides.")
 
 if __name__ == "__main__":
     main()

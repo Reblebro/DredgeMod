@@ -123,6 +123,18 @@ internal static class CatchWorkshopTrial
         check(rankTwoQuote!=null && rankTwoQuote.SpeedBefore==HarborEngineFamily.Speed.AtRank(1) &&
             rankTwoQuote.SpeedAfter==20.7m && rankTwoQuote.Price==240,
             "Second native engine rank uses original base and does not compound an earlier boost");
+        var permit=new EngineOfferPermit<object>();
+        var visit=new object(); var otherVisit=new object(); var order=new object();
+        permit.Set(order,visit,10);
+        check(ReferenceEquals(permit.Take(visit,11),order) && permit.Take(visit,11)==null,
+            "Explicit engine confirmation can be taken exactly once");
+        permit.Set(order,visit,10);
+        check(permit.Take(otherVisit,11)==null && permit.Take(visit,11)==null,
+            "Switching the workshop session cancels pending confirmation without replay");
+        permit.Set(order,visit,10);
+        check(permit.Take(visit,131)==null,"An expired engine confirmation cannot spend credits");
+        permit.Set(order,visit,10);permit.Clear();
+        check(permit.Take(visit,11)==null,"Closing or canceling the engine quote never triggers the swap");
         var harbor = new CatchWorkshop();
         for (int batch = 0; batch < 2; batch++)
         {
