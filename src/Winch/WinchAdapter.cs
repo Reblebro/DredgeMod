@@ -135,8 +135,17 @@ public static class WinchAdapter
             }
         }
 #endif
-        merchant = obj.AddComponent<TravelingMerchantLedger>();
-        merchant.Bind(CheckStore);
+#if LAST_LIGHT_TERRAIN_DEV
+        // A private native island visit uses the real dock and shoal, never
+        // the old offshore circuit or the pointer back to a stock pontoon.
+        var nativeVisit = System.IO.File.Exists(System.IO.Path.Combine(
+            Paths.GameRootPath, ".drowned-ledger-island-visit"));
+        if (!nativeVisit)
+#endif
+        {
+            merchant = obj.AddComponent<TravelingMerchantLedger>();
+            merchant.Bind(CheckStore);
+        }
         soundings = obj.AddComponent<HarborSoundings>();
         soundings.Bind(CheckStore, catchWorkshop.Workshop);
 #if LAST_LIGHT_TERRAIN_DEV
@@ -152,6 +161,8 @@ public static class WinchAdapter
         if (scoutCopy && Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_REHEARSAL")=="1" &&
             Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_TERRAIN")=="1")
         {
+            if (nativeVisit)
+                obj.AddComponent<LastLightDockStrings>();
             nativeLandfall = obj.AddComponent<NativeLastLightLandfall>();
             nativeLandfall.Bind(CheckStore,
                 Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_COLLISION") == "1");
@@ -163,7 +174,7 @@ public static class WinchAdapter
         WinchCore.Log.Info($"[Drowned Ledger] Auto berth activation: launch flag={scoutFlag}, private profile={scoutCopy}.");
         terrainPreview = obj.AddComponent<LastLightTerrainPreview>();
         terrainPreview.TryMount();
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DROWNED_LEDGER_TERRAIN_PREVIEW")))
+        if (!nativeVisit && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DROWNED_LEDGER_TERRAIN_PREVIEW")))
         {
             circuit = obj.AddComponent<IslandCircuitPanel>();
             circuit.Bind(CheckStore, catchWorkshop.QueueIslandBonus, catchWorkshop.Workshop, nativeShoal == null);
