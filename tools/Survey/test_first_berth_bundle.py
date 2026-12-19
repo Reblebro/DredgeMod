@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from first_berth_bundle import bundle_bytes, WICKSPRAT, CHART_DESK, CHART_NODE, CHART_YARN
-from merchant_candidate import merchant
+from merchant_candidate import merchant, YARD_ID, HULL_ID
+from market_candidate import COUNTER_ID
 from pier_candidate import DOCK_ID, pier_candidate
 from test_pier_candidate import RUN
 
@@ -45,6 +46,9 @@ class BerthBundle(unittest.TestCase):
             destination, = dock[key]
             self.assertIs(destination.pop("useFixedScreenPosition"), True)
             self.assertEqual(destination.pop("screenPosition"), {"x": x, "y": y})
+            for field in tuple(destination):
+                if field.startswith("selectOn"):
+                    destination.pop(field)
         self.assertEqual(dock, packet["assets"][dock_file])
         self.assertEqual(desk["id"], CHART_DESK)
         self.assertEqual(desk["speakerData"], dock["markets"][0]["speakerData"])
@@ -52,6 +56,25 @@ class BerthBundle(unittest.TestCase):
         self.assertEqual(json.loads(output["Assets/Localization/en.json"])[desk["titleKey"]], "Chart Desk")
         self.assertIn(f"title: {CHART_NODE}", output[CHART_YARN].decode())
         self.assertNotIn("title: TravellingMerchant_", output[CHART_YARN].decode())
+
+    def test_fixed_navigation_grid_links_each_service_without_replacing_boat_actions(self):
+        packet = self.packet()
+        path = f"Assets/POI/Dock/{DOCK_ID}.json"
+        dock = json.loads(bundle_bytes(packet,NATIVE,CATALOG)[path])
+        expected = {
+            COUNTER_ID: {"selectOnRight": [YARD_ID], "selectOnDown": [CHART_DESK]},
+            YARD_ID: {"selectOnLeft": [COUNTER_ID], "selectOnDown": [HULL_ID]},
+            CHART_DESK: {"selectOnRight": [HULL_ID], "selectOnUp": [COUNTER_ID]},
+            HULL_ID: {"selectOnLeft": [CHART_DESK], "selectOnUp": [YARD_ID]},
+        }
+        for key in ("markets", "shipyards", "characters", "upgraders"):
+            button, = dock.pop(key)
+            self.assertEqual({k:v for k,v in button.items() if k.startswith("selectOn")},
+                             expected.pop(button["id"]))
+        self.assertFalse(expected)
+        unmodified = {k:v for k,v in packet["assets"][path].items()
+                      if k not in ("markets", "shipyards", "characters", "upgraders")}
+        self.assertEqual(dock, unmodified)
 
     def test_renewable_trial_changes_only_owned_shoal_recovery(self):
         original = self.packet()

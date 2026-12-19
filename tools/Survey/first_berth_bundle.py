@@ -118,17 +118,19 @@ def bundle_bytes(review, log, catalog, renewable=False):
         "position": v(.7, 1.1, 1.75), "vCam": v(5, 3.1, 4.4), "lookAtTarget": v(0, .4, 0),
         "isIndoors": False, "icon": "FishIcon",
     }]
-    # Use the stock fixed-position destination buttons. Only change canvas
-    # anchors; physical dock location, presentation cameras and service
-    # identities remain those in the measured authored berth.
-    for destination, x, y in (
-        (dock["markets"][0], -365, -175),
-        (dock["shipyards"][0], 365, -175),
-        (dock["characters"][0], -365, -285),
-        (dock["upgraders"][0], 365, -285),
-    ):
-        destination["useFixedScreenPosition"] = True
-        destination["screenPosition"] = {"x": x, "y": y}
+    # DREDGE connects fixed-position buttons through Winch's directional
+    # destination IDs. Use a reciprocal 2x2 grid; leave outer directions
+    # to stock navigation so this does not replace the boat actions.
+    grid = (
+        (dock["markets"][0], dock["shipyards"][0]),
+        (dock["characters"][0], dock["upgraders"][0]),
+    )
+    for row, (left, right) in enumerate(grid):
+        for column, button in enumerate((left, right)):
+            button["useFixedScreenPosition"] = True
+            button["screenPosition"] = {"x": (-365, 365)[column], "y": (-175, -285)[row]}
+            button[("selectOnRight", "selectOnLeft")[column]] = [grid[row][1-column]["id"]]
+            button[("selectOnDown", "selectOnUp")[row]] = [grid[1-row][column]["id"]]
     assets["Assets/Localization/en.json"][CHART_DESK+".name"] = "Chart Desk"
     localization = json.loads((catalog/"Assets/Localization/en.json").read_text())
     labels = {fish + "." + key for fish in FISH for key in ("name", "desc")}
