@@ -12,6 +12,7 @@ internal static class NativeChartDesk
     private const string Node = "DrownedLedger_LastLightChartDesk";
     private static readonly ConditionalWeakTable<DredgeDialogueRunner, object> Registered = new();
     internal static CatchWorkshopPanel Panel { private get; set; }
+    internal static NativeShoalProgression Progression { private get; set; }
 
     internal static void Install()
     {
@@ -35,7 +36,7 @@ internal static class NativeChartDesk
         bool ready = panel != null && panel.CanUseNativeChartDesk();
         var store = runner.VariableStorage;
         store.SetValue("$dl_chart_ready", ready);
-        int outcome = ready ? panel.UseNativeChartDesk(action) : 0;
+        int outcome = ready ? panel.UseNativeChartDesk(action, tier => Progression != null && Progression.TryActivate(tier)) : 0;
         var ledger = ready ? panel.Workshop : null;
         store.SetValue("$dl_chart_rank", (float)(ledger?.ChartRank ?? 0));
         store.SetValue("$dl_chart_credits", ledger?.Credits.ToString() ?? "0");

@@ -131,6 +131,7 @@ public static class WinchAdapter
                 nativeShoal.Bind(catchWorkshop.Workshop, CheckStore);
                 catchWorkshop.EnableNativeShoalLedger();
                 NativeChartDesk.Panel = catchWorkshop;
+                NativeChartDesk.Progression = nativeShoal;
             }
         }
 #endif
@@ -162,6 +163,7 @@ public static class WinchAdapter
         catchWorkshop = null;
 #if LAST_LIGHT_TERRAIN_DEV
         NativeChartDesk.Panel = null;
+        NativeChartDesk.Progression = null;
         if (nativeLandfall != null) nativeLandfall.Stop();
         nativeLandfall = null;
         if (nativeShoal != null) nativeShoal.Stop();

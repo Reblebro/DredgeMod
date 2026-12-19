@@ -23,6 +23,8 @@ title: DrownedLedger_LastLightChartDesk
         TRAVELLING_MERCHANT_NAME_KEY: There. The shoal's marked for Brassfin now. #line:dlchartbrassdone
     <<elseif $dl_chart_outcome == 3>>
         TRAVELLING_MERCHANT_NAME_KEY: Try the shoal after dark for Wake Eel. No need to take chances if the fog comes in. #line:dlchartwakedone
+    <<elseif $dl_chart_outcome == -1>>
+        TRAVELLING_MERCHANT_NAME_KEY: I cannot confirm those waters just now. I haven't charged you. #line:dlchartnotready
     <<else>>
         TRAVELLING_MERCHANT_NAME_KEY: Nothing to file or buy just yet. Bring me a few more catches from our shoal. #line:dlchartretry
     <<endif>>

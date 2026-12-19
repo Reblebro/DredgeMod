@@ -28,41 +28,55 @@ internal sealed class RankedFishingGround
 
     internal bool TryStage(GameManager game, Vector2 boat, int rank)
     {
-        Restore();
         if (rank < 1 || rank > 2 || game == null || game.ItemManager == null) return false;
         if (!TryFindShoal(LoadedHarvestSpots.Snapshot(), out var poi, out var data)) return false;
         var pos = poi.transform.position;
+        bool alreadyOwned = target != null;
         if (poi.IsCurrentlySpecial || Vector2.Distance(boat, new Vector2(pos.x,pos.z)) < 9 ||
-            !IsStarter(data.items) || !IsStarter(data.nightItems))
+            (alreadyOwned ? !ReferenceEquals(data,target) || !OwnsFields() :
+             !IsStarter(data.items) || !IsStarter(data.nightItems)))
             return false;
 
         var brass = Find(game, "brassfin", 58, true);
         var night = rank == 1 ? brass : Find(game, "wake-eel", 72, false);
         if (brass == null || night == null) return false;
 
-        originalDay = data.items;
-        originalNight = data.nightItems;
-        originalTimed = data.usesTimeSpecificStock;
-        activeDay = new List<HarvestableItemData> { brass };
-        activeNight = new List<HarvestableItemData> { night };
-        activeTimed = rank == 2 || originalTimed;
-        target = data;
-        data.items = activeDay;
-        data.nightItems = activeNight;
-        data.usesTimeSpecificStock = activeTimed;
+        var priorDay = data.items;
+        var priorNight = data.nightItems;
+        bool priorTimed = data.usesTimeSpecificStock;
+        var newDay = new List<HarvestableItemData> { brass };
+        var newNight = new List<HarvestableItemData> { night };
+        bool timed = rank == 2 || (alreadyOwned ? originalTimed : priorTimed);
+        data.items = newDay;
+        data.nightItems = newNight;
+        data.usesTimeSpecificStock = timed;
+        bool matched = false;
         try
         {
-            // Reject cached or incompatible native pools instead of displaying a
-            // premium fish that this POI's own resolver does not recognize.
-            var current = data.GetActiveFirstHarvestableItem();
-            if (!ReferenceEquals(current, game.Time.IsDaytime ? brass : night))
-            { Restore(); return false; }
+            matched = ReferenceEquals(data.GetActiveFirstHarvestableItem(), game.Time.IsDaytime ? brass : night);
         }
-        catch
+        finally
         {
-            Restore();
-            throw;
+            // Roll back to the last working tier, not to the starter fish.
+            if (!matched && ReferenceEquals(data.items, newDay) &&
+                ReferenceEquals(data.nightItems, newNight) && data.usesTimeSpecificStock == timed)
+            {
+                data.items = priorDay;
+                data.nightItems = priorNight;
+                data.usesTimeSpecificStock = priorTimed;
+            }
         }
+        if (!matched) return false;
+        if (!alreadyOwned)
+        {
+            originalDay = priorDay;
+            originalNight = priorNight;
+            originalTimed = priorTimed;
+        }
+        target = data;
+        activeDay = newDay;
+        activeNight = newNight;
+        activeTimed = timed;
         Position = pos;
         UpgradeName = rank == 1 ? "Brassfin (58 listed; day or night)" :
             "Brassfin (58 daytime) / Wake Eel (72 at night)";
@@ -110,12 +124,14 @@ internal sealed class RankedFishingGround
             item.canBeCaughtByRod && !item.canAppearInBaitBalls ? item : null;
     }
 
+    private bool OwnsFields() => target != null && ReferenceEquals(target.items, activeDay) &&
+        ReferenceEquals(target.nightItems, activeNight) && target.usesTimeSpecificStock == activeTimed;
+
     internal void Restore()
     {
         // All three fields share one owner. If another component took over the
         // pool, leave its configuration intact rather than rolling it back.
-        if (target != null && ReferenceEquals(target.items, activeDay) &&
-            ReferenceEquals(target.nightItems, activeNight) && target.usesTimeSpecificStock == activeTimed)
+        if (OwnsFields())
         {
             target.items = originalDay;
             target.nightItems = originalNight;

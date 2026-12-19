@@ -96,7 +96,8 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
     internal bool CanUseNativeChartDesk() => nativeShoalLedger && gate != null && gate().Open &&
         IslandBerthCheck.AtLastLight(GameManager.Instance) && BerthSaveWitness.MatchesActiveGame();
 
-    internal int UseNativeChartDesk(string action) => NativeChartActions.Apply(workshop, CanUseNativeChartDesk(), action);
+    internal int UseNativeChartDesk(string action, Func<int,bool> stage) =>
+        NativeChartActions.Apply(workshop, CanUseNativeChartDesk(), action, stage);
 #endif
 
     private bool UsesDockChart

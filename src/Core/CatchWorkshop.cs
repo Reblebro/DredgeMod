@@ -132,15 +132,16 @@ public sealed class CatchWorkshop
 // workshop, but a delayed or repeated choice cannot buy the next rank.
 internal static class NativeChartActions
 {
-    internal static int Apply(CatchWorkshop ledger, bool provedBerth, string action)
+    internal static int Apply(CatchWorkshop ledger, bool provedBerth, string action, Func<int,bool> stageTier)
     {
         if (!provedBerth || ledger == null) return 0;
-        return action switch
-        {
-            "file" when ledger.TurnIn(true) => 1,
-            "brassfin" when ledger.ChartRank == 0 && ledger.BuyChartUpgrade(true) => 2,
-            "wake-eel" when ledger.ChartRank == 1 && ledger.BuyChartUpgrade(true) => 3,
-            _ => 0
-        };
+        if (action == "file") return ledger.TurnIn(true) ? 1 : 0;
+        int requested = action == "brassfin" ? 1 : action == "wake-eel" ? 2 : 0;
+        if (requested != ledger.ChartRank + 1 || requested > 2 || ledger.Credits < ledger.ChartCost)
+            return 0;
+        // Never take the player's credits until the native resolver returns
+        // the desired fish. The callback is synchronous and changes only the pool.
+        if (stageTier == null || !stageTier(requested)) return -1;
+        return ledger.BuyChartUpgrade(true) ? requested + 1 : 0;
     }
 }

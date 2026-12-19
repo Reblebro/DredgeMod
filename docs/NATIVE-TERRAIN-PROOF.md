@@ -291,3 +291,7 @@ are outside the workshop guard. The receipt always says routing is unverified.
 The chart uses a separate Last Light dialogue node; it does not replace the
 merchant's dialogue elsewhere. Test it using ordinary dock controls, including
 leave without spending, repeat confirmation, and saving/reopening the chart.
+
+A chart purchase is only paid after the native shoal accepts the new fish.
+If the pool is unavailable or the new fish does not resolve, verify both the
+credit balance and the prior catch remain unchanged.

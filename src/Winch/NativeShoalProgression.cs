@@ -30,18 +30,34 @@ public sealed class NativeShoalProgression : MonoBehaviour
         if (candidateRank!=rank) { candidateRank=rank; attempts=0; }
         if (attempts>=8) return;
         var game=GameManager.Instance;
-        var player=game?.Player;
-        if (player==null || !player.IsDocked) return; // Update gear only while safely berthed.
+        if (game?.Player == null || !game.Player.IsDocked) return;
         attempts++;
+        TryActivatePool(game, rank);
+    }
+
+    internal bool TryActivate(int rank)
+    {
+        var game=GameManager.Instance;
+        if (workshop==null || gate==null || !gate().Open || !IslandBerthCheck.AtLastLight(game))
+            return false;
+        return TryActivatePool(game, rank);
+    }
+
+    private bool TryActivatePool(GameManager game, int rank)
+    {
         try
         {
-            var p=player.transform.position;
-            if (!shoal.TryStage(game,new Vector2(p.x,p.z),rank)) return;
+            var p=game.Player.transform.position;
+            if (!shoal.TryStage(game,new Vector2(p.x,p.z),rank)) return false;
             applied=rank;
             WinchCore.Log.Info("[Drowned Ledger] Native chart upgraded: "+shoal.UpgradeName);
+            return true;
         }
         catch(Exception ex)
-        { WinchCore.Log.Warn("[Drowned Ledger] Native chart unchanged: "+ex.GetType().Name); }
+        {
+            WinchCore.Log.Warn("[Drowned Ledger] Native chart unchanged: "+ex.GetType().Name);
+            return false;
+        }
     }
 }
 #endif

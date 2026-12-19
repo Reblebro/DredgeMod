@@ -25,19 +25,26 @@ internal static class CatchWorkshopTrial
         check(new CatchWorkshop().Credits == 0, "New loaded session is isolated from earlier workshop");
         var nativeDesk = new CatchWorkshop();
         for (int i=0; i<6; i++) nativeDesk.RecordFish(400);
-        check(NativeChartActions.Apply(nativeDesk, false, "file") == 0 && nativeDesk.Pending == 372,
+        check(NativeChartActions.Apply(nativeDesk, false, "file", _ => true) == 0 && nativeDesk.Pending == 372,
             "Live or off-berth interaction cannot file reports");
-        check(NativeChartActions.Apply(nativeDesk, true, "file") == 1 &&
-            NativeChartActions.Apply(nativeDesk, true, "file") == 0 && nativeDesk.Credits == 372,
+        check(NativeChartActions.Apply(nativeDesk, true, "file", _ => true) == 1 &&
+            NativeChartActions.Apply(nativeDesk, true, "file", _ => true) == 0 && nativeDesk.Credits == 372,
             "Native chart desk files each batch once");
-        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel") == 0 &&
+        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 0 &&
             nativeDesk.Credits == 372, "Cannot skip the starter chart");
-        check(NativeChartActions.Apply(nativeDesk, true, "brassfin") == 2 &&
-            NativeChartActions.Apply(nativeDesk, true, "brassfin") == 0 &&
+        int asked = 0;
+        check(NativeChartActions.Apply(nativeDesk, true, "brassfin", rank => { asked=rank; return false; }) == -1 &&
+            asked == 1 && nativeDesk.ChartRank == 0 && nativeDesk.Credits == 372,
+            "Missing or unresolved native shoal keeps the player's credits and previous chart");
+        check(NativeChartActions.Apply(nativeDesk, true, "brassfin", _ => true) == 2 &&
+            NativeChartActions.Apply(nativeDesk, true, "brassfin", _ => true) == 0 &&
             nativeDesk.ChartRank == 1 && nativeDesk.Credits == 317,
             "Repeating the Brassfin selection never spends on the next tier");
-        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel") == 3 &&
-            NativeChartActions.Apply(nativeDesk, true, "wake-eel") == 0 &&
+        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => false) == -1 &&
+            nativeDesk.ChartRank == 1 && nativeDesk.Credits == 317,
+            "A failed night chart leaves the earned Brassfin rank and balance");
+        check(NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 3 &&
+            NativeChartActions.Apply(nativeDesk, true, "wake-eel", _ => true) == 0 &&
             nativeDesk.ChartRank == 2 && nativeDesk.Credits == 157,
             "Wake Eel spends and advances exactly once");
         var harbor = new CatchWorkshop();
