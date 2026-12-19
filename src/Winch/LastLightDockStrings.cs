@@ -17,6 +17,14 @@ internal sealed class LastLightDockStrings : MonoBehaviour
     };
     private const string Prefix = "omnivareth.drownedledger.lastlight.";
     private int revision;
+    internal static bool Ready { get; private set; }
+
+    internal static void StartBeforeDockLoad()
+    {
+        var host = new GameObject("Drowned Ledger | early dock labels");
+        DontDestroyOnLoad(host);
+        host.AddComponent<LastLightDockStrings>();
+    }
 
     private void OnEnable()
     {
@@ -31,7 +39,11 @@ internal sealed class LastLightDockStrings : MonoBehaviour
         StopAllCoroutines();
     }
 
-    private void Refresh(Locale locale) => StartCoroutine(Populate(locale, ++revision));
+    private void Refresh(Locale locale)
+    {
+        Ready = false;
+        StartCoroutine(Populate(locale, ++revision));
+    }
 
     private IEnumerator Populate(Locale locale, int current)
     {
@@ -51,10 +63,19 @@ internal sealed class LastLightDockStrings : MonoBehaviour
             var key = Prefix + suffix;
             var value = LocalizationUtil.GetLocalizedString(locale.Identifier.Code, key)
                 ?? LocalizationUtil.GetLocalizedString("en", key);
-            if (load.Result.GetEntry(key) != null) resolved++;
-            else if (!string.IsNullOrWhiteSpace(value) && load.Result.AddEntry(key, value) != null) resolved++;
+            if (string.IsNullOrWhiteSpace(value)) continue;
+            if (load.Result.GetEntry(key) == null) load.Result.AddEntry(key, value);
+            // Verify through the same public API Winch's destination converter uses,
+            // not by counting rows in the table that the UI may not resolve.
+            var reference = LocalizationUtil.CreateStringsReference(key);
+            var text = LocalizationSettings.StringDatabase.GetLocalizedStringAsync(
+                reference.TableReference, reference.TableEntryReference, locale);
+            yield return text;
+            if (current != revision) yield break;
+            if (text.IsValid() && text.Result == value) resolved++;
         }
-        WinchCore.Log.Info($"[Drowned Ledger] Last Light dock labels ready: {resolved}/{Labels.Length}.");
+        Ready = resolved == Labels.Length;
+        WinchCore.Log.Info($"[Drowned Ledger] Last Light native title lookup resolved: {resolved}/{Labels.Length}.");
     }
 }
 #endif

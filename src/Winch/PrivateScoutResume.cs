@@ -15,12 +15,14 @@ public sealed class PrivateScoutResume : MonoBehaviour
     private static readonly FieldInfo Mode = typeof(ContinueOrNewButton).GetField("currentMode",
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
     private float start, next, readySince = -1;
+    private bool nativeVisit;
     private void Awake()
     {
         // Only the disposable process opts in. Do not let it stall when
         // the desktop chat takes focus during the native load transition.
         Application.runInBackground=true;
         start=Time.unscaledTime;
+        nativeVisit=File.Exists(Path.Combine(Paths.GameRootPath, ".drowned-ledger-island-visit"));
     }
     private void Update()
     {
@@ -35,6 +37,7 @@ public sealed class PrivateScoutResume : MonoBehaviour
         try
         {
             if (Mode==null || !BerthSaveWitness.MatchesActiveGame()) return;
+            if (nativeVisit && !LastLightDockStrings.Ready) return;
             var manager=GameManager.Instance?.SaveManager;
             if (manager==null || !manager.HasAnySaveFiles()) return;
             var targets=UnityEngine.Object.FindObjectsOfType<ContinueOrNewButton>()

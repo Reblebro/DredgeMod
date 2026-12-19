@@ -34,6 +34,8 @@ public static class WinchAdapter
         if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_REHEARSAL") == "1")
         {
             NativeChartDesk.Install();
+            if (System.IO.File.Exists(System.IO.Path.Combine(Paths.GameRootPath, ".drowned-ledger-island-visit")))
+                LastLightDockStrings.StartBeforeDockLoad();
             // Winch starts the mod before title setup. If the native save
             // strategy is not available yet, try again at the startable event.
             if (!TryRegisterRehearsal() && ApplicationEvents.Instance != null)
@@ -161,8 +163,6 @@ public static class WinchAdapter
         if (scoutCopy && Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_REHEARSAL")=="1" &&
             Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_TERRAIN")=="1")
         {
-            if (nativeVisit)
-                obj.AddComponent<LastLightDockStrings>();
             nativeLandfall = obj.AddComponent<NativeLastLightLandfall>();
             nativeLandfall.Bind(CheckStore,
                 Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_COLLISION") == "1");
