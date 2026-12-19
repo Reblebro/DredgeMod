@@ -23,6 +23,7 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
     private float next;
     internal void Bind(Func<DlcGate> check) => gate=check;
     private static Point Flat(Vector3 p) => new Point(p.x,p.z);
+    private static Vector3 World(Point p, float water) => new Vector3((float)p.X,water,(float)p.Z);
     private static bool StockPontoon(Dock d) => d != null && d.Data != null &&
         d.gameObject.activeInHierarchy && d.gameObject.scene.isLoaded &&
         d.Data.Id.StartsWith("dock.pontoon-",StringComparison.Ordinal);
@@ -46,6 +47,7 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
 
     private IEnumerator Search(GameManager game, Dock dock, Point boat)
     {
+        Mesh island=null;
         try
         {
             var fishBuyer=dock.destinations?.OfType<MarketDestination>().FirstOrDefault(m=>
@@ -65,8 +67,11 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
             var scene=SceneManager.GetActiveScene().handle;
             var baseDocks=DockUtil.GetAllDocks().Where(d=>d != null && d.gameObject.scene.isLoaded)
                 .Select(d=>Flat(d.transform.position)).Where(p=>p.Finite).ToArray();
+            var otherDocks=baseDocks.Where(p=>p.Distance(pier)>.01).ToArray();
             var fishSpots=LoadedHarvestSpots.Snapshot().Select(p=>Flat(p.transform.position))
                 .Where(p=>p.Finite).ToArray();
+            island=LastLightTerrainPreview.ReadMesh();
+            int shorelineRejected=0, passageRejected=0;
             var counts=new int[4];
             foreach(var site in Near(pier,boat))
             {
@@ -78,14 +83,36 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
                 var verdict=Inspect(site,(point,radius)=>Measure(game,point,radius,water,baseDocks,fishSpots));
                 counts[(int)verdict]++;
                 if(verdict!=Reading.Clear) continue;
+                // Reject a berth if its actual island would be withheld after
+                // loading. Dock and shoal alone are not a visitable island.
+                var slot=World(site.Berth,water);
+                if (!LastLightHeadlandPose.TryCreate(World(site.Dock,water),slot,water,island.bounds,out var shore) ||
+                    !shore.ClearOfSolids() || !shore.ClearOfFish(World(site.Fish,water)) ||
+                    fishSpots.Any(p=>!shore.ClearOfFish(World(p,water))) ||
+                    !shore.HasNativeCollisionRoom(game,slot,out _))
+                {
+                    shorelineRejected++;
+                    continue;
+                }
+                if (!HasOpenPassage(site,boat,(point,radius)=>
+                    shore.Gap(World(point,water))<radius+1 ? Reading.Obstruction :
+                    Measure(game,point,radius,water,otherDocks,Array.Empty<Point>())))
+                {
+                    passageRejected++;
+                    continue;
+                }
                 found=true;
                 WinchCore.Log.Info(FormattableString.Invariant(
                     $"[Drowned Ledger] Auto berth seed v3: pontoon={dock.Data.Id} pierX={pier.X:F2} pierZ={pier.Z:F2} boatX={boat.X:F2} boatZ={boat.Z:F2} dockX={site.Dock.X:F2} dockZ={site.Dock.Z:F2} berthX={site.Berth.X:F2} berthZ={site.Berth.Z:F2} fishX={site.Fish.X:F2} fishZ={site.Fish.Z:F2} waterY={water:F2} speaker={speaker.name} stock={string.Join(",",stock)}; copied-save trial only."));
                 yield break;
             }
-            WinchCore.Log.Info($"[Drowned Ledger] Auto berth: no candidate (depth={counts[1]}, obstruction={counts[2]}, existing dock or fishing spot={counts[3]}). No dock placed.");
+            WinchCore.Log.Info($"[Drowned Ledger] Auto berth: no candidate (depth={counts[1]}, obstruction={counts[2]}, existing dock or fishing spot={counts[3]}, island footprint={shorelineRejected}, pontoon passage={passageRejected}). No dock placed.");
         }
-        finally { busy=false; }
+        finally
+        {
+            if (island!=null) Destroy(island);
+            busy=false;
+        }
     }
 
     private static Reading Measure(GameManager game, Point point, double radius, float water,

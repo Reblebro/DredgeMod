@@ -63,31 +63,10 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
     {
         var slots=dock.dockPOI?.dockSlots;
         if (slots==null || slots.Length!=1 || slots[0]==null) return false;
-        var origin=dock.transform.position;
-        var offset=slots[0].position-origin;
-        offset.y=0;
-        if (offset.sqrMagnitude<9 || offset.sqrMagnitude>64) return false;
-        var away=offset.normalized;
-        var yaw=Quaternion.LookRotation(away,Vector3.up);
-        const float scale=.27f;
-        // Keep all visible rock behind the berth, and re-check the *actual*
-        // oriented mesh envelope after the game's native objects are loaded.
-        origin-=away*9f;
-        origin.y=game.WaveController.WaterHeight;
-        if (float.IsNaN(origin.y) || float.IsInfinity(origin.y)) return false;
         mesh=LastLightTerrainPreview.ReadMesh();
-        var bounds=mesh.bounds;
-        var center=origin+yaw*(bounds.center*scale);
-        var half=bounds.extents*scale+new Vector3(.65f,.4f,.65f);
-        var hits=Physics.OverlapBox(center,half,yaw,Physics.AllLayers,QueryTriggerInteraction.Ignore);
-        if (hits.Length!=0) return false;
-        // Do not obscure an existing nearby stock harvest spot even if its
-        // trigger collider was (intentionally) not part of the solid query.
-        var inverse=Quaternion.Inverse(yaw);
-        if (LoadedHarvestSpots.Snapshot().Any(p=>{
-            var delta=inverse*(p.transform.position-center);
-            return Math.Abs(delta.x)<=half.x+2 && Math.Abs(delta.z)<=half.z+2;
-        })) return false;
+        if (!LastLightHeadlandPose.TryCreate(dock.transform.position,slots[0].position,
+                game.WaveController.WaterHeight,mesh.bounds,out var pose) || !pose.ClearOfSolids() ||
+            LoadedHarvestSpots.Snapshot().Any(p=>!pose.ClearOfFish(p.transform.position))) return false;
         var shader=Shader.Find("Universal Render Pipeline/Lit");
         if (shader==null || !shader.isSupported) shader=Shader.Find("Standard");
         if (shader==null || !shader.isSupported) return false;
@@ -95,11 +74,11 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         bluff=new GameObject("Drowned Ledger | Last Light headland");
         bluff.SetActive(false);
         bluff.transform.SetParent(transform,false);
-        bluff.transform.SetPositionAndRotation(origin,yaw);
-        bluff.transform.localScale=Vector3.one*scale;
+        bluff.transform.SetPositionAndRotation(pose.Origin,pose.Rotation);
+        bluff.transform.localScale=Vector3.one*LastLightHeadlandPose.Scale;
         bluff.AddComponent<MeshFilter>().sharedMesh=mesh;
         bluff.AddComponent<MeshRenderer>().sharedMaterial=material;
-        bool hasCollision = collisionRequested && TryAttachCollision(game,slots[0],center,half,inverse);
+        bool hasCollision = collisionRequested && TryAttachCollision(game,slots[0],pose);
         bluff.SetActive(true);
         WinchCore.Log.Info("[Drowned Ledger] Last Light headland mounted behind native berth; " +
             (hasCollision ? "shore collider attached; boat contact unverified." :
@@ -107,36 +86,9 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         return true;
     }
 
-    private static double PlanarGap(Vector3 world, Vector3 center, Vector3 half, Quaternion inverse)
+    private bool TryAttachCollision(GameManager game, Transform slot, LastLightHeadlandPose pose)
     {
-        var local=inverse*(world-center);
-        double x=Math.Max(0,Math.Abs(local.x)-half.x);
-        double z=Math.Max(0,Math.Abs(local.z)-half.z);
-        return Math.Sqrt(x*x+z*z);
-    }
-
-    private bool TryAttachCollision(GameManager game, Transform slot, Vector3 center,
-                                    Vector3 half, Quaternion inverse)
-    {
-        var rockLayer=LayerMask.NameToLayer("CollidesWithPlayer");
-        var hullLayer=LayerMask.NameToLayer("Player");
-        if (rockLayer<0 || hullLayer<0) return false;
-        var hulls=game.Player.GetComponentsInChildren<Collider>()
-            .Where(h=>h!=null && h.enabled && !h.isTrigger && h.gameObject.layer==hullLayer)
-            .ToArray();
-        if (hulls.Length==0) return false;
-        // Require evidence that this layer is used by a real nearby pontoon
-        // solid. Never change the game's collision rules or disable a collider.
-        bool nativeWitness=DockUtil.GetAllDocks().Any(d=>d!=null && d.Data!=null &&
-            d.Data.Id.StartsWith("dock.pontoon-",StringComparison.Ordinal) &&
-            d.gameObject.activeInHierarchy && d.gameObject.scene.isLoaded &&
-            (d.transform.position-center).sqrMagnitude<=150*150 &&
-            d.GetComponentsInChildren<Collider>().Any(c=>c!=null && c.enabled && !c.isTrigger &&
-                c.attachedRigidbody==null && c.gameObject.layer==rockLayer));
-        double gap=hulls.Min(h=>PlanarGap(h.bounds.center,center,half,inverse)-h.bounds.extents.magnitude);
-        if (!HeadlandCollisionRule.CanAttach(rockLayer,hullLayer,nativeWitness,
-            Physics.GetIgnoreLayerCollision(rockLayer,hullLayer),gap,
-            PlanarGap(slot.position,center,half,inverse))) return false;
+        if (!pose.HasNativeCollisionRoom(game,slot.position,out int rockLayer)) return false;
         bluff.layer=rockLayer;
         var collider=bluff.AddComponent<MeshCollider>();
         collider.convex=false;

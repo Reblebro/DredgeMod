@@ -43,6 +43,37 @@ internal static class PontoonBerthSearch
         }
     }
 
+    // A measured water corridor between the already-working pontoon and
+    // the proposed approach. Start outside the moored hull; actual departure
+    // and docking still need a live boat. Try either side around the island.
+    internal static bool HasOpenPassage(Candidate site, Point stockSlot, Func<Point,double,Reading> sample)
+    {
+        var start=stockSlot.Offset(site.Outward,7);
+        foreach (var turn in new[] {14.0,-14.0})
+        {
+            var side=new Point(-site.Outward.Z,site.Outward.X);
+            var waypoints=new[] {start,start.Offset(side,turn),site.Entrance.Offset(side,turn),site.Entrance};
+            bool clear=true;
+            for (int leg=1;leg<waypoints.Length && clear;leg++)
+            {
+                var from=waypoints[leg-1];
+                var to=waypoints[leg];
+                var by=from.Distance(to);
+                if (!(by>0 && by<=64)) { clear=false; break; }
+                int steps=(int)Math.Ceiling(by/1.5);
+                var axis=new Point((to.X-from.X)/by,(to.Z-from.Z)/by);
+                for(int i=0;i<=steps;i++)
+                {
+                    if (sample(from.Offset(axis,by*i/steps),1.75)==Reading.Clear) continue;
+                    clear=false;
+                    break;
+                }
+            }
+            if (clear) return true;
+        }
+        return false;
+    }
+
     internal static Reading Inspect(Candidate site, Func<Point,double,Reading> sample)
     {
         // Cover the immediate footprint, swept approach and connected fish lane

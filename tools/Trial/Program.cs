@@ -79,6 +79,22 @@ internal static class Program
     private static int Verify()
     {
         VerifyPontoonSearch();
+        var routePier = new PontoonBerthSearch.Point(0,0);
+        var routeAnchor = new PontoonBerthSearch.Point(0,5);
+        var routeSite = System.Linq.Enumerable.First(PontoonBerthSearch.Near(routePier, routeAnchor));
+        var waterStart = routeAnchor.Offset(routeSite.Outward,7);
+        var sideAxis = new PontoonBerthSearch.Point(-routeSite.Outward.Z,routeSite.Outward.X);
+        var harborWall = waterStart.Offset(sideAxis,8);
+        var westReef = waterStart.Offset(sideAxis,-8);
+        Demand(PontoonBerthSearch.HasOpenPassage(routeSite,routeAnchor,(p,r) => PontoonBerthSearch.Reading.Clear),
+            "Continuous sampled corridor can connect the stock pontoon to the island entrance");
+        Demand(PontoonBerthSearch.HasOpenPassage(routeSite,routeAnchor,(p,r) =>
+            p.Distance(harborWall)<r ? PontoonBerthSearch.Reading.Obstruction : PontoonBerthSearch.Reading.Clear),
+            "One obstructed side uses the other measured route");
+        Demand(!PontoonBerthSearch.HasOpenPassage(routeSite,routeAnchor,(p,r) =>
+            p.Distance(harborWall)<r || p.Distance(westReef)<r ?
+            PontoonBerthSearch.Reading.Obstruction : PontoonBerthSearch.Reading.Clear),
+            "A clear entrance alone cannot certify the island when both passages are blocked");
         CheckBerthSaveIdentity();
         Demand(HeadlandCollisionRule.CanAttach(7,8,true,false,16,5),"clear isolated headland accepts contact rehearsal");
         Demand(!HeadlandCollisionRule.CanAttach(7,8,false,false,50,10),"no stock solid witness");
