@@ -238,3 +238,18 @@ berth plus renewable shoal trial, using
 No landmass is inferred from that result. A clear sample is not continuous hull
 clearance, safe world bounds, or proof of docking, shop, catch or save behavior.
 These still need a runtime pass before packaging a playable build.
+
+For the local copied-save path, no intermediate ZIP or log handoff is needed.
+With DREDGE closed, use the approved automatic-berth review DLL and its exact
+recorded digest:
+```sh
+python3 tools/Steam/stage_berth_rehearsal.py --local-pontoon \
+  --game "$GAME" --saves "$SAVES" --assembly "$REVIEW_DLL" \
+  --assembly-sha256 "$REVIEW_SHA256" --output "$NEW_PRIVATE_FOLDER"
+```
+This reads the stock Winch installation's default latest session log for the
+candidate and creates the same private rehearsal assets in a new directory.
+The renewable shoal and shared merchant data are validated as part of the
+bundle. It neither installs into Steam nor launches the copy. Keep live saves,
+logs, and Steam Cloud out of the isolated runtime. The copy and its receipt are
+not proof of launch or gameplay.

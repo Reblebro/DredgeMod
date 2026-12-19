@@ -3,6 +3,7 @@
 import argparse
 import configparser
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,9 @@ import zipfile
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Survey"))
-from first_berth_bundle import CATALOG, HARVEST, KEYS, WICKSPRAT
+from first_berth_bundle import CATALOG, HARVEST, KEYS, WICKSPRAT, bundle_bytes
+from auto_berth_seed import measured_auto_candidate
+from install_circuit_preview import running
 
 MOD = "omnivareth.drownedledger"
 RECEIPT = "PRIVATE-BERTH-RECEIPT.json"
@@ -41,8 +44,12 @@ def plain(path, directory=False):
 
 def archive_payload(path):
     plain(path)
+    return checked_archive(path)
+
+
+def checked_archive(source):
     expected = KEYS | set(CATALOG)
-    with zipfile.ZipFile(path) as z:
+    with zipfile.ZipFile(source) as z:
         seen = z.infolist()
         names = [r.filename for r in seen]
         if len(names) != len(expected) + 1 or set(names) != expected | {RECEIPT}:
@@ -111,6 +118,28 @@ def tree(source, skip=()):
     return size, result
 
 
+def local_candidate(game):
+    # Use the same stock Winch install, never ask for a full log or save upload.
+    latest = game / "Logs" / "latest.log"
+    if not latest.exists():
+        raise ValueError("No default Winch session log was found for this game copy.")
+    latest = plain(latest)
+    with latest.open("rb") as log:
+        raw = log.read(MAX_ASSET + 1)
+    if len(raw) > MAX_ASSET:
+        raise ValueError("The Winch session log exceeds the local processing limit.")
+    log = raw.decode("utf-8-sig", errors="replace")
+    review = measured_auto_candidate(log)
+    catalog = Path(__file__).resolve().parents[2] / "content" / "native-catalog"
+    data = bundle_bytes(review, log, catalog, renewable=True)
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, contents in sorted(data.items()):
+            z.writestr(name, contents)
+    archive.seek(0)
+    return checked_archive(archive)
+
+
 def stage(game, saves, bundle, assembly, assembly_sha, output):
     game = plain(game, directory=True)
     saves = plain(saves, directory=True)
@@ -126,14 +155,21 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
         raise ValueError("Select the DREDGE save directory alone, not a parent of the installation.")
     verify_loader(game)
     plain(game / "DREDGE_Data", directory=True)
-    payload, proof = archive_payload(bundle)
     if not HEX.fullmatch(assembly_sha) or assembly.stat().st_size > MAX_ASSET:
         raise ValueError("Supply the exact review build's SHA-256.")
     dll = assembly.read_bytes()
     # These managed resource names exist only in the opt-in terrain build.
     if sha(dll) != assembly_sha or not dll.startswith(b"MZ") or b"DrownedLedger.LastLightTerrain.obj" not in dll:
         raise ValueError("Assembly does not match the opt-in review build.")
-    game_size, game_files = tree(game, SKIP_GAME)
+    if bundle is None:
+        if running():
+            raise ValueError("Close DREDGE before copying its save.")
+        if b"AutomaticBerthSearch" not in dll or b"NativeShoalProgression" not in dll:
+            raise ValueError("Local pontoon staging requires the current automatic-berth review assembly.")
+        payload, proof = local_candidate(game)
+    else:
+        payload, proof = archive_payload(bundle)
+    game_size, game_files = tree(game, SKIP_GAME | {"logs"})
     save_size, save_files = tree(saves, {"steam_autocloud.vdf"})
     if not any(rel.suffix.casefold() == ".bin" for _, rel in save_files):
         raise ValueError("No DREDGE .bin save found in the selected directory.")
@@ -164,9 +200,12 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
             "surveySha256":proof["surveySha256"], "liveInstallationChanged":False,
             "shoalRestock":proof.get("shoalRestock", "disabled"),
             "game":"game", "saves":"save-copy",
+            "candidateSource":"local-stock-pontoon" if bundle is None else "explicit-review-archive",
             "remaining":"Launch only in a separate copied-save runtime, with cloud saves off.",
         }
         (scratch / "REHEARSAL.json").write_text(json.dumps(record, indent=2) + "\n")
+        if bundle is None and running():
+            raise ValueError("DREDGE started while files were copied. No rehearsal was published.")
         for name in ("game", "save-copy", "REHEARSAL.json"):
             (scratch / name).rename(output / name)
     finally:
@@ -176,8 +215,12 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    for arg in ("game","saves","bundle","assembly","output"):
+    for arg in ("game","saves","assembly","output"):
         p.add_argument("--"+arg, required=True, type=Path)
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--bundle", type=Path, help="Use a prebuilt private review archive.")
+    mode.add_argument("--local-pontoon", action="store_true",
+                      help="Generate berth assets locally from this Winch install's latest log.")
     p.add_argument("--assembly-sha256", required=True)
     a = p.parse_args()
     try:
