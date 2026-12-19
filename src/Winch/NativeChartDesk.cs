@@ -17,6 +17,11 @@ internal static class NativeChartDesk
     internal static CatchWorkshopPanel Panel { private get; set; }
     internal static NativeShoalProgression Progression { private get; set; }
 
+    internal static void CancelPending(DredgeDialogueRunner runner)
+    {
+        if (Offers.TryGetValue(runner,out var pending)) pending.Clear();
+    }
+
     internal static void Install()
     {
         try { NativeWorkshopLineBridge.Install(); }

@@ -17,23 +17,33 @@ title: DrownedLedger_LastLightChartDesk
 <<AutoResolveNextLine>>
 <<DrownedLedgerChart refresh>>
 <<if $dl_chart_ready>>
-    TRAVELLING_MERCHANT_NAME_KEY: Mind the oil on the bench. Set your log beside the lamp. #aah #line:dlcharthello
-    TRAVELLING_MERCHANT_NAME_KEY: You have {$dl_chart_credits} chart credits, and {$dl_chart_pending} in unfiled reports. #line:dlchartbalance
-    -> File my catch reports. #line:dlchartfile
-        <<DrownedLedgerChart file>>
-    -> Chart the Brassfin grounds. (55 credits) <<if $dl_chart_rank == 0>> #line:dlchartbrass
-        <<DrownedLedgerChart brassfin>>
-    -> Chart the night grounds for Wake Eel. (160 credits) <<if $dl_chart_rank == 1>> #line:dlchartwake
-        <<DrownedLedgerChart wake-eel>>
-    -> Expand my log box. ({$dl_chart_box_cost} credits) #line:dlchartbox
-        <<DrownedLedgerChart log-box>>
-    -> Buy a matching sorting tray. ({$dl_chart_tray_cost} credits) <<if not $dl_chart_has_spare>> #line:dlchartspare
-        <<DrownedLedgerChart spare-tray>>
-    -> Merge the two sorting trays. ({$dl_chart_merge_cost} credits) <<if $dl_chart_has_spare>> #line:dlchartmerge
-        <<DrownedLedgerChart merge-trays>>
+    TRAVELLING_MERCHANT_NAME_KEY: Mind the oil on the bench. What are we working on? #aah #line:dlcharthello
+    -> File catch reports or read the fishing charts. #line:dlchartledger
+        <<ShowUnavailableOptions false>>
+        TRAVELLING_MERCHANT_NAME_KEY: {$dl_chart_credits} chart credits. {$dl_chart_pending} still in the log. #sigh #line:dlchartbalance
+        -> File my catch reports. #line:dlchartfile
+            <<DrownedLedgerChart file>>
+        -> Chart the Brassfin grounds. (55 credits) <<if $dl_chart_rank == 0>> #line:dlchartbrass
+            <<DrownedLedgerChart brassfin>>
+        -> Chart the night grounds for Wake Eel. (160 credits) <<if $dl_chart_rank == 1>> #line:dlchartwake
+            <<DrownedLedgerChart wake-eel>>
+        -> Back to the workbench. #line:dlchartledgerback
+            <<jump DrownedLedger_LastLightChartDesk>>
+    -> Look over the log box and sorting trays. #line:dlcharttools
+        <<ShowUnavailableOptions false>>
+        TRAVELLING_MERCHANT_NAME_KEY: A bigger box is {$dl_chart_box_cost} credits. A spare tray is {$dl_chart_tray_cost}; joining two costs {$dl_chart_merge_cost}. #sigh #line:dlchartprices
+        -> Expand my log box. #line:dlchartbox
+            <<DrownedLedgerChart log-box>>
+        -> Buy a matching sorting tray. <<if not $dl_chart_has_spare>> #line:dlchartspare
+            <<DrownedLedgerChart spare-tray>>
+        -> Merge the two sorting trays. <<if $dl_chart_has_spare>> #line:dlchartmerge
+            <<DrownedLedgerChart merge-trays>>
+        -> Back to the workbench. #line:dlcharttoolsback
+            <<jump DrownedLedger_LastLightChartDesk>>
     -> Inspect matching engines in storage. #line:dlchartenginereview
         <<DrownedLedgerChart inspect-engines>>
-    -> I'll be on my way. #exit #line:dlchartleave
+    -> Back to the dock. #exit #line:dlchartleave
+        <<DrownedLedgerChart cancel-engine>>
         <<stop>>
     <<if $dl_chart_outcome == 1>>
         TRAVELLING_MERCHANT_NAME_KEY: I've marked the soundings. The fish are yours to sell. #line:dlchartfiled

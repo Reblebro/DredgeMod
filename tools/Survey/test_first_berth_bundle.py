@@ -75,6 +75,11 @@ class BerthBundle(unittest.TestCase):
         self.assertIn("<<AutoResolveNextLine>>",yarn.split("#line:dlcharthello")[0])
         self.assertIn("<<jump DrownedLedger_LastLightChartDesk>>",yarn)
         self.assertIn("#exit #line:dlchartexit",yarn)
+        options=[line for line in yarn.splitlines() if line.lstrip().startswith("-> ")]
+        root=yarn.split("<<if $dl_chart_outcome",1)[0]
+        self.assertEqual(sum(line.startswith("    -> ") for line in root.splitlines()),4)
+        self.assertTrue(all("{$" not in line for line in options))
+        self.assertEqual(len([line for line in options if "#exit" in line]),2)
 
     def test_opt_in_pilot_stock_and_rank_traits(self):
         packet=self.packet()

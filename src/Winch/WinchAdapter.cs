@@ -167,6 +167,7 @@ public static class WinchAdapter
             nativeLandfall.Bind(CheckStore,
                 Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_COLLISION") == "1");
         }
+        if (nativeVisit && scoutCopy) obj.AddComponent<LastLightWorkshopExit>();
         if (scoutMarker && scoutFlag)
             obj.AddComponent<AutomaticBerthSearch>().Bind(CheckStore);
         if (scoutMarker && !scoutCopy)
