@@ -277,3 +277,12 @@ interaction, and clearance from both the hull and berth. It otherwise remains
 visual. The regular staging flags do not enable collision. A separate
 native-hull contact line distinguishes a witnessed impact from a constructed
 mesh collider. Neither line proves docking, recovery, or save compatibility.
+
+The staging tool makes two matching rehearsal identity files, one in each copy.
+Keep both with their own rehearsal; do not put them in the live game or save
+folder. The review mod checks the save strategy's actual slot paths. Without a
+match it does not activate the ranking, shoreline, or persistent workshop.
+This is an additional check, not isolation or a launcher: do not launch the
+staged mod until its disposable Proton profile is set up independently of the
+real profile with Steam Cloud unavailable. Stock DREDGE and Winch asset loading
+are outside the workshop guard. The receipt always says routing is unverified.

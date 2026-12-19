@@ -33,16 +33,10 @@ public static class WinchAdapter
         // Only the separate berth rehearsal opts into mod progress writes.
         if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_REHEARSAL") == "1")
         {
-            try
-            {
-                var participant = new WorkshopSave();
-                Winch.Util.SaveUtil.RegisterDataParticipant(participant);
-                rehearsalSave = participant;
-            }
-            catch (Exception ex)
-            {
-                WinchCore.Log.Warn("[Drowned Ledger] Workshop saving disabled: " + ex.GetType().Name);
-            }
+            // Winch starts the mod before title setup. If the native save
+            // strategy is not available yet, try again at the startable event.
+            if (!TryRegisterRehearsal() && ApplicationEvents.Instance != null)
+                ApplicationEvents.Instance.OnGameStartable += RegisterWhenStartable;
         }
 #endif
         GameManager.Instance.OnGameStarted += OnGameStarted;
@@ -50,6 +44,33 @@ public static class WinchAdapter
         initialized = true;
         WinchCore.Log.Info("[Drowned Ledger] Survey probe initialized; waiting for a game session.");
     }
+
+#if LAST_LIGHT_TERRAIN_DEV
+    private static void RegisterWhenStartable()
+    {
+        ApplicationEvents.Instance.OnGameStartable -= RegisterWhenStartable;
+        if (!TryRegisterRehearsal())
+            WinchCore.Log.Warn("[Drowned Ledger] Copied save path not witnessed; native chart, shore and ledger stayed disabled.");
+    }
+
+    private static bool TryRegisterRehearsal()
+    {
+        try
+        {
+            if (!BerthSaveWitness.MatchesActiveGame()) return false;
+            var participant = new WorkshopSave();
+            Winch.Util.SaveUtil.RegisterDataParticipant(participant);
+            rehearsalSave = participant;
+            WinchCore.Log.Info("[Drowned Ledger] Native save strategy matched the staged copy markers.");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            WinchCore.Log.Warn("[Drowned Ledger] Workshop saving disabled: " + ex.GetType().Name);
+            return false;
+        }
+    }
+#endif
 
     private static Entitlement Map(Dlc dlc)
     {

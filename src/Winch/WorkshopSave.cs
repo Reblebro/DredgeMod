@@ -34,7 +34,7 @@ internal sealed class WorkshopSave : ExtendedSaveData.Participant
 
     internal bool Attach(CatchWorkshop workshop, Func<DlcGate> check)
     {
-        if (!SameSlot || !check().Open || loaded?.Type != JTokenType.String ||
+        if (!SameSlot || !BerthSaveWitness.MatchesActiveGame() || !check().Open || loaded?.Type != JTokenType.String ||
             !workshop.TryRestore(loaded.Value<string>()))
         {
             WinchCore.Log.Warn("[Drowned Ledger] Workshop save not bound to this profile; using session-only progress.");
@@ -48,7 +48,7 @@ internal sealed class WorkshopSave : ExtendedSaveData.Participant
 
     public object Save()
     {
-        if (SameSlot && ledger != null && gate != null && gate().Open)
+        if (SameSlot && ledger != null && gate != null && gate().Open && BerthSaveWitness.MatchesActiveGame())
             return ledger.Export();
         // Winch may call this before a gameplay session or after switching
         // slots. Keep this slot's opaque value, not the last bound ledger.

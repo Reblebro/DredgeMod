@@ -79,6 +79,7 @@ internal static class Program
     private static int Verify()
     {
         VerifyPontoonSearch();
+        CheckBerthSaveIdentity();
         Demand(HeadlandCollisionRule.CanAttach(7,8,true,false,16,5),"clear isolated headland accepts contact rehearsal");
         Demand(!HeadlandCollisionRule.CanAttach(7,8,false,false,50,10),"no stock solid witness");
         Demand(!HeadlandCollisionRule.CanAttach(7,8,true,true,50,10),"native matrix refuses");
@@ -180,6 +181,31 @@ internal static class Program
         Console.WriteLine($"Reopened harbor snapshot; sold ray for ${reload.SellRay()}; balance ${reload.Credits}.");
         return 0;
     }
+    private static void CheckBerthSaveIdentity()
+    {
+        string tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "last-light-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            var game = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(tmp, "game")).FullName;
+            var saves = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(tmp, "copy")).FullName;
+            var live = System.IO.Directory.CreateDirectory(System.IO.Path.Combine(tmp, "live")).FullName;
+            string id = new string('a', 32);
+            string PathFor(string root, int slot) => System.IO.Path.Combine(root, "dredge-save" + slot + ".bin");
+            string Marker(string root) => System.IO.Path.Combine(root, BerthSaveIdentity.Marker);
+            System.IO.File.WriteAllText(Marker(game), id);
+            System.IO.File.WriteAllText(Marker(saves), id);
+            Demand(BerthSaveIdentity.Matches(game, 3, i => PathFor(saves, i)), "paired markers match the native paths, including empty slots");
+            Demand(!BerthSaveIdentity.Matches(game, 3, i => PathFor(live, i)), "staging a copy does not witness live routing");
+            Demand(!BerthSaveIdentity.Matches(game, 3, i => PathFor(i == 0 ? live : saves, i)), "every slot must route to the same copy");
+            Demand(!BerthSaveIdentity.Matches(game, 0, i => PathFor(saves, i)), "unknown native slot count cannot establish routing");
+            Demand(!BerthSaveIdentity.Matches(game, 3, i => "relative.bin"), "relative path cannot establish routing");
+            Demand(!BerthSaveIdentity.Matches(game, 3, i => PathFor(game, i)), "game marker is not a separate save copy");
+            System.IO.File.WriteAllText(Marker(saves), new string('b', 32));
+            Demand(!BerthSaveIdentity.Matches(game, 3, i => PathFor(saves, i)), "other rehearsal markers cannot pair");
+        }
+        finally { System.IO.Directory.Delete(tmp, recursive:true); }
+    }
+
     private static int Main(string[] args)
     {
         return args.SequenceEqual(new[] { "--demo" }) ? Demo() :

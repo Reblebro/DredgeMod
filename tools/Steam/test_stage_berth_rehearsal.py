@@ -9,7 +9,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Survey"))
 import test_first_berth_bundle as fixture
 from first_berth_bundle import bundle_bytes
-from stage_berth_rehearsal import sha, stage, archive_payload, WINCH_FILES
+from stage_berth_rehearsal import sha, stage, archive_payload, WINCH_FILES, SAVE_WITNESS
 
 
 class StageBerth(unittest.TestCase):
@@ -55,6 +55,19 @@ class StageBerth(unittest.TestCase):
         self.assertEqual(len(list((out/"game/Mods").iterdir())),1)
         self.assertEqual(len(list((out/"game/Mods").rglob("*.dll"))),1)
         self.assertTrue(any((out/"game/Mods").rglob("*berth.json")))
+
+    def test_rehearsal_markers_are_paired_new_and_not_live(self):
+        (self.game / SAVE_WITNESS).write_text("old game marker")
+        (self.saves / SAVE_WITNESS).write_text("old save marker")
+        first = self.prepare()
+        second = self.prepare(self.root / "private-run-2")
+        stamp = (first / "game" / SAVE_WITNESS).read_bytes()
+        self.assertRegex(stamp, rb"^[a-f0-9]{32}$")
+        self.assertEqual(stamp, (first / "save-copy" / SAVE_WITNESS).read_bytes())
+        self.assertNotEqual(stamp, (second / "game" / SAVE_WITNESS).read_bytes())
+        self.assertEqual((self.game / SAVE_WITNESS).read_text(), "old game marker")
+        self.assertEqual((self.saves / SAVE_WITNESS).read_text(), "old save marker")
+        self.assertEqual(json.loads((first / "REHEARSAL.json").read_text())["nativeSaveRouting"], "unverified")
 
     def test_refuses_live_or_existing_output(self):
         with self.assertRaisesRegex(ValueError,"outside Steam"):

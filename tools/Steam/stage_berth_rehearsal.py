@@ -12,6 +12,7 @@ import shutil
 import stat
 import tempfile
 import zipfile
+from uuid import uuid4
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Survey"))
@@ -20,6 +21,7 @@ from auto_berth_seed import measured_auto_candidate
 from install_circuit_preview import running
 
 MOD = "omnivareth.drownedledger"
+SAVE_WITNESS = ".drowned-ledger-rehearsal-id"
 RECEIPT = "PRIVATE-BERTH-RECEIPT.json"
 MAX_ASSET = 8 << 20
 MAX_COPY = 24 << 30
@@ -169,8 +171,8 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
         payload, proof = local_candidate(game)
     else:
         payload, proof = archive_payload(bundle)
-    game_size, game_files = tree(game, SKIP_GAME | {"logs"})
-    save_size, save_files = tree(saves, {"steam_autocloud.vdf"})
+    game_size, game_files = tree(game, SKIP_GAME | {"logs", SAVE_WITNESS})
+    save_size, save_files = tree(saves, {"steam_autocloud.vdf", SAVE_WITNESS})
     if not any(rel.suffix.casefold() == ".bin" for _, rel in save_files):
         raise ValueError("No DREDGE .bin save found in the selected directory.")
     if save_size > 64 << 20 or shutil.disk_usage(parent).free < game_size + save_size + (64 << 20):
@@ -190,6 +192,10 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
                 dest = folder / rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, dest, follow_symlinks=False)
+        # Shared, single-stage identity; neither file is copied from live inputs.
+        witness = uuid4().hex.encode("ascii")
+        for folder in ("game", "save-copy"):
+            (scratch / folder / SAVE_WITNESS).write_bytes(witness)
         mod = scratch / "game" / "Mods" / MOD
         for name, contents in data.items():
             dest = mod / name
@@ -208,6 +214,7 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
             "game":"game", "saves":"save-copy",
             "candidateSource":"local-stock-pontoon" if bundle is None else "explicit-review-archive",
             "isolatedRuntimeFlags": flags,
+            "nativeSaveRouting": "unverified",
             "remaining":"Launch only in a separate copied-save runtime, with cloud saves off.",
         }
         (scratch / "REHEARSAL.json").write_text(json.dumps(record, indent=2) + "\n")
