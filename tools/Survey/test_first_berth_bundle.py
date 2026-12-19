@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -62,6 +63,18 @@ class BerthBundle(unittest.TestCase):
         proof = json.loads(renewable[receipt])
         self.assertEqual(proof["shoalRestock"],"native-cadence")
         self.assertTrue(proof["restockMustTest"])
+
+    def test_native_workshop_has_fallback_for_every_authored_line_and_exit(self):
+        workshop=Path(__file__).resolve().parents[2] / "content/last-light"
+        yarn=(workshop/"DrownedLedgerChartDesk.yarn").read_text()
+        strings=json.loads((workshop/"workshop-lines.en.json").read_text())
+        tags=re.findall(r"#(line:dlchart[a-z]+)",yarn)
+        self.assertEqual(len(tags),len(set(tags)))
+        self.assertEqual(set(tags),set(strings))
+        self.assertTrue(all(isinstance(text,str) and text.strip() for text in strings.values()))
+        self.assertIn("<<AutoResolveNextLine>>",yarn.split("#line:dlcharthello")[0])
+        self.assertIn("<<jump DrownedLedger_LastLightChartDesk>>",yarn)
+        self.assertIn("#exit #line:dlchartexit",yarn)
 
     def test_opt_in_pilot_stock_and_rank_traits(self):
         packet=self.packet()

@@ -137,6 +137,8 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         {
             int dressed=LastLightStockScenery.Mount(bluff,mesh.bounds);
             WinchCore.Log.Info($"[Drowned Ledger] Last Light reused {dressed} loaded native rock meshes inside the headland.");
+            bool bench=LastLightWorkshopSet.Mount(bluff,mesh,material);
+            WinchCore.Log.Info("[Drowned Ledger] Last Light roofed workshop set mounted: "+bench+". Visual only.");
         }
         catch (Exception ex)
         {

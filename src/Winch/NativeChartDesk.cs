@@ -36,7 +36,7 @@ internal static class NativeChartDesk
     {
         if (runner.CurrentNodeName != Node || runner.VariableStorage == null) return;
         var panel = Panel;
-        bool ready = panel != null && panel.CanUseNativeChartDesk();
+        bool ready = LastLightDockStrings.WorkshopReady && panel != null && panel.CanUseNativeChartDesk();
         var store = runner.VariableStorage;
         store.SetValue("$dl_chart_ready", ready);
         int outcome = ready ? panel.UseNativeChartDesk(action, tier => Progression != null && Progression.TryActivate(tier)) : 0;

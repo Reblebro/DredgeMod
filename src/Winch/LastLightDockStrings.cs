@@ -22,6 +22,21 @@ internal sealed class LastLightDockStrings : MonoBehaviour
     private const string Prefix = "omnivareth.drownedledger.lastlight.";
     private int revision;
     internal static bool Ready { get; private set; }
+    internal static bool WorkshopReady { get; private set; }
+    private static System.Collections.Generic.Dictionary<string,string> ReadWorkshopLines()
+    {
+        try
+        {
+            using (var stream=typeof(LastLightDockStrings).Assembly.GetManifestResourceStream("DrownedLedger.WorkshopLines.en.json"))
+            using (var reader=new System.IO.StreamReader(stream))
+                return Newtonsoft.Json.JsonConvert.DeserializeObject<System.Collections.Generic.Dictionary<string,string>>(reader.ReadToEnd());
+        }
+        catch (System.Exception ex)
+        {
+            WinchCore.Log.Warn("[Drowned Ledger] Workshop line fallback unavailable: "+ex.GetType().Name);
+            return null;
+        }
+    }
 
     internal static void StartBeforeDockLoad()
     {
@@ -45,7 +60,7 @@ internal sealed class LastLightDockStrings : MonoBehaviour
 
     private void Refresh(Locale locale)
     {
-        Ready = false;
+        Ready = WorkshopReady = false;
         StartCoroutine(Populate(locale, ++revision));
     }
 
@@ -88,8 +103,32 @@ internal sealed class LastLightDockStrings : MonoBehaviour
             }
         }
         int required = 2 * Labels.Length;
-        Ready = resolved == required;
         WinchCore.Log.Info($"[Drowned Ledger] Last Light native destination ID and title lookups resolved: {resolved}/{required}.");
+
+        // The retail line provider reads this native table, not the Yarn
+        // project's compiler string table. Populate only our own line IDs.
+        var yarnTable=LocalizationSettings.StringDatabase.GetTableAsync(LanguageManager.YARN_TABLE, locale);
+        yield return yarnTable;
+        if (current!=revision) yield break;
+        var lines=ReadWorkshopLines();
+        int valid=0;
+        if (yarnTable.IsValid() && yarnTable.Result!=null && lines!=null)
+        {
+            foreach (var line in lines)
+            {
+                if (!line.Key.StartsWith("line:dlchart",System.StringComparison.Ordinal) ||
+                    string.IsNullOrWhiteSpace(line.Value)) continue;
+                var entry=yarnTable.Result.GetEntry(line.Key);
+                if (entry==null) entry=yarnTable.Result.AddEntry(line.Key,line.Value);
+                else if (string.IsNullOrWhiteSpace(entry.LocalizedValue)) entry.Value=line.Value;
+                if (!string.IsNullOrWhiteSpace(entry?.LocalizedValue)) valid++;
+            }
+        }
+        // Do not strand Continue if a locale table is broken; the workshop
+        // can be withheld while leaving the rest of the native berth usable.
+        WorkshopReady=lines!=null && lines.Count>0 && valid==lines.Count;
+        Ready=resolved==required;
+        WinchCore.Log.Info($"[Drowned Ledger] Workshop lines in the active native Yarn table: {valid}/{lines?.Count ?? 0}.");
     }
 }
 #endif

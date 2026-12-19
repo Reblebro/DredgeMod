@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(LastLightTerrainDev)' == 'true'">
     <EmbeddedResource Include="../../content/island-kit/last-light.obj" LogicalName="DrownedLedger.LastLightTerrain.obj" />
+    <EmbeddedResource Include="../../content/last-light/workshop-lines.en.json" WithCulture="false" LogicalName="DrownedLedger.WorkshopLines.en.json" />
     <EmbeddedResource Include="../../content/island-kit/gallows-keys.obj" LogicalName="DrownedLedger.GallowsKeysTerrain.obj" />
     <EmbeddedResource Include="../../content/island-kit/bellmouth.obj" LogicalName="DrownedLedger.BellmouthTerrain.obj" />
   </ItemGroup>
