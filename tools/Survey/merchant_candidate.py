@@ -48,8 +48,8 @@ def merchant(review, speaker, stock):
         "gridKey": yard_grid, "alwaysInStock": list(stock),
     }
     assets["Assets/Localization/en.json"].update({
-        yard_id+".name": "Traveling Merchant",
-        hull_id+".name": "Boat Upgrades",
+        yard_id+".name": "Shipyard",
+        hull_id+".name": "Hull Upgrades",
     })
     review["merchantAcceptance"] = [
         "Resolve the actual traveling merchant speaker and every stock ID in the installed game.",

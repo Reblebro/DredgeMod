@@ -133,6 +133,15 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         {
             WinchCore.Log.Warn("[Drowned Ledger] Last Light channel lanterns unavailable: "+ex.GetType().Name);
         }
+        try
+        {
+            int dressed=LastLightStockScenery.Mount(bluff,mesh.bounds);
+            WinchCore.Log.Info($"[Drowned Ledger] Last Light reused {dressed} loaded native rock meshes inside the headland.");
+        }
+        catch (Exception ex)
+        {
+            WinchCore.Log.Warn("[Drowned Ledger] Last Light native rock dressing unavailable: "+ex.GetType().Name);
+        }
         bluff.SetActive(true);
         if (markers!=null)
             WinchCore.Log.Info("[Drowned Ledger] Six non-colliding channel lanterns marked the local Last Light entrance.");

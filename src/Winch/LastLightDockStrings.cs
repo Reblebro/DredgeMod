@@ -12,8 +12,12 @@ namespace DrownedLedger;
 // Ensure our labels exist there, not only in Winch's missing-text fallback.
 internal sealed class LastLightDockStrings : MonoBehaviour
 {
-    private static readonly string[] Destinations = {
-        "fish-counter", "traveling-merchant", "hull-upgrades", "chart-desk"
+    private static readonly (string Id, string English)[] Labels = {
+        ("berth", "Last Light"),
+        ("fish-counter", "Fishmonger"),
+        ("traveling-merchant", "Shipyard"),
+        ("hull-upgrades", "Hull Upgrades"),
+        ("chart-desk", "Charts & Workshop")
     };
     private const string Prefix = "omnivareth.drownedledger.lastlight.";
     private int revision;
@@ -58,18 +62,23 @@ internal sealed class LastLightDockStrings : MonoBehaviour
         if (current != revision || !load.IsValid() || load.Result == null) yield break;
 
         int resolved = 0;
-        foreach (var destination in Destinations)
+        foreach (var label in Labels)
         {
-            var nativeKey = Prefix + destination;
+            var nativeKey = Prefix + label.Id;
             var titleKey = nativeKey + ".name";
-            var value = LocalizationUtil.GetLocalizedString(locale.Identifier.Code, titleKey)
-                ?? LocalizationUtil.GetLocalizedString("en", titleKey);
-            if (string.IsNullOrWhiteSpace(value)) continue;
+            var code = locale.Identifier.Code;
+            var translated = code == "en" || code.StartsWith("en-", System.StringComparison.OrdinalIgnoreCase)
+                ? null : LocalizationUtil.GetLocalizedString(code, titleKey);
+            var value = string.IsNullOrWhiteSpace(translated) || translated == titleKey ? label.English : translated;
             // DestinationButton.Init asks for BaseDestination.Id, not
             // BaseDestination.TitleKey. Other game text uses the latter.
             foreach (var key in new[] { nativeKey, titleKey })
             {
-                if (load.Result.GetEntry(key) == null) load.Result.AddEntry(key, value);
+                // Only these mod-owned keys may change. Refresh old private
+                // bundle labels as well as clean installs.
+                var entry=load.Result.GetEntry(key);
+                if (entry == null) load.Result.AddEntry(key, value);
+                else if (entry.LocalizedValue != value) entry.Value=value;
                 var reference = LocalizationUtil.CreateStringsReference(key);
                 var text = LocalizationSettings.StringDatabase.GetLocalizedStringAsync(
                     reference.TableReference, reference.TableEntryReference, locale);
@@ -78,7 +87,7 @@ internal sealed class LastLightDockStrings : MonoBehaviour
                 if (text.IsValid() && text.Result == value) resolved++;
             }
         }
-        int required = 2 * Destinations.Length;
+        int required = 2 * Labels.Length;
         Ready = resolved == required;
         WinchCore.Log.Info($"[Drowned Ledger] Last Light native destination ID and title lookups resolved: {resolved}/{required}.");
     }
