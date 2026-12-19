@@ -178,7 +178,7 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
         payload, proof = local_candidate(game)
     else:
         payload, proof = archive_payload(bundle)
-    game_size, game_files = tree(game, SKIP_GAME | {"logs", SAVE_WITNESS})
+    game_size, game_files = tree(game, SKIP_GAME | {"logs", SAVE_WITNESS, ".drowned-ledger-scout-only", ".drowned-ledger-island-visit"})
     save_size, save_files = tree(saves, {"steam_autocloud.vdf", SAVE_WITNESS})
     if not any(rel.suffix.casefold() == ".bin" for _, rel in save_files):
         raise ValueError("No DREDGE .bin save found in the selected directory.")

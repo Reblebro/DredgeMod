@@ -34,8 +34,18 @@ internal sealed class WorkshopSave : ExtendedSaveData.Participant
 
     internal bool Attach(CatchWorkshop workshop, Func<DlcGate> check)
     {
-        if (!SameSlot || !BerthSaveWitness.MatchesActiveGame() || !check().Open || loaded?.Type != JTokenType.String ||
-            !workshop.TryRestore(loaded.Value<string>()))
+        if (!BerthSaveWitness.MatchesActiveGame() || !check().Open)
+            return false;
+        // The native game can load its slot before Winch calls a participant
+        // registered at the game-startable event. Recover that exact already-
+        // loaded slot, never another profile or an invalid saved token.
+        if (!SameSlot)
+        {
+            var active = SaveUtil.ActiveSaveData;
+            if (active.Slot >= 0 && GameManager.Instance?.SaveData != null)
+                Load(active.HasData(Mod, Key) ? active.GetData(Mod, Key) : new JValue(new CatchWorkshop().Export()));
+        }
+        if (!SameSlot || loaded?.Type != JTokenType.String || !workshop.TryRestore(loaded.Value<string>()))
         {
             WinchCore.Log.Warn("[Drowned Ledger] Workshop save not bound to this profile; using session-only progress.");
             return false;

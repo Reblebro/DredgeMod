@@ -64,20 +64,50 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
     private bool TryMount(GameManager game, ModdedDock dock)
     {
         var slots=dock.dockPOI?.dockSlots;
-        if (slots==null || slots.Length!=1 || slots[0]==null) return false;
+        if (slots==null || slots.Length!=1 || slots[0]==null)
+        {
+            if (attempts==1) WinchCore.Log.Info("[Drowned Ledger] Last Light rock check: the dock slot was not ready.");
+            return false;
+        }
         mesh=LastLightTerrainPreview.ReadMesh();
-        if (!LastLightHeadlandPose.TryCreate(dock.transform.position,slots[0].position,
-                game.WaveController.WaterHeight,mesh.bounds,out var pose) || !pose.ClearOfSolids(NativeHullClearance.For(game.Player)) ||
-            LoadedHarvestSpots.Snapshot().Any(p=>!pose.ClearOfFish(p.transform.position))) return false;
-        var shader=Shader.Find("Universal Render Pipeline/Lit");
-        if (shader==null || !shader.isSupported) shader=Shader.Find("Standard");
-        if (shader==null || !shader.isSupported) return false;
-        material=new Material(shader){name="Last Light coastal shale",color=new Color(.29f,.34f,.32f)};
+        var clearance=NativeHullClearance.For(game.Player);
+        var fish=LoadedHarvestSpots.Snapshot();
+        var blocked=new System.Collections.Generic.SortedSet<int>();
+        var pose=default(LastLightHeadlandPose);
+        bool matched=false, validPose=false, fishConflict=false;
+        foreach(float size in new[] {1f,.88f,.76f})
+        {
+            if (!LastLightHeadlandPose.TryCreate(dock.transform.position,slots[0].position,
+                    game.WaveController.WaterHeight,mesh.bounds,out var sample,size)) continue;
+            validPose=true;
+            if (sample.Gap(slots[0].position)<5) continue;
+            // This call is restricted to the registered Last Light berth; our
+            // new rock may meet its own pier behind the native boat slot.
+            if (!sample.ClearOfSolids(clearance,blocked,dock.transform)) continue;
+            if (fish.Any(p=>!sample.ClearOfFish(p.transform.position))) { fishConflict=true; continue; }
+            pose=sample;
+            matched=true;
+            break;
+        }
+        if (!matched)
+        {
+            if (attempts==1)
+                WinchCore.Log.Info("[Drowned Ledger] Last Light rock check: native geometry="+validPose+
+                    "; hull verified="+(clearance!=null)+"; fish conflict="+fishConflict+
+                    "; blocking layers="+string.Join(",",blocked.Select(i=>$"{i}:{LayerMask.LayerToName(i)}"))+".");
+            return false;
+        }
+        material=RockMaterial(dock);
+        if (material==null)
+        {
+            if (attempts==1) WinchCore.Log.Warn("[Drowned Ledger] Last Light rock check: no supported shoreline material.");
+            return false;
+        }
         bluff=new GameObject("Drowned Ledger | Last Light headland");
         bluff.SetActive(false);
         bluff.transform.SetParent(transform,false);
         bluff.transform.SetPositionAndRotation(pose.Origin,pose.Rotation);
-        bluff.transform.localScale=Vector3.one*LastLightHeadlandPose.Scale;
+        bluff.transform.localScale=Vector3.one*pose.MeshScale;
         bluff.AddComponent<MeshFilter>().sharedMesh=mesh;
         bluff.AddComponent<MeshRenderer>().sharedMaterial=material;
         bool hasCollision = collisionRequested && TryAttachCollision(game,slots[0],pose);
@@ -87,7 +117,7 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         {
             var outward=slots[0].position-dock.transform.position;
             markers=LastLightLeadingLights.TryMount(bluff,slots[0].position,outward,
-                game.WaveController.WaterHeight,game.WaveController,out markerMesh);
+                game.WaveController.WaterHeight,game.WaveController,pose.MeshScale,material,out markerMesh);
         }
         catch (Exception ex)
         {
@@ -100,6 +130,35 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
             (hasCollision ? "shore collider attached; boat contact unverified." :
              collisionRequested ? "shore collision withheld; visual only." : "visual only."));
         return true;
+    }
+
+    private static Material RockMaterial(ModdedDock dock)
+    {
+        var shader=Shader.Find("Universal Render Pipeline/Lit");
+        if (shader==null || !shader.isSupported) shader=Shader.Find("Standard");
+        Material result;
+        if (shader!=null && shader.isSupported) result=new Material(shader);
+        else
+        {
+            // The retail player may strip generic shaders. Clone an already
+            // available, supported game material rather than editing it.
+            var rock=Resources.FindObjectsOfTypeAll<Material>().FirstOrDefault(m=>m!=null &&
+                m.shader!=null && m.shader.isSupported &&
+                (m.name.IndexOf("rock",StringComparison.OrdinalIgnoreCase)>=0 ||
+                 m.name.IndexOf("stone",StringComparison.OrdinalIgnoreCase)>=0 ||
+                 m.name.IndexOf("cliff",StringComparison.OrdinalIgnoreCase)>=0));
+            if (rock==null)
+                rock=dock.GetComponentsInChildren<MeshRenderer>(true)
+                    .SelectMany(r=>r.sharedMaterials).FirstOrDefault(m=>m!=null && m.shader!=null && m.shader.isSupported);
+            if (rock==null) return null;
+            result=new Material(rock);
+            WinchCore.Log.Info("[Drowned Ledger] Last Light rock used a supported native material.");
+        }
+        result.name="Last Light coastal shale";
+        var tint=new Color(.29f,.34f,.32f);
+        if (result.HasProperty("_Color")) result.SetColor("_Color",tint);
+        if (result.HasProperty("_BaseColor")) result.SetColor("_BaseColor",tint);
+        return result;
     }
 
     private bool TryAttachCollision(GameManager game, Transform slot, LastLightHeadlandPose pose)

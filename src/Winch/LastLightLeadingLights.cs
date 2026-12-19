@@ -13,7 +13,7 @@ internal static class LastLightLeadingLights
     private const float Rail = 3.5f;
 
     internal static Material TryMount(GameObject root, Vector3 slot, Vector3 outward,
-                                      float water, WaveController wave, out Mesh mesh)
+                                      float water, WaveController wave, float parentScale, Material fallback, out Mesh mesh)
     {
         mesh=null;
         outward.y=0;
@@ -37,13 +37,21 @@ internal static class LastLightLeadingLights
 
         var shader=Shader.Find("Universal Render Pipeline/Unlit");
         if (shader==null || !shader.isSupported) shader=Shader.Find("Unlit/Color");
-        if (shader==null || !shader.isSupported) return null;
+        bool ownUnlit=shader!=null && shader.isSupported;
+        if (!ownUnlit && (fallback==null || fallback.shader==null || !fallback.shader.isSupported))
+            return null;
 
         var tint=new Color(.95f,.64f,.23f);
-        var markerMaterial=new Material(shader){name="Last Light harbor amber"};
+        var markerMaterial=ownUnlit ? new Material(shader) : new Material(fallback);
+        markerMaterial.name="Last Light harbor amber";
         // URP uses BaseColor; the legacy fallback uses Color.
         if (markerMaterial.HasProperty("_BaseColor")) markerMaterial.SetColor("_BaseColor",tint);
         if (markerMaterial.HasProperty("_Color")) markerMaterial.SetColor("_Color",tint);
+        if (!ownUnlit && markerMaterial.HasProperty("_EmissionColor"))
+        {
+            markerMaterial.EnableKeyword("_EMISSION");
+            markerMaterial.SetColor("_EmissionColor",tint);
+        }
         var group=new GameObject("Last Light | channel lanterns");
         group.SetActive(false);
         group.transform.SetParent(root.transform,false);
@@ -65,7 +73,7 @@ internal static class LastLightLeadingLights
                 lamp.transform.position=point+Vector3.up*.52f;
                 lamp.transform.rotation=Quaternion.Euler(0,45,0);
                 // The island root uses the mesh scale. Preserve world size.
-                lamp.transform.localScale=new Vector3(.22f,.8f,.22f)/LastLightHeadlandPose.Scale;
+                lamp.transform.localScale=new Vector3(.22f,.8f,.22f)/parentScale;
                 lamp.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var renderer=lamp.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial=markerMaterial;

@@ -11,35 +11,42 @@ internal readonly struct LastLightHeadlandPose
 {
     internal const float Scale = .27f;
     internal readonly Vector3 Origin, Center, Half;
+    internal readonly float MeshScale;
     internal readonly Quaternion Rotation;
     private readonly Quaternion inverse;
 
-    private LastLightHeadlandPose(Vector3 origin, Quaternion rotation, Bounds bounds)
+    private LastLightHeadlandPose(Vector3 origin, Quaternion rotation, Bounds bounds, float meshScale)
     {
         Origin=origin;
+        MeshScale=meshScale;
         Rotation=rotation;
         inverse=Quaternion.Inverse(rotation);
-        Center=origin+rotation*(bounds.center*Scale);
-        Half=bounds.extents*Scale+new Vector3(.65f,.4f,.65f);
+        Center=origin+rotation*(bounds.center*meshScale);
+        Half=bounds.extents*meshScale+new Vector3(.65f,.4f,.65f);
     }
 
     internal static bool TryCreate(Vector3 dock, Vector3 slot, float water, Bounds bounds,
-                                   out LastLightHeadlandPose pose)
+                                   out LastLightHeadlandPose pose, float size=1f)
     {
         pose=default;
         var off=slot-dock;
         off.y=0;
-        if (!(off.sqrMagnitude>=9 && off.sqrMagnitude<=64) ||
+        if (!(size>=.72f && size<=1f) || !(off.sqrMagnitude>=9 && off.sqrMagnitude<=64) ||
             float.IsNaN(water) || float.IsInfinity(water)) return false;
         var outward=off.normalized;
         var origin=dock-outward*9f;
         origin.y=water;
-        pose=new LastLightHeadlandPose(origin,Quaternion.LookRotation(outward,Vector3.up),bounds);
+        var rotation=Quaternion.LookRotation(outward,Vector3.up);
+        float scaled=Scale*size;
+        // The smaller fallback fits wholly inside the sampled envelope.
+        origin+=rotation*(bounds.center*(Scale-scaled));
+        pose=new LastLightHeadlandPose(origin,rotation,bounds,scaled);
         return true;
     }
 
-    internal bool ClearOfSolids(NativeHullClearance clearance) =>
-        clearance != null && clearance.Clear(Center,Half,Rotation);
+    internal bool ClearOfSolids(NativeHullClearance clearance, System.Collections.Generic.ISet<int> blockedLayers=null,
+                                   Transform rearOfOwnedPier=null) =>
+        clearance != null && clearance.Clear(Center,Half,Rotation,blockedLayers,rearOfOwnedPier);
 
     internal bool ClearOfFish(Vector3 fish)
     {

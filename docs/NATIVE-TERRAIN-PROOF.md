@@ -332,3 +332,20 @@ traits. The read-only scout is restricted to a staged marker next to the
 copied executable. It can sample the current stock pontoon when launched
 in scout mode without enabling workshop writes. Rest, trade and saves
 still require native runtime verification.
+
+### Steam copied-save island test
+
+Register the two unique Last Light shore inventory grid keys using Winch's
+enum-holder registration before loading any related native assets. Do not
+borrow the existing Traveling Merchant grids. The shoreline may meet only
+the static foundation of its own authored pier behind the clear native slot;
+all unrelated hull-colliding obstacles still reject it. A smaller rock can
+fit wholly within the previously measured envelope. The retail renderer can
+strip generic shaders; the island may clone a supported in-game material
+without changing the original. Safe terrain keeps using the private save
+path witness, even if the optional saved chart cannot be attached.
+
+The first authorized Steam/Proton copied-save test registered the native
+dock and shoal, restored the workshop at rank zero, mounted the island
+mesh, and attached its native hull-layer collider. It did not demonstrate
+a sailed entrance, an actual collision, or use of the new services.

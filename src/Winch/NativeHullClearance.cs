@@ -33,12 +33,18 @@ internal sealed class NativeHullClearance
         return mask==0 ? null : new NativeHullClearance(boat.transform,mask);
     }
 
-    internal bool Clear(Vector3 center,Vector3 extent,Quaternion rotation,ISet<int> blockedLayers=null)
+    internal bool Clear(Vector3 center,Vector3 extent,Quaternion rotation,ISet<int> blockedLayers=null,
+                        Transform rearOfOwnedPier=null)
     {
         bool clear=true;
         foreach(var hit in Physics.OverlapBox(center,extent,rotation,worldMask,QueryTriggerInteraction.Ignore))
         {
             if (hit==null || hit.transform.IsChildOf(player)) continue;
+            // The newly authored pier's static foundation may meet its own
+            // island. The caller separately enforces an open native boat
+            // slot. Never skip a stock dock, loose body or unrelated solid.
+            if (rearOfOwnedPier!=null && hit.attachedRigidbody==null &&
+                hit.transform.IsChildOf(rearOfOwnedPier)) continue;
             clear=false;
             if (blockedLayers==null) return false;
             blockedLayers.Add(hit.gameObject.layer);
