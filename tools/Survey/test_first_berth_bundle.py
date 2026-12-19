@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from first_berth_bundle import bundle_bytes, WICKSPRAT, CHART_DESK, CHART_NODE, CHART_YARN, ENGINE_IDS, ENGINE_CATALOG, YARD_ID
+from first_berth_bundle import bundle_bytes, WICKSPRAT, CHART_DESK, CHART_NODE, CHART_YARN, ENGINE_IDS, ENGINE_CATALOG, ENGINE_PAIR_STOCK, YARD_ID
 from merchant_candidate import merchant
 from pier_candidate import DOCK_ID, pier_candidate
 from test_pier_candidate import RUN
@@ -69,7 +69,7 @@ class BerthBundle(unittest.TestCase):
         pilot=bundle_bytes(packet,NATIVE,CATALOG,engine_pilot=True)
         self.assertEqual(set(pilot)-set(normal),set(ENGINE_CATALOG))
         yard=f"Assets/Shops/{YARD_ID}.json"
-        self.assertEqual(json.loads(pilot[yard])["alwaysInStock"],["fixture-engine",ENGINE_IDS[0]])
+        self.assertEqual(json.loads(pilot[yard])["alwaysInStock"],["fixture-engine",ENGINE_PAIR_STOCK])
         self.assertEqual(json.loads(normal[yard])["alwaysInStock"],["fixture-engine"])
         for rank,(price,speed) in enumerate(((38,18),(38,19.542857),(38,20.7))):
             engine=json.loads(pilot[ENGINE_CATALOG[rank]])

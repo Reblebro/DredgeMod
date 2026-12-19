@@ -17,7 +17,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "Survey"))
 from first_berth_bundle import (
-    CATALOG, CHART_SOURCE, CHART_YARN, ENGINE_CATALOG, ENGINE_IDS, HARVEST, KEYS, WICKSPRAT, YARD_ID, bundle_bytes,
+    CATALOG, CHART_SOURCE, CHART_YARN, ENGINE_CATALOG, ENGINE_IDS, ENGINE_PAIR_STOCK, HARVEST, KEYS, WICKSPRAT, YARD_ID, bundle_bytes,
 )
 from auto_berth_seed import measured_auto_candidate
 from install_circuit_preview import running
@@ -86,8 +86,11 @@ def checked_archive(source):
             if any(payload[name] != plain(root/name).read_bytes() for name in ENGINE_CATALOG):
                 raise ValueError("Engine pilot differs from reviewed rank assets.")
             yard = json.loads(payload[f"Assets/Shops/{YARD_ID}.json"])["alwaysInStock"]
-            if yard.count(ENGINE_IDS[0])!=1 or any(i in yard for i in ENGINE_IDS[1:]):
-                raise ValueError("Only the starter engine may be sold.")
+            def item_id(row):
+                return row if isinstance(row,str) else row.get("itemData") if isinstance(row,dict) else None
+            engine_rows = [row for row in yard if item_id(row) in ENGINE_IDS] if isinstance(yard,list) else []
+            if engine_rows != [ENGINE_PAIR_STOCK]:
+                raise ValueError("Engine trial stock must be exactly two starters, with no ranked items for sale.")
         pool = json.loads(payload[f"Assets/POI/Harvest/{HARVEST}.json"])
         restock = proof.get("shoalRestock", "disabled")
         if (restock not in ("disabled","native-cadence") or

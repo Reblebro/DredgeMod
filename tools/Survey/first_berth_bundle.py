@@ -37,6 +37,7 @@ CATALOG = tuple(path for fish in FISH for path in (
 ))
 ENGINE_IDS = tuple("omnivareth.drownedledger.engine.lantern-piston.r"+str(rank) for rank in range(3))
 ENGINE_CATALOG = tuple(f"Assets/Items/Engines/{item}.json" for item in ENGINE_IDS)
+ENGINE_PAIR_STOCK = {"itemData": ENGINE_IDS[0], "count": 2, "chance": 1}
 NUM = r"([-+]?\d{1,6}\.\d{2})"
 SOUNDING = re.compile(
     rf"\[Drowned Ledger\] Berth sounding v1: dockX={NUM} dockZ={NUM} "
@@ -130,7 +131,9 @@ def bundle_bytes(review, log, catalog, renewable=False, engine_pilot=False):
         yard = assets[f"Assets/Shops/{YARD_ID}.json"]["alwaysInStock"]
         if any(i in yard for i in ENGINE_IDS):
             raise ValueError("Engine pilot already appears in reviewed native stock.")
-        yard.append(ENGINE_IDS[0])
+        # A merge needs two separate units. Winch's string shorthand
+        # defaults to one, so keep one stock row with an explicit count.
+        yard.append(dict(ENGINE_PAIR_STOCK))
     if any(not isinstance(localization.get(key), str) or not localization[key].strip() for key in labels):
         raise ValueError("Original ranked catch text is incomplete.")
     native_text = {key: localization[key] for key in sorted(labels)}
