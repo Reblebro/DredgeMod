@@ -94,16 +94,16 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
                     shorelineRejected++;
                     continue;
                 }
-                if (!HasOpenPassage(site,boat,(point,radius)=>
+                if (!TryOpenPassage(site,boat,(point,radius)=>
                     shore.Gap(World(point,water))<radius+1 ? Reading.Obstruction :
-                    Measure(game,point,radius,water,otherDocks,Array.Empty<Point>())))
+                    Measure(game,point,radius,water,otherDocks,Array.Empty<Point>()),out int bend))
                 {
                     passageRejected++;
                     continue;
                 }
                 found=true;
                 WinchCore.Log.Info(FormattableString.Invariant(
-                    $"[Drowned Ledger] Auto berth seed v3: pontoon={dock.Data.Id} pierX={pier.X:F2} pierZ={pier.Z:F2} boatX={boat.X:F2} boatZ={boat.Z:F2} dockX={site.Dock.X:F2} dockZ={site.Dock.Z:F2} berthX={site.Berth.X:F2} berthZ={site.Berth.Z:F2} fishX={site.Fish.X:F2} fishZ={site.Fish.Z:F2} waterY={water:F2} speaker={speaker.name} stock={string.Join(",",stock)}; copied-save trial only."));
+                    $"[Drowned Ledger] Auto berth seed v3: pontoon={dock.Data.Id} pierX={pier.X:F2} pierZ={pier.Z:F2} boatX={boat.X:F2} boatZ={boat.Z:F2} dockX={site.Dock.X:F2} dockZ={site.Dock.Z:F2} berthX={site.Berth.X:F2} berthZ={site.Berth.Z:F2} fishX={site.Fish.X:F2} fishZ={site.Fish.Z:F2} waterY={water:F2} speaker={speaker.name} stock={string.Join(",",stock)} bend={bend}; copied-save trial only."));
                 yield break;
             }
             WinchCore.Log.Info($"[Drowned Ledger] Auto berth: no candidate (depth={counts[1]}, obstruction={counts[2]}, existing dock or fishing spot={counts[3]}, island footprint={shorelineRejected}, pontoon passage={passageRejected}). No dock placed.");

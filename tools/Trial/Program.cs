@@ -86,14 +86,16 @@ internal static class Program
         var sideAxis = new PontoonBerthSearch.Point(-routeSite.Outward.Z,routeSite.Outward.X);
         var harborWall = waterStart.Offset(sideAxis,8);
         var westReef = waterStart.Offset(sideAxis,-8);
-        Demand(PontoonBerthSearch.HasOpenPassage(routeSite,routeAnchor,(p,r) => PontoonBerthSearch.Reading.Clear),
+        Demand(PontoonBerthSearch.TryOpenPassage(routeSite,routeAnchor,(p,r) => PontoonBerthSearch.Reading.Clear,out int firstSide) && firstSide==1,
             "Continuous sampled corridor can connect the stock pontoon to the island entrance");
-        Demand(PontoonBerthSearch.HasOpenPassage(routeSite,routeAnchor,(p,r) =>
-            p.Distance(harborWall)<r ? PontoonBerthSearch.Reading.Obstruction : PontoonBerthSearch.Reading.Clear),
+        Demand(PontoonBerthSearch.TryOpenPassage(routeSite,routeAnchor,(p,r) =>
+            p.Distance(harborWall)<r ? PontoonBerthSearch.Reading.Obstruction : PontoonBerthSearch.Reading.Clear,
+            out int otherSide) && otherSide==-1,
             "One obstructed side uses the other measured route");
-        Demand(!PontoonBerthSearch.HasOpenPassage(routeSite,routeAnchor,(p,r) =>
+        Demand(!PontoonBerthSearch.TryOpenPassage(routeSite,routeAnchor,(p,r) =>
             p.Distance(harborWall)<r || p.Distance(westReef)<r ?
-            PontoonBerthSearch.Reading.Obstruction : PontoonBerthSearch.Reading.Clear),
+            PontoonBerthSearch.Reading.Obstruction : PontoonBerthSearch.Reading.Clear,
+            out int noSide) && noSide==0,
             "A clear entrance alone cannot certify the island when both passages are blocked");
         CheckBerthSaveIdentity();
         Demand(HeadlandCollisionRule.CanAttach(7,8,true,false,16,5),"clear isolated headland accepts contact rehearsal");

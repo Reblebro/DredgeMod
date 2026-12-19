@@ -18,9 +18,9 @@ class StageLocalPontoon(unittest.TestCase):
         self.f.setUp()
         self.log = self.f.game / "Logs/latest.log"
         self.log.parent.mkdir()
-        self.seed = seed_fixture.PontoonSeed().fixture()
+        self.seed = seed_fixture.PontoonSeed().fixture(bend=1)
         self.log.write_text("UNRELATED PRIVATE LOG LINE\n" + self.seed)
-        self.f.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj-AutomaticBerthSearch-NativeShoalProgression-NativeLastLightLandfall-NativeChartDesk")
+        self.f.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj-AutomaticBerthSearch-NativeShoalProgression-NativeLastLightLandfall-NativeChartDesk-TryOpenPassage")
 
     def prepare(self):
         f = self.f
@@ -36,6 +36,9 @@ class StageLocalPontoon(unittest.TestCase):
         record = json.loads((f.output/"REHEARSAL.json").read_text())
         self.assertEqual(record["candidateSource"], "local-stock-pontoon")
         self.assertEqual(record["shoalRestock"],"native-cadence")
+        self.assertEqual(record["approach"]["status"], "measured-water-corridor-not-sailed")
+        self.assertEqual(record["approach"]["fromPontoon"], "dock.pontoon-fixture")
+        self.assertEqual(len(record["approach"]["waypoints"]), 5)
         self.assertEqual(record["isolatedRuntimeFlags"]["DROWNED_LEDGER_BERTH_TERRAIN"],"1")
         self.assertNotIn("DROWNED_LEDGER_AUTO_BERTH",record["isolatedRuntimeFlags"])
         native, = (f.output/"game/Mods").glob("*/Assets/POI/Dock/*berth.json")
@@ -47,6 +50,12 @@ class StageLocalPontoon(unittest.TestCase):
         self.assertIn("UNRELATED", self.log.read_text())
         self.assertEqual((f.saves/"dredge-save0.bin").read_bytes(),b"original")
         self.assertEqual(list((f.game/"Mods").iterdir()),[f.game/"Mods/previous"])
+
+    def test_older_seed_cannot_stage_without_a_corridor(self):
+        self.log.write_text(seed_fixture.PontoonSeed().fixture())
+        with self.assertRaisesRegex(ValueError, "No measured bypass passage"):
+            self.prepare()
+        self.assertFalse(self.f.output.exists())
 
     def test_rejects_invalid_or_stale_log_without_output(self):
         self.log.write_text(self.seed + "[Drowned Ledger] Survey inactive. Missing DLC.\n")

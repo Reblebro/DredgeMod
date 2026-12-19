@@ -8,15 +8,16 @@ from test_first_berth_bundle import CATALOG
 
 
 class PontoonSeed(unittest.TestCase):
-    def fixture(self, angle=35):
+    def fixture(self, angle=35, bend=None):
         a=radians(angle)
         x,z=106+23*cos(a),200+23*sin(a)
         sx,sz=x+5*cos(a),z+5*sin(a)
         fx,fz=sx-10*sin(a),sz+10*cos(a)
+        route = "" if bend is None else f" bend={bend}"
         return (f"{DLC}\n[Drowned Ledger] Auto berth seed v3: pontoon=dock.pontoon-fixture "
                 f"pierX=100.00 pierZ=200.00 boatX=106.00 boatZ=200.00 dockX={x:.2f} dockZ={z:.2f} "
                 f"berthX={sx:.2f} berthZ={sz:.2f} fishX={fx:.2f} fishZ={fz:.2f} waterY=0.25 "
-                "speaker=fixture-traveler stock=fixture-engine,fixture-rod; copied-save trial only.\n")
+                f"speaker=fixture-traveler stock=fixture-engine,fixture-rod{route}; copied-save trial only.\n")
 
     def test_dual_native_assets(self):
         log=self.fixture()
@@ -29,6 +30,17 @@ class PontoonSeed(unittest.TestCase):
         self.assertEqual(dock["dockSlots"][0]["position"]["x"],5)
         self.assertEqual({dock[k][0]["speakerData"] for k in
                           ("markets","shipyards","upgraders")},{"fixture-traveler"})
+
+    def test_copies_only_the_sampled_side_and_never_labels_it_sailed(self):
+        left = measured_auto_candidate(self.fixture(bend=1),require_passage=True)["approach"]
+        right = measured_auto_candidate(self.fixture(bend=-1),require_passage=True)["approach"]
+        self.assertEqual(left["waypoints"][0],right["waypoints"][0])
+        self.assertNotEqual(left["waypoints"][1],right["waypoints"][1])
+        self.assertEqual(left["waypoints"][-1],right["waypoints"][-1])
+        self.assertIn("not-sailed", left["status"])
+        self.assertLess(left["distanceFromOpenWater"], 90)
+        with self.assertRaises(ValueError):
+            measured_auto_candidate(self.fixture(bend=0),require_passage=True)
 
     def test_refuses_stale_arbitrary_duplicate_and_tampered(self):
         log=self.fixture()

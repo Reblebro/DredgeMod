@@ -46,8 +46,9 @@ internal static class PontoonBerthSearch
     // A measured water corridor between the already-working pontoon and
     // the proposed approach. Start outside the moored hull; actual departure
     // and docking still need a live boat. Try either side around the island.
-    internal static bool HasOpenPassage(Candidate site, Point stockSlot, Func<Point,double,Reading> sample)
+    internal static bool TryOpenPassage(Candidate site, Point stockSlot, Func<Point,double,Reading> sample, out int bend)
     {
+        bend=0;
         var start=stockSlot.Offset(site.Outward,7);
         foreach (var turn in new[] {14.0,-14.0})
         {
@@ -69,7 +70,7 @@ internal static class PontoonBerthSearch
                     break;
                 }
             }
-            if (clear) return true;
+            if (clear) { bend=turn>0 ? 1 : -1; return true; }
         }
         return false;
     }

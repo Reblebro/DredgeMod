@@ -301,3 +301,10 @@ leave without spending, repeat confirmation, and saving/reopening the chart.
 A chart purchase is only paid after the native shoal accepts the new fish.
 If the pool is unavailable or the new fish does not resolve, verify both the
 credit balance and the prior catch remain unchanged.
+
+For an automatic pontoon test, the local staged receipt also records the
+successful side of the bypass, reconstructs five ordered world X/Z waypoints
+from open water to the berth, and reports the route length in game units.
+The receipt explicitly says the corridor was sampled, **not sailed**. An old
+dock-only automatic seed remains readable for analysis but cannot stage the
+local rehearsal. The live session log never leaves the testing machine.

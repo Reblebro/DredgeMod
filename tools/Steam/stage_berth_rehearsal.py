@@ -135,7 +135,7 @@ def local_candidate(game):
     if len(raw) > MAX_ASSET:
         raise ValueError("The Winch session log exceeds the local processing limit.")
     log = raw.decode("utf-8-sig", errors="replace")
-    review = measured_auto_candidate(log)
+    review = measured_auto_candidate(log, require_passage=True)
     catalog = Path(__file__).resolve().parents[2] / "content" / "native-catalog"
     data = bundle_bytes(review, log, catalog, renewable=True)
     archive = io.BytesIO()
@@ -143,7 +143,9 @@ def local_candidate(game):
         for name, contents in sorted(data.items()):
             z.writestr(name, contents)
     archive.seek(0)
-    return checked_archive(archive)
+    payload, proof = checked_archive(archive)
+    proof["approach"] = review["approach"]
+    return payload, proof
 
 
 def stage(game, saves, bundle, assembly, assembly_sha, output):
@@ -171,7 +173,7 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
     if bundle is None:
         if running():
             raise ValueError("Close DREDGE before copying its save.")
-        if b"AutomaticBerthSearch" not in dll or b"NativeShoalProgression" not in dll:
+        if b"AutomaticBerthSearch" not in dll or b"NativeShoalProgression" not in dll or b"TryOpenPassage" not in dll:
             raise ValueError("Local pontoon staging requires the current automatic-berth review assembly.")
         payload, proof = local_candidate(game)
     else:
@@ -222,6 +224,8 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
             "nativeSaveRouting": "unverified",
             "remaining":"Launch only in a separate copied-save runtime, with cloud saves off.",
         }
+        if bundle is None:
+            record["approach"] = proof["approach"]
         (scratch / "REHEARSAL.json").write_text(json.dumps(record, indent=2) + "\n")
         if bundle is None and running():
             raise ValueError("DREDGE started while files were copied. No rehearsal was published.")
