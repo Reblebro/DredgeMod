@@ -23,6 +23,23 @@ internal static class CatchWorkshopTrial
         check(w.RecordFish(24) && w.Pending == 16, "Same fish earns more after the merge");
         check(w.RecordFish(decimal.MaxValue) && w.Pending < 100, "Unusually valuable fish cannot blow up report credits");
         check(new CatchWorkshop().Credits == 0, "New loaded session is isolated from earlier workshop");
+        var harbor = new CatchWorkshop();
+        for (int batch = 0; batch < 2; batch++)
+        {
+            check(harbor.RecordFish(45) && harbor.RecordFish(45) && harbor.TurnIn(true),
+                "Two native starter catches fund the ledger; a renewed shoal supplies the next two");
+        }
+        check(harbor.Credits == 68 && !harbor.BuyChartUpgrade(false) &&
+            harbor.BuyChartUpgrade(true) && harbor.Credits == 13 && harbor.ChartRank == 1,
+            "Four Last Light Wicksprat reports pay for the Brassfin chart, only at the allowed berth");
+        for (int i = 0; i < 8; i++)
+        {
+            check(harbor.RecordFish(58), "Native Brassfin report accepted");
+            if ((i + 1) % 2 == 0) check(harbor.TurnIn(true), "Reports turn in exactly once per run");
+        }
+        check(harbor.Credits == 165 && harbor.BuyChartUpgrade(true) && harbor.ChartRank == 2 &&
+            harbor.Credits == 5 && !harbor.BuyChartUpgrade(true),
+            "Brassfin reports unlock the night chart with no repeat charge");
         var chart = new CatchWorkshop();
         check(chart.SoundingRange == 85 && chart.SoundingValueCeiling == 30 &&
               !chart.BuyChartUpgrade(true), "Unpaid chart stays in the shallows");

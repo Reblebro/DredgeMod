@@ -1,6 +1,7 @@
 #if LAST_LIGHT_TERRAIN_DEV
 using System;
 using System.Linq;
+using UnityEngine;
 using Winch.Core;
 using Winch.Util;
 
@@ -10,6 +11,19 @@ namespace DrownedLedger;
 // service readiness; does not force a dock, save, rest, or purchase.
 internal static class IslandBerthCheck
 {
+    internal const string LastLightDock = "omnivareth.drownedledger.lastlight.berth";
+
+    internal static bool AtLastLight(GameManager game)
+    {
+        var player = game?.Player;
+        if (player == null || !player.IsDocked) return false;
+        var dock = DockUtil.GetModdedDock(LastLightDock);
+        if (dock == null || !dock.gameObject.activeInHierarchy || !dock.gameObject.scene.isLoaded) return false;
+        var slots = dock.dockPOI?.dockSlots;
+        if (slots == null || slots.Length != 1 || slots[0] == null) return false;
+        return Vector3.Distance(player.transform.position, slots[0].position) <= 4;
+    }
+
     internal static bool Ready(Dock dock, SpeakerData originalMerchant)
     {
         if (originalMerchant == null || dock == null || dock.Data == null || !dock.gameObject.scene.isLoaded)

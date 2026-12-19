@@ -12,6 +12,30 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
     private bool visible, started, hooked;
     private string status = "";
     private bool savesLedger;
+#if LAST_LIGHT_TERRAIN_DEV
+    private bool nativeShoalLedger;
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<SpatialItemInstance, object>
+        journaled = new System.Runtime.CompilerServices.ConditionalWeakTable<SpatialItemInstance, object>();
+
+    internal void EnableNativeShoalLedger()
+    {
+        if (nativeShoalLedger) return;
+        nativeShoalLedger = true;
+        DredgeEvent.OnPOIHarvested += JournalShoalCatch;
+    }
+
+    private void JournalShoalCatch(HarvestPOI poi, SpatialItemInstance item)
+    {
+        if (gate == null || !gate().Open || !RankedFishingGround.IsOwnCatch(poi,item) ||
+            journaled.TryGetValue(item,out _)) return;
+        var game = GameManager.Instance;
+        var fish = game?.ItemManager?.GetItemDataById<FishItemData>(item.id);
+        if (fish == null || !ReferenceEquals(fish,Winch.Util.ItemUtil.GetModdedItemData(item.id)) ||
+            !workshop.RecordFish(fish.value)) return;
+        journaled.Add(item,new object());
+        status = "Last Light catch recorded. Sell the fish normally or keep it.";
+    }
+#endif
 
     internal void Bind(Func<DlcGate> check)
     {
@@ -23,6 +47,10 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
     internal void Stop()
     {
         if (hooked) DredgeEvent.OnFishCaught -= FishCaught;
+#if LAST_LIGHT_TERRAIN_DEV
+        if (nativeShoalLedger) DredgeEvent.OnPOIHarvested -= JournalShoalCatch;
+        nativeShoalLedger = false;
+#endif
         hooked = visible = started = false;
         gate = null;
     }
@@ -45,6 +73,9 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
 
     private void FishCaught(SpatialItemInstance item)
     {
+#if LAST_LIGHT_TERRAIN_DEV
+        if (nativeShoalLedger) return; // Native POI event owns this catch; never count it twice.
+#endif
         if (!started || gate == null || item == null || string.IsNullOrWhiteSpace(item.id) || !gate().Open) return;
         var manager = GameManager.Instance;
         var fish = manager == null || manager.ItemManager == null ? null :
@@ -59,6 +90,14 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
     {
         var game = GameManager.Instance;
         return game != null && game.Player != null && game.Player.IsDocked;
+    }
+
+    private bool CanStudyChart()
+    {
+#if LAST_LIGHT_TERRAIN_DEV
+        if (nativeShoalLedger) return IslandBerthCheck.AtLastLight(GameManager.Instance);
+#endif
+        return Docked();
     }
 
     private void OnGUI()
@@ -84,10 +123,25 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
         if (HarborLedgerSkin.Choice($"Merge sorting trays  ·  {workshop.MergeCost} credits", docked && workshop.OwnsSpare && workshop.Credits >= workshop.MergeCost) &&
             gate().Open && workshop.MergeTray(Docked()))
             status = "Trays merged. Future catch reports are worth more.";
-        if (HarborLedgerSkin.Choice(workshop.ChartRank >= 2 ? "Fishing chart fully studied" : $"Study deeper fishing grounds  ·  {workshop.ChartCost} credits",
-              docked && workshop.ChartRank < 2 && workshop.Credits >= workshop.ChartCost) &&
-            gate().Open && workshop.BuyChartUpgrade(Docked()))
-            status = "Chart improved. F6 now lists farther and more valuable known fish.";
+        string chartOffer = $"Study deeper fishing grounds  ·  {workshop.ChartCost} credits";
+        string upgraded = "Chart improved. F6 now lists farther and more valuable known fish.";
+#if LAST_LIGHT_TERRAIN_DEV
+        if (nativeShoalLedger)
+        {
+            chartOffer = workshop.ChartRank == 0 ?
+                $"Chart Brassfin waters  ·  {workshop.ChartCost} credits" :
+                $"Chart night waters for Wake Eel  ·  {workshop.ChartCost} credits";
+            upgraded = "Last Light shoal chart improved. Check the active catch in F6.";
+        }
+#endif
+        if (HarborLedgerSkin.Choice(workshop.ChartRank >= 2 ? "Fishing chart fully studied" : chartOffer,
+              docked && CanStudyChart() && workshop.ChartRank < 2 && workshop.Credits >= workshop.ChartCost) &&
+            gate().Open && workshop.BuyChartUpgrade(CanStudyChart()))
+            status = upgraded;
+#if LAST_LIGHT_TERRAIN_DEV
+        if (nativeShoalLedger && docked && !CanStudyChart())
+            HarborLedgerSkin.Note("Bring the chart to Last Light to upgrade this shoal.");
+#endif
         HarborLedgerSkin.Note(!docked ? "Dock to turn in your log or upgrade." : status);
         HarborLedgerSkin.Note(savesLedger ? "Workshop progress follows your next game save. Native wallet untouched." :
             "This ledger is for the current voyage. It does not spend your native wallet.");

@@ -17,6 +17,12 @@ internal sealed class RankedFishingGround
     private HarvestPOIDataModel target;
     private List<HarvestableItemData> originalDay, originalNight, activeDay, activeNight;
     private bool originalTimed, activeTimed;
+    internal static bool IsOwnCatch(HarvestPOI poi, SpatialItemInstance item)
+    {
+        if (poi == null || item == null || poi.IsDredgePOI || poi.IsCrabPotPOI || poi.IsBaitPOI ||
+            !string.Equals(poi.Harvestable?.GetId(), Shoal, StringComparison.Ordinal)) return false;
+        return item.id == Starter || item.id == Prefix+"brassfin" || item.id == Prefix+"wake-eel";
+    }
     public string UpgradeName { get; private set; }
     public Vector3 Position { get; private set; }
 
@@ -87,7 +93,8 @@ internal sealed class RankedFishingGround
             !(day ? f.day : f.night) || !f.id.StartsWith(Prefix, StringComparison.Ordinal)) return null;
         var label = f.itemNameKey?.GetLocalizedString() ?? f.id;
         if (string.IsNullOrWhiteSpace(label)) label = f.id;
-        return FormattableString.Invariant($"Last Light: {label} · value {f.value:0.##} · {distance:F0} units");
+        var offset = at - boat;
+        return FormattableString.Invariant($"Last Light: {label} · value {f.value:0.##} · {distance:F0} units · X {offset.x:+0;-0;0}, Z {offset.z:+0;-0;0}");
     }
 
     private static bool IsStarter(List<HarvestableItemData> items) =>

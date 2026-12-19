@@ -253,3 +253,11 @@ The renewable shoal and shared merchant data are validated as part of the
 bundle. It neither installs into Steam nor launches the copy. Keep live saves,
 logs, and Steam Cloud out of the isolated runtime. The copy and its receipt are
 not proof of launch or gameplay.
+
+In the copied-save ranked-shoal mode, native rod catches from the authored
+Last Light shoal feed the ledger immediately, even before the player opens it.
+Other catches do not count in this mode. The fish remain in the native hold
+for sale to the Traveling Merchant. F4 lets the player turn in reports and
+buy named Brassfin and Wake Eel chart tiers at the Last Light berth only; F6
+shows the current shoal catch and offset. This does not credit cash directly
+or modify the base-game wallet, inventory, or a vanilla fish pool.

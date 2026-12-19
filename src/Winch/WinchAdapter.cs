@@ -100,6 +100,7 @@ public static class WinchAdapter
             {
                 nativeShoal = obj.AddComponent<NativeShoalProgression>();
                 nativeShoal.Bind(catchWorkshop.Workshop, CheckStore);
+                catchWorkshop.EnableNativeShoalLedger();
             }
         }
 #endif
