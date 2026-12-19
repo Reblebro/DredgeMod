@@ -67,7 +67,7 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         if (slots==null || slots.Length!=1 || slots[0]==null) return false;
         mesh=LastLightTerrainPreview.ReadMesh();
         if (!LastLightHeadlandPose.TryCreate(dock.transform.position,slots[0].position,
-                game.WaveController.WaterHeight,mesh.bounds,out var pose) || !pose.ClearOfSolids() ||
+                game.WaveController.WaterHeight,mesh.bounds,out var pose) || !pose.ClearOfSolids(NativeHullClearance.For(game.Player)) ||
             LoadedHarvestSpots.Snapshot().Any(p=>!pose.ClearOfFish(p.transform.position))) return false;
         var shader=Shader.Find("Universal Render Pipeline/Lit");
         if (shader==null || !shader.isSupported) shader=Shader.Find("Standard");

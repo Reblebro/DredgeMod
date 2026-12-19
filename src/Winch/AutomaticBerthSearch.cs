@@ -83,6 +83,13 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
             var otherDocks=baseDocks.Where(p=>p.Distance(pier)>.01).ToArray();
             var fishSpots=LoadedHarvestSpots.Snapshot().Select(p=>Flat(p.transform.position))
                 .Where(p=>p.Finite).ToArray();
+            var clearance=NativeHullClearance.For(game.Player);
+            if (clearance==null)
+            {
+                WinchCore.Log.Info("[Drowned Ledger] Auto berth: could not verify the active native hull collision matrix.");
+                yield break;
+            }
+            var blockedLayers=new SortedSet<int>();
             island=LastLightTerrainPreview.ReadMesh();
             int shorelineRejected=0, passageRejected=0;
             var counts=new int[4];
@@ -93,14 +100,14 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
                     boat.Distance(Flat(game.Player.transform.position)) > 1 ||
                     SceneManager.GetActiveScene().handle != scene || !gate().Open) yield break;
                 float water=game.WaveController.WaterHeight;
-                var verdict=Inspect(site,(point,radius)=>Measure(game,point,radius,water,baseDocks,fishSpots));
+                var verdict=Inspect(site,(point,radius)=>Measure(game,point,radius,water,baseDocks,fishSpots,clearance,blockedLayers));
                 counts[(int)verdict]++;
                 if(verdict!=Reading.Clear) continue;
                 // Reject a berth if its actual island would be withheld after
                 // loading. Dock and shoal alone are not a visitable island.
                 var slot=World(site.Berth,water);
                 if (!LastLightHeadlandPose.TryCreate(World(site.Dock,water),slot,water,island.bounds,out var shore) ||
-                    !shore.ClearOfSolids() || !shore.ClearOfFish(World(site.Fish,water)) ||
+                    !shore.ClearOfSolids(clearance) || !shore.ClearOfFish(World(site.Fish,water)) ||
                     fishSpots.Any(p=>!shore.ClearOfFish(World(p,water))) ||
                     !shore.HasNativeCollisionRoom(game,slot,out _))
                 {
@@ -109,7 +116,7 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
                 }
                 if (!TryOpenPassage(site,boat,(point,radius)=>
                     shore.Gap(World(point,water))<radius+1 ? Reading.Obstruction :
-                    Measure(game,point,radius,water,otherDocks,Array.Empty<Point>()),out int bend))
+                    Measure(game,point,radius,water,otherDocks,Array.Empty<Point>(),clearance,blockedLayers),out int bend))
                 {
                     passageRejected++;
                     continue;
@@ -119,6 +126,9 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
                     $"[Drowned Ledger] Auto berth seed v3: pontoon={dock.Data.Id} pierX={pier.X:F2} pierZ={pier.Z:F2} boatX={boat.X:F2} boatZ={boat.Z:F2} dockX={site.Dock.X:F2} dockZ={site.Dock.Z:F2} berthX={site.Berth.X:F2} berthZ={site.Berth.Z:F2} fishX={site.Fish.X:F2} fishZ={site.Fish.Z:F2} waterY={water:F2} speaker={speaker.name} stock={string.Join(",",stock)} bend={bend}; copied-save trial only."));
                 yield break;
             }
+            if (blockedLayers.Count>0)
+                WinchCore.Log.Info("[Drowned Ledger] Auto berth native blocking layers: "+
+                    string.Join(",",blockedLayers.Select(i=>$"{i}:{LayerMask.LayerToName(i)}")));
             WinchCore.Log.Info($"[Drowned Ledger] Auto berth: no candidate (depth={counts[1]}, obstruction={counts[2]}, existing dock or fishing spot={counts[3]}, island footprint={shorelineRejected}, pontoon passage={passageRejected}). No dock placed.");
         }
         finally
@@ -129,7 +139,7 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
     }
 
     private static Reading Measure(GameManager game, Point point, double radius, float water,
-                                   Point[] docks, Point[] fish)
+                                   Point[] docks, Point[] fish, NativeHullClearance clearance, ISet<int> blockedLayers)
     {
         if (float.IsNaN(water) || float.IsInfinity(water)) return Reading.NoDepth;
         if (docks.Any(p=>p.Distance(point)<12+radius) ||
@@ -141,9 +151,8 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
             var depth=game.WaveController.SampleWaterDepthAtPosition(p3+offset);
             if(float.IsNaN(depth) || float.IsInfinity(depth) || depth<=0) return Reading.NoDepth;
         }
-        return Physics.CheckBox(p3+Vector3.up*.4f,new Vector3((float)radius,.7f,(float)radius),
-            Quaternion.identity,Physics.AllLayers,QueryTriggerInteraction.Ignore) ?
-            Reading.Obstruction : Reading.Clear;
+        return clearance.Clear(p3+Vector3.up*.4f,new Vector3((float)radius,.7f,(float)radius),
+            Quaternion.identity,blockedLayers) ? Reading.Clear : Reading.Obstruction;
     }
 }
 #endif

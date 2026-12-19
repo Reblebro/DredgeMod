@@ -38,8 +38,8 @@ internal readonly struct LastLightHeadlandPose
         return true;
     }
 
-    internal bool ClearOfSolids() => !Physics.CheckBox(Center,Half,Rotation,
-        Physics.AllLayers,QueryTriggerInteraction.Ignore);
+    internal bool ClearOfSolids(NativeHullClearance clearance) =>
+        clearance != null && clearance.Clear(Center,Half,Rotation);
 
     internal bool ClearOfFish(Vector3 fish)
     {
