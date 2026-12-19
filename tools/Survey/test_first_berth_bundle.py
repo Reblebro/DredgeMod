@@ -39,6 +39,12 @@ class BerthBundle(unittest.TestCase):
         dock_file = f"Assets/POI/Dock/{DOCK_ID}.json"
         dock = json.loads(output[dock_file])
         desk, = dock.pop("characters")
+        self.assertEqual(desk["screenPosition"], {"x": -365, "y": -285})
+        self.assertTrue(desk["useFixedScreenPosition"])
+        for key, x, y in (("markets", -365, -175), ("shipyards", 365, -175), ("upgraders", 365, -285)):
+            destination, = dock[key]
+            self.assertIs(destination.pop("useFixedScreenPosition"), True)
+            self.assertEqual(destination.pop("screenPosition"), {"x": x, "y": y})
         self.assertEqual(dock, packet["assets"][dock_file])
         self.assertEqual(desk["id"], CHART_DESK)
         self.assertEqual(desk["speakerData"], dock["markets"][0]["speakerData"])

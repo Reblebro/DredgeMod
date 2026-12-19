@@ -118,6 +118,17 @@ def bundle_bytes(review, log, catalog, renewable=False):
         "position": v(.7, 1.1, 1.75), "vCam": v(5, 3.1, 4.4), "lookAtTarget": v(0, .4, 0),
         "isIndoors": False, "icon": "FishIcon",
     }]
+    # Use the stock fixed-position destination buttons. Only change canvas
+    # anchors; physical dock location, presentation cameras and service
+    # identities remain those in the measured authored berth.
+    for destination, x, y in (
+        (dock["markets"][0], -365, -175),
+        (dock["shipyards"][0], 365, -175),
+        (dock["characters"][0], -365, -285),
+        (dock["upgraders"][0], 365, -285),
+    ):
+        destination["useFixedScreenPosition"] = True
+        destination["screenPosition"] = {"x": x, "y": y}
     assets["Assets/Localization/en.json"][CHART_DESK+".name"] = "Chart Desk"
     localization = json.loads((catalog/"Assets/Localization/en.json").read_text())
     labels = {fish + "." + key for fish in FISH for key in ("name", "desc")}
