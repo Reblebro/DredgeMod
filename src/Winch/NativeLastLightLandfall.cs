@@ -17,8 +17,9 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
     private GameObject bluff;
     private Mesh mesh, markerMesh;
     private Material material, markers;
-    private int scene, attempts;
-    private bool collisionRequested;
+    private int scene, attempts, collisionRetries;
+    private bool collisionRequested, collisionDeferred;
+    private LastLightHeadlandPose mountedPose;
     private float next;
     internal void Bind(Func<DlcGate> ownership, bool enableCollision)
     { gate=ownership; collisionRequested=enableCollision; }
@@ -31,6 +32,8 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         if (material != null) { Destroy(material); material=null; }
         if (markers != null) { Destroy(markers); markers=null; }
         if (markerMesh != null) { Destroy(markerMesh); markerMesh=null; }
+        collisionDeferred=false;
+        collisionRetries=0;
     }
 
     private void Update()
@@ -40,12 +43,17 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         if (!gate().Open) { Stop(); return; }
         int handle=SceneManager.GetActiveScene().handle;
         if (scene!=handle) { Clear(); scene=handle; attempts=0; }
-        if (bluff!=null || attempts>=4) return;
+        if (bluff==null && attempts>=4) return;
         var game=GameManager.Instance;
         var dock=DockUtil.GetModdedDock(IslandBerthCheck.LastLightDock);
         if (game?.Player==null || game.WaveController==null || dock==null ||
             !dock.gameObject.activeInHierarchy || !dock.gameObject.scene.isLoaded ||
             (game.Player.transform.position-dock.transform.position).sqrMagnitude>150*150) return;
+        if (bluff!=null)
+        {
+            if (collisionDeferred && !game.Player.IsDocked) RetryCollision(game,dock);
+            return;
+        }
         attempts++;
         try
         {
@@ -110,7 +118,9 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         bluff.transform.localScale=Vector3.one*pose.MeshScale;
         bluff.AddComponent<MeshFilter>().sharedMesh=mesh;
         bluff.AddComponent<MeshRenderer>().sharedMaterial=material;
-        bool hasCollision = collisionRequested && TryAttachCollision(game,slots[0],pose);
+        bool hasCollision = collisionRequested && !game.Player.IsDocked && TryAttachCollision(game,slots[0],pose);
+        collisionDeferred=collisionRequested && !hasCollision;
+        mountedPose=pose;
         // The lane markers are optional. Never remove a successfully
         // placed headland because a harbor light could not be created.
         try
@@ -128,8 +138,33 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
             WinchCore.Log.Info("[Drowned Ledger] Six non-colliding channel lanterns marked the local Last Light entrance.");
         WinchCore.Log.Info("[Drowned Ledger] Last Light headland mounted behind native berth; " +
             (hasCollision ? "shore collider attached; boat contact unverified." :
-             collisionRequested ? "shore collision withheld; visual only." : "visual only."));
+             collisionRequested ? "shore collision deferred until the boat is underway and the footprint is clear." : "visual only."));
         return true;
+    }
+
+    private void RetryCollision(GameManager game, ModdedDock dock)
+    {
+        // Recheck the cached footprint against today's hull and native geometry.
+        // Never switch on a mesh under a docked boat, occupied water or a
+        // newly loaded fishing spot. Unchanged retries are bounded.
+        if (++collisionRetries>=24) collisionDeferred=false;
+        try
+        {
+            var slots=dock.dockPOI?.dockSlots;
+            if (slots==null || slots.Length!=1 || slots[0]==null) return;
+            var clearance=NativeHullClearance.For(game.Player);
+            if (clearance==null || !mountedPose.ClearOfSolids(clearance,null,dock.transform) ||
+                LoadedHarvestSpots.Snapshot().Any(spot=>!mountedPose.ClearOfFish(spot.transform.position)))
+                return;
+            if (!TryAttachCollision(game,slots[0],mountedPose)) return;
+            collisionDeferred=false;
+            WinchCore.Log.Info("[Drowned Ledger] Last Light shore collider attached after departure and live clearance; boat contact unverified.");
+        }
+        catch(Exception ex)
+        {
+            collisionDeferred=false;
+            WinchCore.Log.Warn("[Drowned Ledger] Last Light shores remain visual only: "+ex.GetType().Name);
+        }
     }
 
     private static Material RockMaterial(ModdedDock dock)
