@@ -19,6 +19,8 @@ internal static class NativeChartDesk
 
     internal static void Install()
     {
+        try { NativeWorkshopLineBridge.Install(); }
+        catch (System.Exception ex) { Winch.Core.WinchCore.Log.Warn("[Drowned Ledger] Workshop bridge unavailable: "+ex.GetType().Name); }
         DredgeEvent.OnDialogueRunnerLoaded += Register;
         foreach (var runner in Resources.FindObjectsOfTypeAll<DredgeDialogueRunner>())
             if (runner && runner.gameObject.scene.IsValid() && runner.gameObject.scene.isLoaded)

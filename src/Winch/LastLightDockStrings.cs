@@ -23,7 +23,7 @@ internal sealed class LastLightDockStrings : MonoBehaviour
     private int revision;
     internal static bool Ready { get; private set; }
     internal static bool WorkshopReady { get; private set; }
-    private static System.Collections.Generic.Dictionary<string,string> ReadWorkshopLines()
+    internal static System.Collections.Generic.Dictionary<string,string> ReadWorkshopLines()
     {
         try
         {

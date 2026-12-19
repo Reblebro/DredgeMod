@@ -17,6 +17,7 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
     private GameObject bluff;
     private Mesh mesh, markerMesh;
     private Material material, markers;
+    private Texture2D slate;
     private int scene, attempts, collisionRetries;
     private bool collisionRequested, collisionDeferred;
     private LastLightHeadlandPose mountedPose;
@@ -30,6 +31,7 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         if (bluff != null) { bluff.SetActive(false); Destroy(bluff); bluff=null; }
         if (mesh != null) { Destroy(mesh); mesh=null; }
         if (material != null) { Destroy(material); material=null; }
+        if (slate != null) { Destroy(slate); slate=null; }
         if (markers != null) { Destroy(markers); markers=null; }
         if (markerMesh != null) { Destroy(markerMesh); markerMesh=null; }
         collisionDeferred=false;
@@ -118,6 +120,12 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         bluff.transform.localScale=Vector3.one*pose.MeshScale;
         bluff.AddComponent<MeshFilter>().sharedMesh=mesh;
         bluff.AddComponent<MeshRenderer>().sharedMaterial=material;
+        try
+        {
+            slate=LastLightSlate.Dress(mesh,material);
+            WinchCore.Log.Info("[Drowned Ledger] Last Light slate texture bound: "+(slate!=null)+".");
+        }
+        catch(Exception ex) { WinchCore.Log.Warn("[Drowned Ledger] Slate texture unavailable: "+ex.GetType().Name); }
         bool hasCollision = collisionRequested && !game.Player.IsDocked && TryAttachCollision(game,slots[0],pose);
         collisionDeferred=collisionRequested && !hasCollision;
         mountedPose=pose;
