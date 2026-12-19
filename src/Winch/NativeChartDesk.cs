@@ -80,6 +80,10 @@ internal static class NativeChartDesk
                 message=NativeEngineBench.Inspect(GameManager.Instance,out var offer);
                 canConfirm=pilot && offer!=null && ledger.Credits>=offer.Quote.Price;
                 if (canConfirm) permit.Set(offer,panel,Time.realtimeSinceStartup);
+                else if (pilot && offer!=null)
+                    message+=" You're "+(offer.Quote.Price-ledger.Credits).ToString()+" report credits short.";
+                else if (offer!=null)
+                    message+=" This bench can quote the job, but isn't taking commissions on this voyage.";
             }
             catch (System.Exception)
             {

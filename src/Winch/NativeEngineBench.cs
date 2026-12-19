@@ -26,35 +26,44 @@ internal static class NativeEngineBench
         var engines=new List<MergePart>();
         var names=new Dictionary<string,string>(StringComparer.Ordinal);
         var originals=new Dictionary<string,SpatialItemInstance>(StringComparer.Ordinal);
+        bool worn=false, unavailable=false, atMax=false;
+        var storage=game.SaveData.Storage;
+        var resolved=new EngineItemData[HarborEngineFamily.MaxRank+1];
+        for(int rank=0;rank<resolved.Length;rank++) resolved[rank]=NativeHarborEngineFamily.Resolve(game,rank);
         foreach (var item in items)
         {
-            if (ReferenceEquals(item,null) || string.IsNullOrWhiteSpace(item.id) ||
-                item.GetIsOnDamagedCell() || item.GetMissingDurabilityAmount()>0f) continue;
-            var data=game.ItemManager.GetItemDataById<EngineItemData>(item.id);
-            if (data==null || !data.GetCanBeMoved() || data.dimensions==null || data.dimensions.Count==0 ||
-                !(data.speedBonus>0 && data.speedBonus<=1000000)) continue;
-            string slot=FormattableString.Invariant($"{item.x}:{item.y}:{item.z}");
-            if (names.ContainsKey(slot)) return "I can't tell those engines apart. Nothing was changed.";
-            var model=string.Join(";",data.dimensions.OrderBy(v=>v.x).ThenBy(v=>v.y)
-                .Select(v=>FormattableString.Invariant($"{v.x}:{v.y}")));
-            var fit=FormattableString.Invariant($"{model}/{data.moveMode}/{data.damageMode}");
+            if (ReferenceEquals(item,null)) continue;
             int rank=HarborEngineFamily.Rank(item.id);
-            if (rank>=0 && (!ReferenceEquals(data,NativeHarborEngineFamily.Resolve(game,rank)) ||
-                NativeHarborEngineFamily.Resolve(game,rank+1)==null)) continue;
-            var speed=rank>=0?HarborEngineFamily.Speed:new PartTrait("speed",(decimal)data.speedBonus,PartGrowth.HigherIsBetter);
-            engines.Add(new MergePart(slot,"engine",item.id,fit,Math.Max(rank,0),false,new[]{speed}));
+            if (rank<0) continue;
+            if (rank==HarborEngineFamily.MaxRank) { atMax=true; continue; }
+            if (item.GetIsOnDamagedCell() || !(item.GetMissingDurabilityAmount()<=0f)) { worn=true; continue; }
+            var data=resolved[rank];
+            if (data==null || resolved[rank+1]==null || !data.GetCanBeMoved())
+                { unavailable=true; continue; }
+            var pos=item.GetPosition();
+            var cells=storage.GetCellsAffectedByObjectAtPosition(data.dimensions,pos);
+            if (cells==null || cells.Count!=1 || !ReferenceEquals(cells[0]?.spatialItemInstance,item))
+                continue;
+            string slot=FormattableString.Invariant($"{pos.x}:{pos.y}:{pos.z}");
+            if (names.ContainsKey(slot)) return "I can't tell those engines apart. Nothing was changed.";
+            var fit=FormattableString.Invariant($"0:0/{data.moveMode}/{data.damageMode}");
+            engines.Add(new MergePart(slot,"engine",item.id,fit,rank,false,new[]{HarborEngineFamily.Speed}));
             var label=data.itemNameKey?.GetLocalizedString();
             originals.Add(slot,item);
             names[slot]=string.IsNullOrWhiteSpace(label) || label.StartsWith("No translation",StringComparison.OrdinalIgnoreCase)
-                ? "Matching engines" : label;
+                ? "Lantern Piston" : label;
         }
         var ordered=engines.OrderBy(x=>x.Model,StringComparer.Ordinal)
             .ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
-        var supported=EngineMergeQuote.Find(ordered.Where(x=>HarborEngineFamily.Rank(x.Model)>=0).ToArray());
-        if (supported==null) return "Buy Lantern Pistons at the Shipyard and put two matching, undamaged engines in storage. I can merge them here.";
-        var quote=supported;
-        var result=NativeHarborEngineFamily.Resolve(game,quote.Primary.Rank+1);
-        if (result==null) return "The upgraded engine is unavailable. I haven't moved anything.";
+        var quote=EngineMergeQuote.Find(ordered);
+        if (quote==null)
+        {
+            if (unavailable) return "I don't have the right upgrade part on the bench. Nothing was moved or charged.";
+            if (worn) return "Repair your Lantern Pistons first, then put two of the same rank in storage.";
+            if (atMax && ordered.Length==0) return "A Lantern Piston +2 is as far as this bench can take it.";
+            return "Put two undamaged Lantern Pistons of the same rank in storage. The Shipyard sells starters.";
+        }
+        var result=resolved[quote.Primary.Rank+1];
         offer=new Offer{Quote=quote,Primary=originals[quote.Primary.Id],
             Donor=originals[quote.Donor.Id],Ranked=result,Storage=game.SaveData.Storage};
         var culture=CultureInfo.CurrentCulture;
