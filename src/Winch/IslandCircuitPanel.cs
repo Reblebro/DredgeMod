@@ -30,7 +30,7 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
     private CatchWorkshop workshop;
     private readonly RankedFishingGround upgradedWater = new RankedFishingGround();
     private bool hooked;
-    private bool rankedShoalEnabled;
+    private bool rankedShoalEnabled, circuitOwnsRank;
     private int processedRank;
     private readonly IslandFishingContracts contracts = new IslandFishingContracts();
     private readonly Mesh[] meshes = new Mesh[3];
@@ -46,8 +46,9 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
     private string note = "";
     private float noticeUntil;
 
-    internal void Bind(Func<DlcGate> check, Action<int> stageBonus, CatchWorkshop catchWorkshop)
+    internal void Bind(Func<DlcGate> check, Action<int> stageBonus, CatchWorkshop catchWorkshop, bool ownsRank)
     {
+        circuitOwnsRank = ownsRank;
         if (hooked) return;
         gate = check;
         pay = stageBonus;
@@ -160,7 +161,7 @@ internal sealed class IslandCircuitPanel : MonoBehaviour
             run = new IslandRun();
             scene = SceneManager.GetActiveScene().handle;
             root.SetActive(true);
-            rankedShoalEnabled = Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1";
+            rankedShoalEnabled = circuitOwnsRank && Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1";
             Notice("Circuit ready. Sail past all three approach buoys.");
         }
         catch (Exception ex) { Stop(); Notice(ex.Message); }

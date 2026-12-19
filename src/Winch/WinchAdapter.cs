@@ -21,6 +21,7 @@ public static class WinchAdapter
     private static LastLightTerrainPreview terrainPreview;
     private static IslandCircuitPanel circuit;
     private static WorkshopSave rehearsalSave;
+    private static NativeShoalProgression nativeShoal;
 #endif
     private static CatalogInspection inspection;
 
@@ -92,19 +93,29 @@ public static class WinchAdapter
         catchWorkshop.Bind(CheckStore);
 #if LAST_LIGHT_TERRAIN_DEV
         if (rehearsalSave != null)
-            catchWorkshop.ReportSaveMode(rehearsalSave.Attach(catchWorkshop.Workshop, CheckStore));
+        {
+            bool saveAttached = rehearsalSave.Attach(catchWorkshop.Workshop, CheckStore);
+            catchWorkshop.ReportSaveMode(saveAttached);
+            if (saveAttached && Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1")
+            {
+                nativeShoal = obj.AddComponent<NativeShoalProgression>();
+                nativeShoal.Bind(catchWorkshop.Workshop, CheckStore);
+            }
+        }
 #endif
         merchant = obj.AddComponent<TravelingMerchantLedger>();
         merchant.Bind(CheckStore);
         soundings = obj.AddComponent<HarborSoundings>();
         soundings.Bind(CheckStore, catchWorkshop.Workshop);
 #if LAST_LIGHT_TERRAIN_DEV
+        if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_AUTO_BERTH") == "1")
+            obj.AddComponent<AutomaticBerthSearch>().Bind(CheckStore);
         terrainPreview = obj.AddComponent<LastLightTerrainPreview>();
         terrainPreview.TryMount();
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DROWNED_LEDGER_TERRAIN_PREVIEW")))
         {
             circuit = obj.AddComponent<IslandCircuitPanel>();
-            circuit.Bind(CheckStore, catchWorkshop.QueueIslandBonus, catchWorkshop.Workshop);
+            circuit.Bind(CheckStore, catchWorkshop.QueueIslandBonus, catchWorkshop.Workshop, nativeShoal == null);
         }
 #endif
         active = true;
@@ -119,6 +130,8 @@ public static class WinchAdapter
         if (catchWorkshop != null) catchWorkshop.Stop();
         catchWorkshop = null;
 #if LAST_LIGHT_TERRAIN_DEV
+        if (nativeShoal != null) nativeShoal.Stop();
+        nativeShoal = null;
         if (terrainPreview != null) terrainPreview.Stop();
         terrainPreview = null;
         if (circuit != null) circuit.Stop();

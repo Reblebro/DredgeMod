@@ -57,8 +57,28 @@ internal static class Program
         finally { folder.Delete(recursive: true); }
     }
 
+    private static void VerifyPontoonSearch()
+    {
+        var pier = new PontoonBerthSearch.Point(100,200);
+        var boat = new PontoonBerthSearch.Point(106,200);
+        var sites = PontoonBerthSearch.Near(pier,boat).ToArray();
+        Demand(sites.Length==12,"bounded search");
+        Demand(sites.All(s=>s.Dock.X>boat.X && s.Fish.Distance(s.Berth)>9.99),"keep new berths seaward; fish lane separate");
+        Demand(PontoonBerthSearch.Near(pier,pier).Count()==0,"ambiguous departure refused");
+        Demand(PontoonBerthSearch.Near(pier,new PontoonBerthSearch.Point(double.NaN,0)).Count()==0,"invalid anchor refused");
+        var first=sites[0];
+        Demand(PontoonBerthSearch.Inspect(first,(p,r)=>p.Distance(first.Fish)<.01 ?
+            PontoonBerthSearch.Reading.Obstruction : PontoonBerthSearch.Reading.Clear)==PontoonBerthSearch.Reading.Obstruction,"refuse blocked fish lane");
+        Demand(PontoonBerthSearch.Inspect(first,(p,r)=>p.Distance(first.Entrance)<.01 ?
+            PontoonBerthSearch.Reading.NoDepth : PontoonBerthSearch.Reading.Clear)==PontoonBerthSearch.Reading.NoDepth,"refuse unsafe approach");
+        Demand(PontoonBerthSearch.Inspect(first,(p,r)=>r>2 ?
+            PontoonBerthSearch.Reading.ExistingSite : PontoonBerthSearch.Reading.Clear)==PontoonBerthSearch.Reading.ExistingSite,"refuse occupied footprint");
+        Demand(PontoonBerthSearch.Inspect(first,(p,r)=>PontoonBerthSearch.Reading.Clear)==PontoonBerthSearch.Reading.Clear,"accept fully measured candidate");
+    }
+
     private static int Verify()
     {
+        VerifyPontoonSearch();
         foreach (Dlc d in Enum.GetValues(typeof(Dlc)))
         foreach (var state in new[] { EntitlementStatus.NotOwned, EntitlementStatus.Unknown })
         {

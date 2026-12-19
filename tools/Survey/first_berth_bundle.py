@@ -13,6 +13,7 @@ from market_candidate import COUNTER_ID, SPEAKER_ID
 from merchant_candidate import YARD_ID, HULL_ID
 from harvest_candidate import ID as HARVEST, WICKSPRAT
 from native_seed import measured_candidate, read_seed
+from auto_berth_seed import measured_auto_candidate, read_auto_seed
 
 MAX_SIZE = 8 * 1024 * 1024
 KEYS = {
@@ -61,8 +62,11 @@ def checked_assets(review, log):
     dock = root[f"Assets/POI/Dock/{DOCK_ID}.json"]
     if dock["dockData"] != DOCK_ID or dock["prefab"] != "MAKESHIFT" or len(dock["dockSlots"]) != 1:
         raise ValueError("Unexpected dock or slot configuration.")
-    measured = review.get("measuredSeed") == "one-approach-v2"
-    if measured:
+    mode = review.get("measuredSeed")
+    measured = mode in {"one-approach-v2","auto-pontoon-v3"}
+    if mode == "auto-pontoon-v3":
+        proof_dock, proof_slot, proof_fish, water, _, proof_speaker, proof_stock = read_auto_seed(log)
+    elif measured:
         _, proof_dock, proof_slot, proof_fish, water, proof_speaker, proof_stock = read_seed(log)
     else:
         proof_dock, proof_slot, water = depth_evidence(log)
@@ -137,9 +141,12 @@ def main():
     p.add_argument("survey_log",type=Path)
     p.add_argument("output",type=Path)
     p.add_argument("--renewable", action="store_true", help="Opt into ordinary native shoal recovery for a copied-save test.")
+    p.add_argument("--auto-berth", action="store_true", help="Use a v3 candidate recorded at a stock pontoon.")
     a=p.parse_args()
     try:
         live = a.review == Path("-")
+        if a.auto_berth and not live:
+            raise ValueError("--auto-berth requires a live log with review set to dash.")
         if any(x.stat().st_size > MAX_SIZE for x in ((a.survey_log,) if live else (a.review,a.survey_log))):
             raise ValueError("Review and log must each be below 8 MiB.")
         out=a.output.resolve()
@@ -148,7 +155,7 @@ def main():
         ):
             raise ValueError("Choose a new ZIP outside every Steam or Mods folder.")
         log = a.survey_log.read_text(encoding="utf-8-sig")
-        review = measured_candidate(log) if live else json.loads(a.review.read_text(encoding="utf-8-sig"))
+        review = (measured_auto_candidate(log) if a.auto_berth else measured_candidate(log)) if live else json.loads(a.review.read_text(encoding="utf-8-sig"))
         data=bundle_bytes(review, log,
                           Path(__file__).resolve().parents[2]/"content/native-catalog", renewable=a.renewable)
         with tempfile.TemporaryFile() as tmp:

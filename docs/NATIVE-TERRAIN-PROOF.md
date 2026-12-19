@@ -218,3 +218,23 @@ to build the private dock/shop/harvest package from that capture, with no
 manual F7/F8 marks. If any sample or vendor is missing, the tool produces
 nothing. This is only permission to assemble a copied-save playtest, not
 proof of safe continuous travel, settling at the pier, or save compatibility.
+
+### Automatic pontoon alternative
+
+The fixed offshore berth failed its live water/solid gate. Do not keep
+resampling those coordinates. A separate development build can set
+`DROWNED_LEDGER_AUTO_BERTH=1` to sample once during **ordinary docking** near an
+active stock merchant pontoon. The player doesn't press F3 or travel to a test
+mark. The search tests up to twelve bounded positions, one candidate per frame.
+It requires the actual loaded fish buyer and shipyard to share the stock speaker
+and reads her actual engine/rod catalog. It checks the pier, entry path and
+separate shoal against native water/solid readings and existing sites. It never
+spawns objects, changes saves or transmits results. Keep this flag off for
+public builds.
+
+A successful live v3 result can produce the same digest-bound **copy-only**
+berth plus renewable shoal trial, using
+`python3 tools/Survey/first_berth_bundle.py - WINCH-LOG.txt PRIVATE-TRIAL.zip --auto-berth --renewable`.
+No landmass is inferred from that result. A clear sample is not continuous hull
+clearance, safe world bounds, or proof of docking, shop, catch or save behavior.
+These still need a runtime pass before packaging a playable build.
