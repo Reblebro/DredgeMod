@@ -46,6 +46,14 @@ internal static class NativeChartDesk
         store.SetValue("$dl_chart_tray_cost", ledger?.SpareCost.ToString() ?? "0");
         store.SetValue("$dl_chart_merge_cost", ledger?.MergeCost.ToString() ?? "0");
         store.SetValue("$dl_chart_has_spare", ledger?.OwnsSpare ?? false);
+        if (ready && action=="inspect-engines")
+        {
+            string message;
+            try { message=NativeEngineBench.Inspect(GameManager.Instance); }
+            catch (System.Exception) { message="I can't inspect your storage just now. Nothing was changed."; }
+            store.SetValue("$dl_engine_quote",message);
+            outcome=7;
+        }
         store.SetValue("$dl_chart_outcome", (float)outcome);
     }
 }

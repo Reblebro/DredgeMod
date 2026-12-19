@@ -67,6 +67,25 @@ internal static class CatchWorkshopTrial
             "Reloaded gear merges once and preserves the independent box upgrade");
         check(savedAtBerth.RecordFish(45) && savedAtBerth.Pending == 18,
             "Merged tray improves future reports without changing fish or wallet");
+        MergePart Motor(string id,string model="twin",string fit="2x1",int rank=0,bool fitted=false) =>
+            new MergePart(id,"engine",model,fit,rank,fitted,
+                new[]{new PartTrait("speed",24,PartGrowth.HigherIsBetter)});
+        var engine=Motor("A");
+        check(EngineMergeQuote.Find(new[]{engine,engine})==null &&
+            EngineMergeQuote.Find(new[]{engine, Motor("B", fitted:true)})==null,
+            "Engine quotes reject aliases and fitted donors");
+        check(EngineMergeQuote.Find(new[]{engine, Motor("B", fit:"1x2"), Motor("C",model:"single"), Motor("D",rank:1)})==null,
+            "Engine quote does not mix different fit, model or rank");
+        var donor=Motor("B");
+        var quote=EngineMergeQuote.Find(new[]{engine, donor});
+        check(quote!=null && quote.SpeedBefore==24 && quote.SpeedAfter>24 && quote.Price==60 &&
+            ReferenceEquals(quote.Primary,engine) && ReferenceEquals(quote.Donor,donor) &&
+            engine.Rank==0 && donor.Rank==0, "Storage pair yields a nonmutating factual quote");
+        var quotesYard=new MergeWorkshop(quote.Price,new[]{engine,donor});
+        check(quotesYard.TryMerge("A","B",out var engineResult,out _) &&
+            engineResult.Traits[0].AtRank(engineResult.Rank)==quote.SpeedAfter &&
+            engineResult.Fit==engine.Fit && quotesYard.SpareCount==1,
+            "Bench quote matches merge maths and preserves footprint");
         var harbor = new CatchWorkshop();
         for (int batch = 0; batch < 2; batch++)
         {

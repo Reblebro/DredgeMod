@@ -1,0 +1,46 @@
+#if LAST_LIGHT_TERRAIN_DEV
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace DrownedLedger;
+
+internal static class NativeEngineBench
+{
+    // Inspection deliberately uses the storage tray only. Never treat an
+    // installed engine, cursor, shop item or overflow item as a donor.
+    internal static string Inspect(GameManager game)
+    {
+        var items=game?.SaveData?.Storage?.spatialItems;
+        if (items==null || items.Count>256 || game.ItemManager==null) return "I can't inspect your storage just now.";
+        var engines=new List<MergePart>();
+        var names=new Dictionary<string,string>(StringComparer.Ordinal);
+        foreach (var item in items)
+        {
+            if (ReferenceEquals(item,null) || string.IsNullOrWhiteSpace(item.id) ||
+                item.GetIsOnDamagedCell() || item.GetMissingDurabilityAmount()>0f) continue;
+            var data=game.ItemManager.GetItemDataById<EngineItemData>(item.id);
+            if (data==null || !data.GetCanBeMoved() || data.dimensions==null || data.dimensions.Count==0 ||
+                !(data.speedBonus>0 && data.speedBonus<=1000000)) continue;
+            string slot=FormattableString.Invariant($"{item.x}:{item.y}:{item.z}");
+            if (names.ContainsKey(slot)) return "I can't tell those engines apart. Nothing was changed.";
+            var model=string.Join(";",data.dimensions.OrderBy(v=>v.x).ThenBy(v=>v.y)
+                .Select(v=>FormattableString.Invariant($"{v.x}:{v.y}")));
+            var fit=FormattableString.Invariant($"{model}/{data.moveMode}/{data.damageMode}");
+            engines.Add(new MergePart(slot,"engine",item.id,fit,0,false,
+                new[]{new PartTrait("speed",(decimal)data.speedBonus,PartGrowth.HigherIsBetter)}));
+            var label=data.itemNameKey?.GetLocalizedString();
+            names[slot]=string.IsNullOrWhiteSpace(label) || label.StartsWith("No translation",StringComparison.OrdinalIgnoreCase)
+                ? "Matching engines" : label;
+        }
+        var quote=EngineMergeQuote.Find(engines.OrderBy(x=>x.Model,StringComparer.Ordinal)
+            .ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray());
+        if (quote==null) return "Put two matching, undamaged engines in storage and I can quote the job.";
+        var culture=CultureInfo.CurrentCulture;
+        return names[quote.Primary.Id]+": "+quote.SpeedBefore.ToString("0.##",culture)+" to "+
+            quote.SpeedAfter.ToString("0.##",culture)+" kn, same footprint. Estimate: "+
+            quote.Price.ToString(culture)+" report credits. No work charged.";
+    }
+}
+#endif

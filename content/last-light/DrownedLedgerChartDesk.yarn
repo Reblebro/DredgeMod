@@ -10,6 +10,7 @@ title: DrownedLedger_LastLightChartDesk
 <<declare $dl_chart_tray_cost = "0">>
 <<declare $dl_chart_merge_cost = "0">>
 <<declare $dl_chart_has_spare = false>>
+<<declare $dl_engine_quote = "">>
 <<DrownedLedgerChart refresh>>
 <<if $dl_chart_ready>>
     TRAVELLING_MERCHANT_NAME_KEY: Set your log down here. I'll mark what those catches tell us. #line:dlcharthello
@@ -26,6 +27,8 @@ title: DrownedLedger_LastLightChartDesk
         <<DrownedLedgerChart spare-tray>>
     -> Merge the two sorting trays. ({$dl_chart_merge_cost} credits) <<if $dl_chart_has_spare>> #line:dlchartmerge
         <<DrownedLedgerChart merge-trays>>
+    -> Inspect matching engines in storage. #line:dlchartenginereview
+        <<DrownedLedgerChart inspect-engines>>
     -> I'll be on my way. #exit #line:dlchartleave
         <<stop>>
     <<if $dl_chart_outcome == 1>>
@@ -40,6 +43,8 @@ title: DrownedLedger_LastLightChartDesk
         TRAVELLING_MERCHANT_NAME_KEY: This tray matches yours. Bring both back when you're ready to join them. #line:dlchartsparedone
     <<elseif $dl_chart_outcome == 6>>
         TRAVELLING_MERCHANT_NAME_KEY: The trays fit together nicely. I'll pay a little more for future reports. #line:dlchartmergedone
+    <<elseif $dl_chart_outcome == 7>>
+        TRAVELLING_MERCHANT_NAME_KEY: {$dl_engine_quote} #line:dlchartenginequote
     <<elseif $dl_chart_outcome == -1>>
         TRAVELLING_MERCHANT_NAME_KEY: I cannot confirm those waters just now. I haven't charged you. #line:dlchartnotready
     <<else>>
