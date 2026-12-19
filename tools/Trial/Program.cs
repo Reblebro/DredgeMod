@@ -79,6 +79,14 @@ internal static class Program
     private static int Verify()
     {
         VerifyPontoonSearch();
+        Demand(HeadlandCollisionRule.CanAttach(7,8,true,false,16,5),"clear isolated headland accepts contact rehearsal");
+        Demand(!HeadlandCollisionRule.CanAttach(7,8,false,false,50,10),"no stock solid witness");
+        Demand(!HeadlandCollisionRule.CanAttach(7,8,true,true,50,10),"native matrix refuses");
+        Demand(!HeadlandCollisionRule.CanAttach(7,8,true,false,15.99,10),"do not spawn against boat");
+        Demand(!HeadlandCollisionRule.CanAttach(7,8,true,false,50,4.99),"protect the dock slot");
+        Demand(!HeadlandCollisionRule.CanAttach(-1,8,true,false,50,10),"unknown layer is not a fallback");
+        Demand(!HeadlandCollisionRule.CanAttach(7,8,true,false,double.PositiveInfinity,10),"reject invalid hull bounds");
+        Demand(!HeadlandCollisionRule.CanAttach(7,7,true,false,50,10),"borrow only a distinct terrain layer");
         foreach (Dlc d in Enum.GetValues(typeof(Dlc)))
         foreach (var state in new[] { EntitlementStatus.NotOwned, EntitlementStatus.Unknown })
         {

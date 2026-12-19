@@ -100,7 +100,8 @@ public static class WinchAdapter
             if (saveAttached && Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_TERRAIN") == "1")
             {
                 nativeLandfall = obj.AddComponent<NativeLastLightLandfall>();
-                nativeLandfall.Bind(CheckStore);
+                nativeLandfall.Bind(CheckStore,
+                    Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_COLLISION") == "1");
             }
             if (saveAttached && Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1")
             {

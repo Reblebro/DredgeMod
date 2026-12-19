@@ -268,3 +268,12 @@ Light model is positioned behind the actual loaded dock slot, not on the old
 offshore coordinates. It is withheld if the oriented footprint hits solids
 or overlaps a loaded fishing site. The pier and shoal still function on their
 own. The headland is visual only until boat collisions can be tested in game.
+
+Optional collision rehearsal, still copied-save only: enable
+`DROWNED_LEDGER_BERTH_COLLISION=1` together with the berth-landfall flag.
+Attachment requires a loaded stock pontoon solid on the game's existing
+player-collision layer, an active native hull collider, permitted native layer
+interaction, and clearance from both the hull and berth. It otherwise remains
+visual. The regular staging flags do not enable collision. A separate
+native-hull contact line distinguishes a witnessed impact from a constructed
+mesh collider. Neither line proves docking, recovery, or save compatibility.

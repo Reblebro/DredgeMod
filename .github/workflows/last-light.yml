@@ -72,6 +72,8 @@ jobs:
           dotnet build src/Winch -c Release -p:LastLightTerrainDev=true -o "${RUNNER_TEMP}/last-light-geometry"
           grep -aq 'DrownedLedger.LastLightTerrain.obj' "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll"
           grep -aq 'RegisterDataParticipant' "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll"
+          grep -aq 'LastLightContactWitness' "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll"
+          if grep -aq 'LastLightContactWitness' src/Winch/bin/Release/net48/DrownedLedger.dll; then exit 1; fi
           if grep -aq 'RegisterDataParticipant' src/Winch/bin/Release/net48/DrownedLedger.dll; then exit 1; fi
           if grep -aq allHarvestPOIs "${RUNNER_TEMP}/last-light-geometry/DrownedLedger.dll" || grep -aq allHarvestPOIs src/Winch/bin/Release/net48/DrownedLedger.dll; then
             echo 'Do not link directly to the private native harvest list.'

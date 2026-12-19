@@ -21,4 +21,5 @@
     <None Update="mod_meta.json" CopyToOutputDirectory="PreserveNewest" />
   <Compile Include="../Core/HarborCharter.cs" Link="HarborCharter.cs" /><Compile Include="../Core/PartMerge.cs" Link="PartMerge.cs" /><Compile Include="../Core/CatchWorkshop.cs" Link="CatchWorkshop.cs" /><Compile Include="../Core/IslandRun.cs" Link="IslandRun.cs" /><Compile Include="../Core/IslandFishingContracts.cs" Link="IslandFishingContracts.cs" /><Compile Include="../Core/FishGroundRank.cs" Link="FishGroundRank.cs" /></ItemGroup>
   <ItemGroup><Compile Include="../Core/PontoonBerthSearch.cs" Link="PontoonBerthSearch.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Core/HeadlandCollisionRule.cs" Link="HeadlandCollisionRule.cs" /></ItemGroup>
 </Project>
