@@ -22,7 +22,11 @@ internal static class NativeEngineStorageSwap
             !ReferenceEquals(ranked,game.ItemManager.GetItemDataById<EngineItemData>(ranked.id)))
             return EngineSwapResult.Unchanged;
         var baseEngine=game.ItemManager.GetItemDataById<EngineItemData>(primary.id);
-        if (baseEngine==null || !SameFit(baseEngine,ranked) || primary.id!=donor.id ||
+        int rank=HarborEngineFamily.Rank(primary.id);
+        if (rank<0 || rank!=quote.Primary.Rank || ranked.id!=HarborEngineFamily.Id(rank+1) ||
+            !ReferenceEquals(baseEngine,NativeHarborEngineFamily.Resolve(game,rank)) ||
+            !ReferenceEquals(ranked,NativeHarborEngineFamily.Resolve(game,rank+1)) ||
+            baseEngine==null || !SameFit(baseEngine,ranked) || primary.id!=donor.id ||
             primary.id!=quote.Primary.Model || !(baseEngine.speedBonus>0 && baseEngine.speedBonus<1000000) ||
             !Near((decimal)baseEngine.speedBonus,quote.SpeedBefore) ||
             !(ranked.speedBonus>0 && ranked.speedBonus<1000000) ||

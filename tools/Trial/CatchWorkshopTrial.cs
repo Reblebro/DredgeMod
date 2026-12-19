@@ -113,6 +113,16 @@ internal static class CatchWorkshopTrial
             _=>throw new InvalidOperationException(),Original,Updated,()=>paid++);
         check(failedRestore==EngineSwapResult.RestoreFailed && paid==1 && storage.Contains(q),
             "An unsuccessful rollback is never reported as restored or charged");
+        check(HarborEngineFamily.Rank(HarborEngineFamily.Id(0)) == 0 &&
+            HarborEngineFamily.Rank(HarborEngineFamily.Id(2)) == 2 &&
+            HarborEngineFamily.Id(3) == null && HarborEngineFamily.Rank("engine2") == -1,
+            "Only exact item IDs identify a ranked Lantern Piston");
+        var rankOneA = new MergePart("A", "engine", HarborEngineFamily.Id(1), "1x1", 1, false, new[]{HarborEngineFamily.Speed});
+        var rankOneB = new MergePart("B", "engine", HarborEngineFamily.Id(1), "1x1", 1, false, new[]{HarborEngineFamily.Speed});
+        var rankTwoQuote=EngineMergeQuote.Find(new[]{rankOneA,rankOneB});
+        check(rankTwoQuote!=null && rankTwoQuote.SpeedBefore==HarborEngineFamily.Speed.AtRank(1) &&
+            rankTwoQuote.SpeedAfter==20.7m && rankTwoQuote.Price==240,
+            "Second native engine rank uses original base and does not compound an earlier boost");
         var harbor = new CatchWorkshop();
         for (int batch = 0; batch < 2; batch++)
         {

@@ -45,6 +45,23 @@ class StageBerth(unittest.TestCase):
         return stage(self.game,self.saves,self.bundle,self.mod,
                      digest or sha(self.mod.read_bytes()),out or self.output)
 
+    def test_opt_in_engine_catalog_cannot_substitute_rank_data(self):
+        from first_berth_bundle import ENGINE_CATALOG
+        data=bundle_bytes(fixture.BerthBundle().packet(),fixture.NATIVE,fixture.CATALOG,engine_pilot=True)
+        def write():
+            with zipfile.ZipFile(self.bundle,"w") as z:
+                for name,blob in data.items(): z.writestr(name,blob)
+        write()
+        payload,proof=archive_payload(self.bundle)
+        self.assertEqual(proof["enginePilot"],"lantern-piston-v1")
+        self.assertTrue(all(path in payload for path in ENGINE_CATALOG))
+        item=ENGINE_CATALOG[1]
+        data[item]=data[item].replace(b"19.542857",b"99.999999")
+        proof=json.loads(data[RECEIPT]);proof["files"][item]=sha(data[item]);data[RECEIPT]=json.dumps(proof).encode()
+        write()
+        with self.assertRaisesRegex(ValueError,"differs from reviewed rank"):
+            archive_payload(self.bundle)
+
     def test_stages_independent_game_save_and_only_review_mod(self):
         out = self.prepare()
         self.assertEqual(json.loads((out/"REHEARSAL.json").read_text())["status"],"staged-not-launched")

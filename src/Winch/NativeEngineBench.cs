@@ -28,8 +28,11 @@ internal static class NativeEngineBench
             var model=string.Join(";",data.dimensions.OrderBy(v=>v.x).ThenBy(v=>v.y)
                 .Select(v=>FormattableString.Invariant($"{v.x}:{v.y}")));
             var fit=FormattableString.Invariant($"{model}/{data.moveMode}/{data.damageMode}");
-            engines.Add(new MergePart(slot,"engine",item.id,fit,0,false,
-                new[]{new PartTrait("speed",(decimal)data.speedBonus,PartGrowth.HigherIsBetter)}));
+            int rank=HarborEngineFamily.Rank(item.id);
+            if (rank>=0 && (!ReferenceEquals(data,NativeHarborEngineFamily.Resolve(game,rank)) ||
+                NativeHarborEngineFamily.Resolve(game,rank+1)==null)) continue;
+            var speed=rank>=0?HarborEngineFamily.Speed:new PartTrait("speed",(decimal)data.speedBonus,PartGrowth.HigherIsBetter);
+            engines.Add(new MergePart(slot,"engine",item.id,fit,Math.Max(rank,0),false,new[]{speed}));
             var label=data.itemNameKey?.GetLocalizedString();
             names[slot]=string.IsNullOrWhiteSpace(label) || label.StartsWith("No translation",StringComparison.OrdinalIgnoreCase)
                 ? "Matching engines" : label;

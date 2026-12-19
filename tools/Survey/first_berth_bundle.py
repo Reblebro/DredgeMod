@@ -35,6 +35,8 @@ CHART_SOURCE = Path(__file__).resolve().parents[2] / "content/last-light/Drowned
 CATALOG = tuple(path for fish in FISH for path in (
     f"Assets/Items/Fish/{fish}.json", f"Assets/Textures/{fish}.png",
 ))
+ENGINE_IDS = tuple("omnivareth.drownedledger.engine.lantern-piston.r"+str(rank) for rank in range(3))
+ENGINE_CATALOG = tuple(f"Assets/Items/Engines/{item}.json" for item in ENGINE_IDS)
 NUM = r"([-+]?\d{1,6}\.\d{2})"
 SOUNDING = re.compile(
     rf"\[Drowned Ledger\] Berth sounding v1: dockX={NUM} dockZ={NUM} "
@@ -107,7 +109,7 @@ def checked_assets(review, log):
     return root
 
 
-def bundle_bytes(review, log, catalog, renewable=False):
+def bundle_bytes(review, log, catalog, renewable=False, engine_pilot=False):
     assets = deepcopy(checked_assets(review, log))
     dock = assets[f"Assets/POI/Dock/{DOCK_ID}.json"]
     if dock.get("characters"):
@@ -120,7 +122,15 @@ def bundle_bytes(review, log, catalog, renewable=False):
     }]
     assets["Assets/Localization/en.json"][CHART_DESK+".name"] = "Charts & Workshop"
     localization = json.loads((catalog/"Assets/Localization/en.json").read_text())
-    labels = {fish + "." + key for fish in FISH for key in ("name", "desc")}
+    items = FISH + ENGINE_IDS if engine_pilot else FISH
+    labels = {item + "." + key for item in items for key in ("name", "desc")}
+    if engine_pilot:
+        # Stock only the starter. Upgraded items are never handed to a new save
+        # or sold; the guarded workshop will eventually own their creation.
+        yard = assets[f"Assets/Shops/{YARD_ID}.json"]["alwaysInStock"]
+        if any(i in yard for i in ENGINE_IDS):
+            raise ValueError("Engine pilot already appears in reviewed native stock.")
+        yard.append(ENGINE_IDS[0])
     if any(not isinstance(localization.get(key), str) or not localization[key].strip() for key in labels):
         raise ValueError("Original ranked catch text is incomplete.")
     native_text = {key: localization[key] for key in sorted(labels)}
@@ -131,7 +141,7 @@ def bundle_bytes(review, log, catalog, renewable=False):
         payload[path] = json.dumps(data,indent=2,allow_nan=False).encode()
     payload["Assets/Localization/en.json"] = json.dumps({**assets["Assets/Localization/en.json"], **native_text},
                                                          indent=2,allow_nan=False).encode()
-    for path in CATALOG:
+    for path in CATALOG + (ENGINE_CATALOG if engine_pilot else ()):
         asset = catalog/path
         if asset.is_symlink() or not asset.is_file() or asset.stat().st_size > MAX_SIZE:
             raise ValueError("Missing original ranked catch asset.")
@@ -141,6 +151,7 @@ def bundle_bytes(review, log, catalog, renewable=False):
         "status":"review-artifact-not-an-installer",
         "surveySha256": review["evidenceSha256"],
         "shoalRestock": "native-cadence" if renewable else "disabled",
+        "enginePilot": "lantern-piston-v1" if engine_pilot else "disabled",
         "restockMustTest": ["deplete, leave, wait in-game, and catch again without reloading"]
                            if renewable else [],
         "files": {path:hashlib.sha256(data).hexdigest() for path,data in sorted(payload.items())},
@@ -159,6 +170,7 @@ def main():
     p.add_argument("output",type=Path)
     p.add_argument("--renewable", action="store_true", help="Opt into ordinary native shoal recovery for a copied-save test.")
     p.add_argument("--auto-berth", action="store_true", help="Use a v3 candidate recorded at a stock pontoon.")
+    p.add_argument("--engine-pilot",action="store_true",help="Include the opt-in three-rank native engine catalog.")
     a=p.parse_args()
     try:
         live = a.review == Path("-")
@@ -174,7 +186,7 @@ def main():
         log = a.survey_log.read_text(encoding="utf-8-sig")
         review = (measured_auto_candidate(log) if a.auto_berth else measured_candidate(log)) if live else json.loads(a.review.read_text(encoding="utf-8-sig"))
         data=bundle_bytes(review, log,
-                          Path(__file__).resolve().parents[2]/"content/native-catalog", renewable=a.renewable)
+                          Path(__file__).resolve().parents[2]/"content/native-catalog", renewable=a.renewable, engine_pilot=a.engine_pilot)
         with tempfile.TemporaryFile() as tmp:
             with zipfile.ZipFile(tmp,"w",zipfile.ZIP_DEFLATED) as z:
                 for path,contents in sorted(data.items()): z.writestr(path,contents)

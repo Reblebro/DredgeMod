@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from first_berth_bundle import bundle_bytes, WICKSPRAT, CHART_DESK, CHART_NODE, CHART_YARN
+from first_berth_bundle import bundle_bytes, WICKSPRAT, CHART_DESK, CHART_NODE, CHART_YARN, ENGINE_IDS, ENGINE_CATALOG, YARD_ID
 from merchant_candidate import merchant
 from pier_candidate import DOCK_ID, pier_candidate
 from test_pier_candidate import RUN
@@ -62,6 +62,20 @@ class BerthBundle(unittest.TestCase):
         proof = json.loads(renewable[receipt])
         self.assertEqual(proof["shoalRestock"],"native-cadence")
         self.assertTrue(proof["restockMustTest"])
+
+    def test_opt_in_pilot_stock_and_rank_traits(self):
+        packet=self.packet()
+        normal=bundle_bytes(packet,NATIVE,CATALOG)
+        pilot=bundle_bytes(packet,NATIVE,CATALOG,engine_pilot=True)
+        self.assertEqual(set(pilot)-set(normal),set(ENGINE_CATALOG))
+        yard=f"Assets/Shops/{YARD_ID}.json"
+        self.assertEqual(json.loads(pilot[yard])["alwaysInStock"],["fixture-engine",ENGINE_IDS[0]])
+        self.assertEqual(json.loads(normal[yard])["alwaysInStock"],["fixture-engine"])
+        for rank,(price,speed) in enumerate(((38,18),(38,19.542857),(38,20.7))):
+            engine=json.loads(pilot[ENGINE_CATALOG[rank]])
+            self.assertEqual((engine["value"],engine["speedBonus"],engine["dimensions"]), (price,speed,["X"]))
+            self.assertEqual(engine["sellOverrideValue"],18)
+        self.assertEqual(json.loads(pilot["PRIVATE-BERTH-RECEIPT.json"])["enginePilot"],"lantern-piston-v1")
 
     def test_requires_both_exact_survey_and_runtime_sounding(self):
         with self.assertRaisesRegex(ValueError,"exact survey"):
