@@ -68,19 +68,18 @@ internal static class BerthSounding
             Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore)) return;
 
         foreach (var pontoon in DockUtil.GetAllDocks().Where(d => d != null && d.Data != null &&
-                 d.gameObject.scene.isLoaded && d.destinations != null &&
+                 d.gameObject.scene.isLoaded && d.GetDestinations() != null &&
                  d.Data.Id.StartsWith("dock.pontoon-",StringComparison.Ordinal)))
         {
-            var market = pontoon.destinations.OfType<MarketDestination>().FirstOrDefault(x =>
+            var market = pontoon.GetDestinations().OfType<MarketDestination>().FirstOrDefault(x =>
                 !(x is ShipyardDestination) && (x.ItemSubtypesBought & ItemSubtype.FISH) != 0);
-            var yard = pontoon.destinations.OfType<ShipyardDestination>().FirstOrDefault(x =>
+            var yard = pontoon.GetDestinations().OfType<ShipyardDestination>().FirstOrDefault(x =>
                 market?.SpeakerData != null && ReferenceEquals(x.SpeakerData, market.SpeakerData));
             var speaker = market?.SpeakerData;
             if (yard?.marketTabs == null || speaker == null || string.IsNullOrWhiteSpace(speaker.name) ||
                 !SafeId.IsMatch(speaker.name) ||
                 !ReferenceEquals(speaker,CharacterUtil.GetSpeakerData(speaker.name))) continue;
-            var stock = yard.marketTabs.SelectMany(t => ShopUtil.GetShopDataGridConfig(t.gridKey)?.shopData?.alwaysInStock ??
-                Enumerable.Empty<ShopData.ShopItemData>()).Where(s => s?.itemData is EngineItemData ||
+            var stock = yard.marketTabs.SelectMany(t => NativeMerchantStock.AlwaysStock(ShopUtil.GetShopDataGridConfig(t.gridKey))).Where(s => s?.itemData is EngineItemData ||
                 s?.itemData is RodItemData).Select(s => s.itemData.id).Where(id =>
                 !string.IsNullOrWhiteSpace(id) && SafeId.IsMatch(id) && ItemUtil.GetModdedItemData(id) == null)
                 .Distinct(StringComparer.Ordinal).OrderBy(id => id,StringComparer.Ordinal).Take(4).ToArray();

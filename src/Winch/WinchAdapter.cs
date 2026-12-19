@@ -140,8 +140,20 @@ public static class WinchAdapter
         soundings = obj.AddComponent<HarborSoundings>();
         soundings.Bind(CheckStore, catchWorkshop.Workshop);
 #if LAST_LIGHT_TERRAIN_DEV
-        if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_AUTO_BERTH") == "1")
+        bool scoutFlag = Environment.GetEnvironmentVariable("DROWNED_LEDGER_AUTO_BERTH") == "1";
+        bool scoutCopy = false;
+        try { scoutCopy = BerthSaveWitness.MatchesActiveGame(); }
+        catch (Exception ex) { WinchCore.Log.Warn("[Drowned Ledger] Scout save proof unavailable: "+ex.GetType().Name); }
+        // This scout is read-only and still requires a marker staged next
+        // to the copied game. Keep save writes behind the stronger native
+        // slot witness; an unavailable save strategy must not block probes.
+        bool scoutMarker = System.IO.File.Exists(System.IO.Path.Combine(
+            Paths.GameRootPath, ".drowned-ledger-scout-only"));
+        if (scoutMarker && (scoutFlag || scoutCopy))
             obj.AddComponent<AutomaticBerthSearch>().Bind(CheckStore);
+        if (scoutMarker && !scoutCopy)
+            WinchCore.Log.Info("[Drowned Ledger] Read-only scout only; no save writes enabled.");
+        WinchCore.Log.Info($"[Drowned Ledger] Auto berth activation: launch flag={scoutFlag}, private profile={scoutCopy}.");
         terrainPreview = obj.AddComponent<LastLightTerrainPreview>();
         terrainPreview.TryMount();
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DROWNED_LEDGER_TERRAIN_PREVIEW")))

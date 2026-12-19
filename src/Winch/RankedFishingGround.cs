@@ -104,7 +104,7 @@ internal sealed class RankedFishingGround
             return data.doesRestock ? "Last Light shoal: depleted. Check back after it recovers." :
                 "Last Light shoal: depleted. This pilot stock does not recover.";
         if (poi.IsCurrentlySpecial || !(data.GetActiveFirstHarvestableItem() is FishItemData f) ||
-            !(day ? f.day : f.night) || !f.id.StartsWith(Prefix, StringComparison.Ordinal)) return null;
+            !(day ? NativeFishTraits.Day(f) : NativeFishTraits.Night(f)) || !f.id.StartsWith(Prefix, StringComparison.Ordinal)) return null;
         var label = f.itemNameKey?.GetLocalizedString() ?? f.id;
         if (string.IsNullOrWhiteSpace(label)) label = f.id;
         var offset = at - boat;
@@ -113,15 +113,15 @@ internal sealed class RankedFishingGround
 
     private static bool IsStarter(List<HarvestableItemData> items) =>
         items != null && items.Count == 1 && items[0] is FishItemData f &&
-        f.id == Starter && f.value == 45 && f.day && f.night;
+        f.id == Starter && f.value == 45 && NativeFishTraits.Day(f) && NativeFishTraits.Night(f);
 
     private static FishItemData Find(GameManager game, string id, decimal price, bool daytime)
     {
         id = Prefix + id;
         var item = game.ItemManager.GetItemDataById<FishItemData>(id);
         return item != null && ReferenceEquals(item, ItemUtil.GetModdedItemData(id)) &&
-            item.value == price && !item.isAberration && item.day == daytime && item.night &&
-            item.canBeCaughtByRod && !item.canAppearInBaitBalls ? item : null;
+            item.value == price && !NativeFishTraits.AberrantOrUnknown(item) && NativeFishTraits.HasDaySetting(item,daytime) && NativeFishTraits.Night(item) &&
+            item.canBeCaughtByRod && !NativeFishTraits.BaitOrUnknown(item) ? item : null;
     }
 
     private bool OwnsFields() => target != null && ReferenceEquals(target.items, activeDay) &&

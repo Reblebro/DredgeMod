@@ -315,3 +315,20 @@ six markers, stays outside the surveyed central lane, and creates no colliders
 or dynamic lights. If any mark is blocked, the entire visual pattern is omitted
 without changing the dock, shoal, or island. The distant approach still uses
 the measured pontoon corridor, not the lanterns as proof of clearance.
+
+### Check the owned game before launch
+
+The mod SDK exposes some fields that are not public in retail DREDGE.
+For a local, owned installed copy, scan the exact build before an in-game
+test. This opens both files as metadata, never loads or uploads the game
+assembly, and flags direct members known to be nonpublic in retail:
+```sh
+dotnet run --project tools/RetailApi -c Release --   '<copied DREDGE>/DREDGE_Data/Managed/Assembly-CSharp.dll' '<build>/DrownedLedger.dll'
+```
+This is a visibility check, not a complete API signature or runtime proof.
+The copied game now uses the public dock and save strategy APIs where
+available, with narrow reads of the existing stock, slot count, and fish
+traits. The read-only scout is restricted to a staged marker next to the
+copied executable. It can sample the current stock pontoon when launched
+in scout mode without enabling workshop writes. Rest, trade and saves
+still require native runtime verification.

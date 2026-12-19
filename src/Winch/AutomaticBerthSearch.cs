@@ -20,6 +20,7 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
     private readonly HashSet<string> attempted = new HashSet<string>(StringComparer.Ordinal);
     private Func<DlcGate> gate;
     private bool busy, found;
+    private string lastState;
     private float next;
     internal void Bind(Func<DlcGate> check) => gate=check;
     private static Point Flat(Vector3 p) => new Point(p.x,p.z);
@@ -28,19 +29,32 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
         d.gameObject.activeInHierarchy && d.gameObject.scene.isLoaded &&
         d.Data.Id.StartsWith("dock.pontoon-",StringComparison.Ordinal);
 
+    private void State(string value)
+    {
+        if (lastState==value) return;
+        lastState=value;
+        WinchCore.Log.Info("[Drowned Ledger] Auto berth state: "+value);
+    }
+
     private void Update()
     {
         if (gate == null || busy || found || Time.unscaledTime < next) return;
         next=Time.unscaledTime+2;
         var game=GameManager.Instance;
         var player=game?.Player;
-        if (player == null || !player.IsDocked || game.WaveController == null || !gate().Open) return;
+        if (player == null || game.WaveController == null || !gate().Open) return;
+        if (!player.IsDocked) { State("waiting for native docking"); return; }
         var boat=Flat(player.transform.position);
-        var dock=DockUtil.GetAllDocks().Where(StockPontoon)
+        var savedId=game.SaveData?.dockId ?? string.Empty;
+        var reported=DockUtil.GetDock(savedId);
+        var dock=StockPontoon(reported) ? reported : DockUtil.GetAllDocks().Where(StockPontoon)
             .OrderBy(d=>boat.Distance(Flat(d.transform.position)))
             .FirstOrDefault();
-        if (dock == null || boat.Distance(Flat(dock.transform.position)) > 14 ||
-            !attempted.Add(dock.Data.Id)) return;
+        if (dock == null) { State("no active merchant pontoon exposed by the native dock registry"); return; }
+        var gap=boat.Distance(Flat(dock.transform.position));
+        if (gap > 14) { State(FormattableString.Invariant($"nearby dock not a valid anchor (distance {gap:F1})")); return; }
+        if (!attempted.Add(dock.Data.Id)) return;
+        State("measuring the active merchant pontoon");
         busy=true;
         StartCoroutine(Search(game,dock,boat));
     }
@@ -50,16 +64,15 @@ public sealed class AutomaticBerthSearch : MonoBehaviour
         Mesh island=null;
         try
         {
-            var fishBuyer=dock.destinations?.OfType<MarketDestination>().FirstOrDefault(m=>
+            var fishBuyer=dock.GetDestinations()?.OfType<MarketDestination>().FirstOrDefault(m=>
                 !(m is ShipyardDestination) && (m.ItemSubtypesBought & ItemSubtype.FISH) != 0);
             var speaker=fishBuyer?.SpeakerData;
-            var yard=dock.destinations?.OfType<ShipyardDestination>().FirstOrDefault(m=>
+            var yard=dock.GetDestinations()?.OfType<ShipyardDestination>().FirstOrDefault(m=>
                 speaker != null && ReferenceEquals(m.SpeakerData,speaker));
             if (yard?.marketTabs == null || speaker == null || !SafeId.IsMatch(speaker.name ?? "") ||
                 !SafeId.IsMatch(dock.Data.Id ?? "") || !ReferenceEquals(CharacterUtil.GetSpeakerData(speaker.name),speaker))
             { WinchCore.Log.Info("[Drowned Ledger] Auto berth: stock merchant not verified."); yield break; }
-            var stock=yard.marketTabs.SelectMany(t => ShopUtil.GetShopDataGridConfig(t.gridKey)?.shopData?.alwaysInStock ??
-                Enumerable.Empty<ShopData.ShopItemData>()).Where(s=>s?.itemData is EngineItemData || s?.itemData is RodItemData)
+            var stock=yard.marketTabs.SelectMany(t => NativeMerchantStock.AlwaysStock(ShopUtil.GetShopDataGridConfig(t.gridKey))).Where(s=>s?.itemData is EngineItemData || s?.itemData is RodItemData)
                 .Select(s=>s.itemData.id).Where(id=>SafeId.IsMatch(id ?? "") && ItemUtil.GetModdedItemData(id)==null)
                 .Distinct(StringComparer.Ordinal).OrderBy(id=>id,StringComparer.Ordinal).Take(4).ToArray();
             if(stock.Length==0) { WinchCore.Log.Info("[Drowned Ledger] Auto berth: stock equipment not verified."); yield break; }

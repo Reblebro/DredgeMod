@@ -34,8 +34,8 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
 
     private static bool Valid(Dock d) => d != null && d.Data != null &&
         d.gameObject.scene.IsValid() && d.gameObject.scene.isLoaded &&
-        d.gameObject.activeInHierarchy && d.destinations != null &&
-        d.destinations.Any(Buyer);
+        d.gameObject.activeInHierarchy && d.GetDestinations() != null &&
+        d.GetDestinations().Any(Buyer);
 
     private void Update()
     {
@@ -48,15 +48,15 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
         var player = game.Player.transform.position;
         var pontoons = DockUtil.GetAllDocks().Where(d => Valid(d) &&
             d.Data.Id.StartsWith("dock.pontoon-", StringComparison.Ordinal) &&
-            d.destinations.Any(x => x is ShipyardDestination))
+            d.GetDestinations().Any(x => x is ShipyardDestination))
             .OrderBy(d => PlanarDistance(player,d.transform.position)).ToArray();
         selected = pontoons.FirstOrDefault();
 #if LAST_LIGHT_TERRAIN_DEV
         // Matching three island menus to each other is not enough: they
         // could all reference a different vendor. Anchor to the intersection
         // of the live stock pontoon's buy and shipyard speakers.
-        var nativeSpeakers = pontoons.SelectMany(d => d.destinations.Where(Buyer)
-            .Where(m => m.SpeakerData != null && d.destinations.OfType<ShipyardDestination>()
+        var nativeSpeakers = pontoons.SelectMany(d => d.GetDestinations().Where(Buyer)
+            .Where(m => m.SpeakerData != null && d.GetDestinations().OfType<ShipyardDestination>()
                 .Any(y => ReferenceEquals(y.SpeakerData, m.SpeakerData)))
             .Select(m => m.SpeakerData)).Distinct().Take(2).ToArray();
         Dock bestIsland = null;
@@ -90,11 +90,11 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
             title = selected.Data.Id;
             try { title = selected.Data.DockNameKey?.GetLocalizedString() ?? title; }
             catch (Exception) { }
-            var buyer = selected.destinations.FirstOrDefault(Buyer);
+            var buyer = selected.GetDestinations().FirstOrDefault(Buyer);
             WinchCore.Log.Info("[Drowned Ledger] Merchant berth " + selected.Data.Id +
                 " | speaker " + (buyer?.SpeakerData?.name ?? "unresolved") +
-                " | fish buyer=yes | shipyard=" + selected.destinations.Any(x => x is ShipyardDestination) +
-                " | hull upgrades=" + selected.destinations.Any(x => x is UpgradeDestination));
+                " | fish buyer=yes | shipyard=" + selected.GetDestinations().Any(x => x is ShipyardDestination) +
+                " | hull upgrades=" + selected.GetDestinations().Any(x => x is UpgradeDestination));
         }
         visible = true;
     }
@@ -124,7 +124,7 @@ public sealed class TravelingMerchantLedger : MonoBehaviour
                 HarborLedgerSkin.Text(FormattableString.Invariant($"{PlanarDistance(player.position,selected.transform.position):F0} units {bearing}"));
             }
             string services = "Fish buyer · shipyard";
-            if (selected.destinations.Any(x=>x is UpgradeDestination)) services += " · hull upgrades";
+            if (selected.GetDestinations().Any(x=>x is UpgradeDestination)) services += " · hull upgrades";
             HarborLedgerSkin.Note(services);
             HarborLedgerSkin.Note("Sail and dock normally. Distance is straight-line, not a safe-route guarantee.");
         }

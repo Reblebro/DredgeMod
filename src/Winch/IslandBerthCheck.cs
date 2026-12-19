@@ -35,10 +35,10 @@ internal static class IslandBerthCheck
         bool rest = dock.GetComponentInChildren<RestDestination>(true) != null;
         bool depart = dock.GetComponentInChildren<UndockDestination>(true) != null;
         bool recoveryDock = DockUtil.GetDock("dock.outcast-isle") != null;
-        var markets = dock.destinations?.OfType<MarketDestination>()
+        var markets = dock.GetDestinations()?.OfType<MarketDestination>()
             .Where(m => !(m is ShipyardDestination)).ToArray();
-        var yards = dock.destinations?.OfType<ShipyardDestination>().ToArray();
-        var upgrades = dock.destinations?.OfType<UpgradeDestination>().ToArray();
+        var yards = dock.GetDestinations()?.OfType<ShipyardDestination>().ToArray();
+        var upgrades = dock.GetDestinations()?.OfType<UpgradeDestination>().ToArray();
         bool market = markets?.Length == 1 &&
             ReferenceEquals(markets[0].SpeakerData, originalMerchant) &&
             (markets[0].ItemSubtypesBought & ItemSubtype.FISH) != 0;

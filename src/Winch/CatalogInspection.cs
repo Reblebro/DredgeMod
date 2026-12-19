@@ -41,11 +41,11 @@ public sealed class CatalogInspection : MonoBehaviour
                 var detail = LocalizationUtil.GetLocalizedString("en", id + ".desc");
                 if (item == null || !ReferenceEquals(item, native) || picture == null || item.sprite != picture ||
                     string.IsNullOrEmpty(name) || string.IsNullOrEmpty(detail) ||
-                    item.value != Price[i] || item.dimensions.Count != Slots[i] || !item.night ||
-                    item.day != (i != 2) || item.canAppearInBaitBalls)
+                    item.value != Price[i] || item.dimensions.Count != Slots[i] || !NativeFishTraits.Night(item) ||
+                    !NativeFishTraits.HasDaySetting(item,i!=2) || NativeFishTraits.BaitOrUnknown(item))
                     continue;
                 labels[i] = FormattableString.Invariant(
-                    $"{name}  ·  {item.dimensions.Count} slot(s)  ·  listed value {item.value}  ·  {(item.day ? "day/night" : "night only")}");
+                    $"{name}  ·  {item.dimensions.Count} slot(s)  ·  listed value {item.value}  ·  {(NativeFishTraits.Day(item) ? "day/night" : "night only")}");
                 icons[i] = picture.texture;
                 good++;
             }
