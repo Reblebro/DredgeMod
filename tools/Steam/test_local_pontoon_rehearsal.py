@@ -20,7 +20,7 @@ class StageLocalPontoon(unittest.TestCase):
         self.log.parent.mkdir()
         self.seed = seed_fixture.PontoonSeed().fixture()
         self.log.write_text("UNRELATED PRIVATE LOG LINE\n" + self.seed)
-        self.f.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj-AutomaticBerthSearch-NativeShoalProgression")
+        self.f.mod.write_bytes(b"MZ-DrownedLedger.LastLightTerrain.obj-AutomaticBerthSearch-NativeShoalProgression-NativeLastLightLandfall")
 
     def prepare(self):
         f = self.f
@@ -36,6 +36,8 @@ class StageLocalPontoon(unittest.TestCase):
         record = json.loads((f.output/"REHEARSAL.json").read_text())
         self.assertEqual(record["candidateSource"], "local-stock-pontoon")
         self.assertEqual(record["shoalRestock"],"native-cadence")
+        self.assertEqual(record["isolatedRuntimeFlags"]["DROWNED_LEDGER_BERTH_TERRAIN"],"1")
+        self.assertNotIn("DROWNED_LEDGER_AUTO_BERTH",record["isolatedRuntimeFlags"])
         native, = (f.output/"game/Mods").glob("*/Assets/POI/Dock/*berth.json")
         fish, = (f.output/"game/Mods").rglob("*wicksprat-pilot.json")
         self.assertEqual(json.loads(native.read_text())["markets"][0]["speakerData"],"fixture-traveler")

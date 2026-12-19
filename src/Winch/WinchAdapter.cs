@@ -22,6 +22,7 @@ public static class WinchAdapter
     private static IslandCircuitPanel circuit;
     private static WorkshopSave rehearsalSave;
     private static NativeShoalProgression nativeShoal;
+    private static NativeLastLightLandfall nativeLandfall;
 #endif
     private static CatalogInspection inspection;
 
@@ -96,6 +97,11 @@ public static class WinchAdapter
         {
             bool saveAttached = rehearsalSave.Attach(catchWorkshop.Workshop, CheckStore);
             catchWorkshop.ReportSaveMode(saveAttached);
+            if (saveAttached && Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_TERRAIN") == "1")
+            {
+                nativeLandfall = obj.AddComponent<NativeLastLightLandfall>();
+                nativeLandfall.Bind(CheckStore);
+            }
             if (saveAttached && Environment.GetEnvironmentVariable("DROWNED_LEDGER_RANKED_SHOAL") == "1")
             {
                 nativeShoal = obj.AddComponent<NativeShoalProgression>();
@@ -131,6 +137,8 @@ public static class WinchAdapter
         if (catchWorkshop != null) catchWorkshop.Stop();
         catchWorkshop = null;
 #if LAST_LIGHT_TERRAIN_DEV
+        if (nativeLandfall != null) nativeLandfall.Stop();
+        nativeLandfall = null;
         if (nativeShoal != null) nativeShoal.Stop();
         nativeShoal = null;
         if (terrainPreview != null) terrainPreview.Stop();

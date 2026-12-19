@@ -195,12 +195,19 @@ def stage(game, saves, bundle, assembly, assembly_sha, output):
             dest = mod / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(contents)
+        flags = {
+            "DROWNED_LEDGER_BERTH_REHEARSAL": "1",
+            "DROWNED_LEDGER_RANKED_SHOAL": "1",
+        }
+        if b"NativeLastLightLandfall" in dll:
+            flags["DROWNED_LEDGER_BERTH_TERRAIN"] = "1"
         record = {
             "status":"staged-not-launched", "assemblySha256":assembly_sha,
             "surveySha256":proof["surveySha256"], "liveInstallationChanged":False,
             "shoalRestock":proof.get("shoalRestock", "disabled"),
             "game":"game", "saves":"save-copy",
             "candidateSource":"local-stock-pontoon" if bundle is None else "explicit-review-archive",
+            "isolatedRuntimeFlags": flags,
             "remaining":"Launch only in a separate copied-save runtime, with cloud saves off.",
         }
         (scratch / "REHEARSAL.json").write_text(json.dumps(record, indent=2) + "\n")

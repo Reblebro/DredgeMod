@@ -261,3 +261,10 @@ for sale to the Traveling Merchant. F4 lets the player turn in reports and
 buy named Brassfin and Wake Eel chart tiers at the Last Light berth only; F6
 shows the current shoal catch and offset. This does not credit cash directly
 or modify the base-game wallet, inventory, or a vanilla fish pool.
+
+The staged receipt lists flags for the **isolated runtime**, not normal Steam
+launch options. With the optional berth-landfall flag, the 320-triangle Last
+Light model is positioned behind the actual loaded dock slot, not on the old
+offshore coordinates. It is withheld if the oriented footprint hits solids
+or overlaps a loaded fishing site. The pier and shoal still function on their
+own. The headland is visual only until boat collisions can be tested in game.
