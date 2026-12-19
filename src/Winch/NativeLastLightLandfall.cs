@@ -15,8 +15,8 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
 {
     private Func<DlcGate> gate;
     private GameObject bluff;
-    private Mesh mesh;
-    private Material material;
+    private Mesh mesh, markerMesh;
+    private Material material, markers;
     private int scene, attempts;
     private bool collisionRequested;
     private float next;
@@ -29,6 +29,8 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         if (bluff != null) { bluff.SetActive(false); Destroy(bluff); bluff=null; }
         if (mesh != null) { Destroy(mesh); mesh=null; }
         if (material != null) { Destroy(material); material=null; }
+        if (markers != null) { Destroy(markers); markers=null; }
+        if (markerMesh != null) { Destroy(markerMesh); markerMesh=null; }
     }
 
     private void Update()
@@ -79,7 +81,21 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         bluff.AddComponent<MeshFilter>().sharedMesh=mesh;
         bluff.AddComponent<MeshRenderer>().sharedMaterial=material;
         bool hasCollision = collisionRequested && TryAttachCollision(game,slots[0],pose);
+        // The lane markers are optional. Never remove a successfully
+        // placed headland because a harbor light could not be created.
+        try
+        {
+            var outward=slots[0].position-dock.transform.position;
+            markers=LastLightLeadingLights.TryMount(bluff,slots[0].position,outward,
+                game.WaveController.WaterHeight,game.WaveController,out markerMesh);
+        }
+        catch (Exception ex)
+        {
+            WinchCore.Log.Warn("[Drowned Ledger] Last Light channel lanterns unavailable: "+ex.GetType().Name);
+        }
         bluff.SetActive(true);
+        if (markers!=null)
+            WinchCore.Log.Info("[Drowned Ledger] Six non-colliding channel lanterns marked the local Last Light entrance.");
         WinchCore.Log.Info("[Drowned Ledger] Last Light headland mounted behind native berth; " +
             (hasCollision ? "shore collider attached; boat contact unverified." :
              collisionRequested ? "shore collision withheld; visual only." : "visual only."));

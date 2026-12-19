@@ -308,3 +308,10 @@ from open water to the berth, and reports the route length in game units.
 The receipt explicitly says the corridor was sampled, **not sailed**. An old
 dock-only automatic seed remains readable for analysis but cannot stage the
 local rehearsal. The live session log never leaves the testing machine.
+
+When the island mounts, six small amber spars can mark both edges of the final
+turn into the native dock. The pattern requires open water and space around all
+six markers, stays outside the surveyed central lane, and creates no colliders
+or dynamic lights. If any mark is blocked, the entire visual pattern is omitted
+without changing the dock, shoal, or island. The distant approach still uses
+the measured pontoon corridor, not the lanterns as proof of clearance.
