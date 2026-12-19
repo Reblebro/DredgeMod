@@ -13,7 +13,8 @@ public sealed class NativeShoalProgression : MonoBehaviour
     private CatchWorkshop workshop;
     private Func<DlcGate> gate;
     private float next;
-    private int applied, candidateRank, attempts;
+    private int applied;
+    private readonly RankedShoalRestoreWindow restore = new();
     internal void Bind(CatchWorkshop source, Func<DlcGate> ownership)
     { workshop=source; gate=ownership; }
     internal void Stop()
@@ -26,13 +27,9 @@ public sealed class NativeShoalProgression : MonoBehaviour
         next=Time.unscaledTime+2;
         if (!gate().Open) { Stop(); return; }
         int rank=workshop.ChartRank;
-        if (rank==applied || rank<1 || rank>2) return;
-        if (candidateRank!=rank) { candidateRank=rank; attempts=0; }
-        if (attempts>=8) return;
         var game=GameManager.Instance;
-        if (game?.Player == null || !game.Player.IsDocked) return;
-        attempts++;
-        TryActivatePool(game, rank);
+        if (restore.ShouldAttempt(IslandBerthCheck.AtLastLight(game), rank, applied))
+            TryActivatePool(game, rank);
     }
 
     internal bool TryActivate(int rank)
