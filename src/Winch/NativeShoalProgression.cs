@@ -14,6 +14,7 @@ public sealed class NativeShoalProgression : MonoBehaviour
     private Func<DlcGate> gate;
     private float next;
     private int applied;
+    private Vector3? lastObservedPosition;
     private readonly RankedShoalRestoreWindow restore = new();
     internal void Bind(CatchWorkshop source, Func<DlcGate> ownership)
     { workshop=source; gate=ownership; }
@@ -28,8 +29,23 @@ public sealed class NativeShoalProgression : MonoBehaviour
         if (!gate().Open) { Stop(); return; }
         int rank=workshop.ChartRank;
         var game=GameManager.Instance;
+        if (LastLightWorkshopExit.Tracing) RecordApproach(game);
         if (restore.ShouldAttempt(IslandBerthCheck.AtLastLight(game), rank, shoal.IsApplied ? applied : 0))
             TryActivatePool(game, rank);
+    }
+
+    private void RecordApproach(GameManager game)
+    {
+        if (game?.Player==null || game.Player.IsDocked) return;
+        var boat=game.Player.transform;
+        if (lastObservedPosition is Vector3 previous && (boat.position-previous).sqrMagnitude<.25f) return;
+        if (!RankedFishingGround.TryFindShoal(LoadedHarvestSpots.Snapshot(),out var target,out _)) return;
+        var delta=target.transform.position-boat.position;
+        if (delta.sqrMagnitude>40*40) return;
+        lastObservedPosition=boat.position;
+        var facing=boat.InverseTransformDirection(delta);
+        LastLightWorkshopExit.Report(FormattableString.Invariant(
+            $"shoal approach: x={boat.position.x:0.0}, z={boat.position.z:0.0}; right={facing.x:0.0}, ahead={facing.z:0.0}; stock={target.Stock:0.0}"));
     }
 
     internal bool TryPurchase(int rank, decimal cost)

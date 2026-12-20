@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import re
 import unittest
 
 
@@ -9,6 +10,13 @@ PREFIX = "omnivareth.drownedledger."
 
 
 class LastLightMarketAssets(unittest.TestCase):
+    def test_each_workshop_exit_requests_the_native_dock(self):
+        yarn = (ASSETS / "Dialogues/DrownedLedgerChartDesk.yarn").read_text()
+        exits = re.findall(r"(?m)^( +)-> Back to the dock\. #exit #line:\w+\n((?: +<<[^\n]+>>\n)+)", yarn)
+        self.assertGreaterEqual(len(exits), 4)
+        for _, commands in exits:
+            self.assertLess(commands.index("<<RequestExitDestination>>"), commands.index("<<stop>>"))
+
     def test_provisioned_shoal_steps_increase_in_value_at_both_times(self):
         def fish(name):
             return json.loads((ASSETS / f"Items/Fish/{PREFIX}{name}.json").read_text())

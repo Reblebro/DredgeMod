@@ -5,6 +5,7 @@ title: DrownedLedger_LastLightChartDesk
 <<declare $dl_chart_credits = "0">>
 <<declare $dl_chart_pending = "0">>
 <<declare $dl_chart_funds = "0.00">>
+<<declare $dl_chart_next = "">>
 <<declare $dl_chart_outcome = 0>>
 <<declare $dl_chart_slots = "0">>
 <<declare $dl_chart_box_cost = "0">>
@@ -18,10 +19,10 @@ title: DrownedLedger_LastLightChartDesk
 <<AutoResolveNextLine>>
 <<DrownedLedgerChart refresh>>
 <<if $dl_chart_ready>>
-    TRAVELLING_MERCHANT_NAME_KEY: Mind the oil on the bench. What are we working on? #aah #line:dlcharthello
+    TRAVELLING_MERCHANT_NAME_KEY: Mind the oil. The shoal just outside the berth is ours. A coastal rod will do. #aah #line:dlcharthello
     -> Upgrade the shoal or file catch reports. #line:dlchartledger
         <<ShowUnavailableOptions false>>
-        TRAVELLING_MERCHANT_NAME_KEY: Wallet $<b>{$dl_chart_funds}</b>. Workshop credits {$dl_chart_credits}, plus {$dl_chart_pending} pending. #sigh #line:dlchartbalance
+        TRAVELLING_MERCHANT_NAME_KEY: Wallet $<b>{$dl_chart_funds}</b>. Credits {$dl_chart_credits}, plus {$dl_chart_pending} pending. {$dl_chart_next} #sigh #line:dlchartbalance
         -> File my catch reports. #line:dlchartfile
             <<DrownedLedgerChart file>>
         -> Upgrade to Brassfin ($60). <<if $dl_chart_rank == 0>> #line:dlchartbrass
@@ -30,6 +31,9 @@ title: DrownedLedger_LastLightChartDesk
             <<DrownedLedgerChart wake-eel>>
         -> Back to the workbench. #line:dlchartledgerback
             <<jump DrownedLedger_LastLightChartDesk>>
+        -> Back to the dock. #exit #line:dlchartledgerexit
+            <<RequestExitDestination>>
+            <<stop>>
     -> Look over the log box and sorting trays. #line:dlcharttools
         <<ShowUnavailableOptions false>>
         TRAVELLING_MERCHANT_NAME_KEY: A bigger box is {$dl_chart_box_cost} credits. A spare tray is {$dl_chart_tray_cost}; joining two costs {$dl_chart_merge_cost}. #sigh #line:dlchartprices
@@ -41,13 +45,17 @@ title: DrownedLedger_LastLightChartDesk
             <<DrownedLedgerChart merge-trays>>
         -> Back to the workbench. #line:dlcharttoolsback
             <<jump DrownedLedger_LastLightChartDesk>>
+        -> Back to the dock. #exit #line:dlcharttoolsexit
+            <<RequestExitDestination>>
+            <<stop>>
     -> Merge Lantern Pistons from storage. #line:dlchartenginereview
         <<DrownedLedgerChart inspect-engines>>
     -> Back to the dock. #exit #line:dlchartleave
         <<DrownedLedgerChart cancel-engine>>
+        <<RequestExitDestination>>
         <<stop>>
     <<if $dl_chart_outcome == 1>>
-        TRAVELLING_MERCHANT_NAME_KEY: I've marked the soundings. The fish are yours to sell. #line:dlchartfiled
+        TRAVELLING_MERCHANT_NAME_KEY: Your catches from our shoal earn workshop credits. You now have {$dl_chart_credits}. Keep the fish or sell them across the dock. #line:dlchartfiled
     <<elseif $dl_chart_outcome == 2>>
         TRAVELLING_MERCHANT_NAME_KEY: There. The shoal's marked for Brassfin now. #line:dlchartbrassdone
     <<elseif $dl_chart_outcome == 3>>
@@ -72,11 +80,12 @@ title: DrownedLedger_LastLightChartDesk
     <<elseif $dl_chart_outcome == -2>>
         TRAVELLING_MERCHANT_NAME_KEY: Sell another catch at the Fishmonger and come back when you have the cash. #line:dlchartshortfunds
     <<else>>
-        TRAVELLING_MERCHANT_NAME_KEY: Nothing to file or buy just yet. Bring me a few more catches from our shoal. #line:dlchartretry
+        TRAVELLING_MERCHANT_NAME_KEY: Catch fish at our shoal, then file the reports here for workshop credits. You can sell the fish separately. #line:dlchartretry
     <<endif>>
     -> Back to the workbench. #line:dlchartback
         <<jump DrownedLedger_LastLightChartDesk>>
     -> Back to the dock. #exit #line:dlchartexit
+        <<RequestExitDestination>>
         <<stop>>
 <<else>>
     TRAVELLING_MERCHANT_NAME_KEY: The chart desk is closed just now. The fish counter and yard are still open. #line:dlchartclosed

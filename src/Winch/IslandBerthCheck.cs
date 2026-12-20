@@ -13,6 +13,18 @@ internal static class IslandBerthCheck
 {
     internal const string LastLightDock = "omnivareth.drownedledger.lastlight.berth";
 
+    internal static void HideUnavailableBerth()
+    {
+        var dock = DockUtil.GetModdedDock(LastLightDock);
+        if (dock != null)
+        {
+            if (dock.dockPOI != null) dock.dockPOI.gameObject.SetActive(false);
+            dock.gameObject.SetActive(false);
+        }
+        if (RankedFishingGround.TryFindShoal(LoadedHarvestSpots.Snapshot(),out var shoal,out _))
+            shoal.gameObject.SetActive(false);
+    }
+
     internal static bool AtLastLight(GameManager game)
     {
         var player = game?.Player;

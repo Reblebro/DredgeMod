@@ -47,8 +47,11 @@ internal static class NativeEngineStorageSwap
         var a=primary.GetPosition(); var b=donor.GetPosition();
         if (a==b || quote.Primary.Id!=StorageKey(a) || quote.Donor.Id!=StorageKey(b) ||
             !Healthy(primary) || !Healthy(donor)) return EngineSwapResult.Unchanged;
-        var ca=storage.GetCellsAffectedByObjectAtPosition(baseEngine.dimensions,a);
-        var cb=storage.GetCellsAffectedByObjectAtPosition(baseEngine.dimensions,b);
+        // The retail grid reuses one scratch list for queries, including TestPos.
+        // Keep independent snapshots of the live cells before either donor moves.
+        var (ca,cb)=EngineStorageSwap.CaptureFootprints(
+            ()=>storage.GetCellsAffectedByObjectAtPosition(baseEngine.dimensions,a),
+            ()=>storage.GetCellsAffectedByObjectAtPosition(baseEngine.dimensions,b));
         if (!Owns(ca,primary,baseEngine.dimensions.Count) || !Owns(cb,donor,baseEngine.dimensions.Count) ||
             ca.Any(x=>cb.Any(y=>ReferenceEquals(x,y)))) return EngineSwapResult.Unchanged;
         var output=game.ItemManager.CreateItem<SpatialItemInstance>(ranked);
@@ -57,12 +60,12 @@ internal static class NativeEngineStorageSwap
         bool BaseUnchanged() => ReferenceEquals(storage,game.SaveData?.Storage) &&
             storage.spatialUnderlayItems.SequenceEqual(underlays,IdentityComparer.Instance);
         bool MatchesOriginal() => BaseUnchanged() && SameMembers(storage.spatialItems,before) &&
-            Owns(ca,primary,ca.Count) && Owns(cb,donor,cb.Count) &&
+            Owns(ca,primary,ca.Length) && Owns(cb,donor,cb.Length) &&
             primary.GetPosition()==a && donor.GetPosition()==b;
         bool MatchesSwap() => BaseUnchanged() && storage.spatialItems.Count==before.Length-1 &&
             before.Where(i=>!ReferenceEquals(i,primary)&&!ReferenceEquals(i,donor)).All(Present) &&
             !Present(primary) && !Present(donor) && Present(output) && output.GetPosition()==a &&
-            Owns(ca,output,ca.Count) && cb.All(x=>ReferenceEquals(x.spatialItemInstance,null));
+            Owns(ca,output,ca.Length) && cb.All(x=>ReferenceEquals(x.spatialItemInstance,null));
         void Place(SpatialItemInstance item,Vector3Int pos) => storage.AddObjectToGridData(item,pos,false,null);
         var result=EngineStorageSwap.Run(primary,donor,output,
             ()=>ledger.Credits>=quote.Price && !game.GridManager.IsShowingGrid && storage.OnContentsUpdated==null &&
@@ -88,12 +91,12 @@ internal static class NativeEngineStorageSwap
         !item.GetIsOnDamagedCell() && item.GetMissingDurabilityAmount()<=0;
     private static bool SameFit(EngineItemData a,EngineItemData b) =>
         a.itemType==b.itemType && a.itemSubtype==b.itemSubtype && !a.isUnderlayItem && !b.isUnderlayItem &&
-        a.GetCanBeMoved() && b.GetCanBeMoved() && a.moveMode==b.moveMode && a.damageMode==b.damageMode &&
+        a.moveMode==MoveMode.INSTALL && b.moveMode==MoveMode.INSTALL && a.damageMode==b.damageMode &&
         a.dimensions!=null && b.dimensions!=null && a.dimensions.Count>0 &&
         a.dimensions.OrderBy(p=>p.x).ThenBy(p=>p.y).SequenceEqual(b.dimensions.OrderBy(p=>p.x).ThenBy(p=>p.y));
     private static bool Near(decimal a,decimal b) => Math.Abs(a-b)<.001m;
-    private static bool Owns(List<GridCellData> cells,SpatialItemInstance item,int count) =>
-        cells!=null && cells.Count==count && cells.All(c=>c!=null && ReferenceEquals(c.spatialItemInstance,item));
+    private static bool Owns(GridCellData[] cells,SpatialItemInstance item,int count) =>
+        cells!=null && cells.Length==count && cells.All(c=>c!=null && ReferenceEquals(c.spatialItemInstance,item));
     private static bool SameMembers(List<SpatialItemInstance> list,SpatialItemInstance[] before) =>
         list.Count==before.Length && new HashSet<SpatialItemInstance>(list,IdentityComparer.Instance).SetEquals(before);
     private sealed class IdentityComparer : IEqualityComparer<SpatialItemInstance>

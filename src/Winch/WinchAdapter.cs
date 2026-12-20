@@ -9,6 +9,7 @@ namespace DrownedLedger;
 public static class WinchAdapter
 {
     private static bool initialized;
+    private static GameObject sessionRoot;
     private static bool active;
     private static SurveyMarks survey;
     private static TowTelemetry towTelemetry;
@@ -30,8 +31,12 @@ public static class WinchAdapter
     {
         if (initialized) return;
 #if LAST_LIGHT_TERRAIN_DEV
+#if LAST_LIGHT_PLAYER
+        if (System.IO.File.Exists(System.IO.Path.Combine(Paths.GameRootPath, BerthSaveIdentity.Marker)))
+#else
         // Only the separate berth rehearsal opts into mod progress writes.
         if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_REHEARSAL") == "1")
+#endif
         {
             NativeChartDesk.Install();
             if (System.IO.File.Exists(System.IO.Path.Combine(Paths.GameRootPath, ".drowned-ledger-island-visit")))
@@ -42,7 +47,7 @@ public static class WinchAdapter
                 ApplicationEvents.Instance.OnGameStartable += RegisterWhenStartable;
         }
 #endif
-#if LAST_LIGHT_TERRAIN_DEV
+#if LAST_LIGHT_TERRAIN_DEV && !LAST_LIGHT_PLAYER
         if (Environment.GetEnvironmentVariable("DROWNED_LEDGER_TEST_RESUME")=="1" &&
             (System.IO.File.Exists(System.IO.Path.Combine(Paths.GameRootPath,".drowned-ledger-scout-only")) ||
              System.IO.File.Exists(System.IO.Path.Combine(Paths.GameRootPath,".drowned-ledger-island-visit"))))
@@ -51,7 +56,7 @@ public static class WinchAdapter
         GameManager.Instance.OnGameStarted += OnGameStarted;
         GameManager.Instance.OnGameEnded += OnGameEnded;
         initialized = true;
-        WinchCore.Log.Info("[Drowned Ledger] Survey probe initialized; waiting for a game session.");
+        WinchCore.Log.Info("[Drowned Ledger] Initialized; waiting for a game session.");
     }
 
 #if LAST_LIGHT_TERRAIN_DEV
@@ -105,12 +110,36 @@ public static class WinchAdapter
     {
         OnGameEnded();
         var gate = CheckStore();
+#if LAST_LIGHT_PLAYER
+        if (!gate.Open || rehearsalSave == null || !BerthSaveWitness.MatchesActiveGame())
+        {
+            IslandBerthCheck.HideUnavailableBerth();
+            WinchCore.Log.Warn("[Drowned Ledger] Last Light inactive. " + (gate.Open ? "Copied save path unavailable." : gate.Reason));
+            return;
+        }
+        var host = sessionRoot = new GameObject("Drowned Ledger | Last Light");
+        catchWorkshop = host.AddComponent<CatchWorkshopPanel>();
+        if (!rehearsalSave.Attach(catchWorkshop.Workshop, CheckStore))
+        {
+            WinchCore.Log.Warn("[Drowned Ledger] The charter desk cannot write to this profile. Existing workshop progress was kept.");
+            return;
+        }
+        LastLightWorkshopExit.Report("DLC ownership verified: Blackstone Key, The Pale Reach, The Iron Rig.");
+        catchWorkshop.Bind(CheckStore);
+        catchWorkshop.EnableNativeShoalLedger();
+        nativeShoal = host.AddComponent<NativeShoalProgression>();
+        nativeShoal.Bind(catchWorkshop.Workshop, CheckStore);
+        NativeChartDesk.Panel = catchWorkshop;
+        NativeChartDesk.Progression = nativeShoal;
+        nativeLandfall = host.AddComponent<NativeLastLightLandfall>();
+        nativeLandfall.Bind(CheckStore, true);
+#else
         if (!gate.Open)
         {
             WinchCore.Log.Warn("[Drowned Ledger] Survey inactive. " + gate.Reason);
             return;
         }
-        var obj = new GameObject("Drowned Ledger | read-only survey");
+        var obj = sessionRoot = new GameObject("Drowned Ledger | read-only survey");
         survey = obj.AddComponent<SurveyMarks>();
         towTelemetry = obj.AddComponent<TowTelemetry>();
         towTelemetry.Bind(CheckStore);
@@ -167,7 +196,6 @@ public static class WinchAdapter
             nativeLandfall.Bind(CheckStore,
                 Environment.GetEnvironmentVariable("DROWNED_LEDGER_BERTH_COLLISION") == "1");
         }
-        if (nativeVisit && scoutCopy) obj.AddComponent<LastLightWorkshopExit>();
         if (scoutMarker && scoutFlag)
             obj.AddComponent<AutomaticBerthSearch>().Bind(CheckStore);
         if (scoutMarker && !scoutCopy)
@@ -183,6 +211,7 @@ public static class WinchAdapter
 #endif
         active = true;
         WinchCore.Log.Info("[Drowned Ledger] All three gameplay DLC entitlements verified. F7 toggles the read-only sail trace; F8 marks a coordinate; F9 toggles the read-only Tow Lab; F6 lists nearby stock harvest spots; F5 opens the Harbor Charter; F4 opens the Catch Workshop.");
+#endif
     }
 
     private static void OnGameEnded()
@@ -193,6 +222,7 @@ public static class WinchAdapter
         if (catchWorkshop != null) catchWorkshop.Stop();
         catchWorkshop = null;
 #if LAST_LIGHT_TERRAIN_DEV
+        LastLightWorkshopExit.EndSession();
         NativeChartDesk.Panel = null;
         NativeChartDesk.Progression = null;
         if (nativeLandfall != null) nativeLandfall.Stop();
@@ -214,7 +244,8 @@ public static class WinchAdapter
         sailSurvey = null;
         if (inspection != null) inspection.Stop();
         inspection = null;
-        if (survey != null) UnityEngine.Object.Destroy(survey.gameObject);
+        if (sessionRoot != null) UnityEngine.Object.Destroy(sessionRoot);
+        sessionRoot = null;
         survey = null;
     }
 

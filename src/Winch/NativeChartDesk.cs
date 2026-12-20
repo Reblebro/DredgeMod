@@ -10,6 +10,7 @@ namespace DrownedLedger;
 internal static class NativeChartDesk
 {
     private const string Node = "DrownedLedger_LastLightChartDesk";
+    internal static bool IsWorkshop(string node) => node == Node;
     private static readonly ConditionalWeakTable<DredgeDialogueRunner, object> Registered = new();
     private static readonly ConditionalWeakTable<DredgeDialogueRunner, EngineOfferPermit<NativeEngineBench.Offer>>
         Offers = new();
@@ -24,6 +25,7 @@ internal static class NativeChartDesk
 
     internal static void Install()
     {
+        LastLightWorkshopExit.Install();
         try { NativeWorkshopLineBridge.Install(); }
         catch (System.Exception ex) { Winch.Core.WinchCore.Log.Warn("[Drowned Ledger] Workshop bridge unavailable: "+ex.GetType().Name); }
         DredgeEvent.OnDialogueRunnerLoaded += Register;
@@ -43,7 +45,8 @@ internal static class NativeChartDesk
     {
         if (runner.CurrentNodeName != Node || runner.VariableStorage == null) return;
         var panel = Panel;
-        bool ready = LastLightDockStrings.WorkshopReady && panel != null && panel.CanUseNativeChartDesk();
+        bool ready = LastLightWorkshopExit.Available && LastLightDockStrings.WorkshopReady &&
+            panel != null && panel.CanUseNativeChartDesk();
         var store = runner.VariableStorage;
         store.SetValue("$dl_chart_ready", ready);
         var wallet = GameManager.Instance?.SaveData;
@@ -57,6 +60,12 @@ internal static class NativeChartDesk
         }
         var ledger = ready ? panel.Workshop : null;
         store.SetValue("$dl_chart_rank", (float)(ledger?.ChartRank ?? 0));
+        store.SetValue("$dl_chart_next", (ledger?.ChartRank ?? 0) switch
+        {
+            0 => "Brassfin, $58 base value, day or night. Bring a coastal rod.",
+            1 => "Lamplight Eel by day ($70) or Wake Eel by night ($72), base values. Bring a coastal rod.",
+            _ => "The eel grounds are fully charted."
+        });
         store.SetValue("$dl_chart_credits", ledger?.Credits.ToString() ?? "0");
         store.SetValue("$dl_chart_pending", ledger?.Pending.ToString() ?? "0");
         store.SetValue("$dl_chart_funds", (wallet?.Funds ?? 0m).ToString("0.00"));
@@ -67,9 +76,10 @@ internal static class NativeChartDesk
         store.SetValue("$dl_chart_has_spare", ledger?.OwnsSpare ?? false);
         var permit=Offers.GetValue(runner,_=>new EngineOfferPermit<NativeEngineBench.Offer>());
         bool canConfirm=false;
-        // Explicit opt-in for an isolated engine trial only. Ordinary Last
-        // Light visits show quotes without offering to touch cargo.
-        bool pilot=ready && System.Environment.GetEnvironmentVariable("DROWNED_LEDGER_ENGINE_MERGE_TRIAL")=="1" &&
+        bool pilot=ready &&
+#if !LAST_LIGHT_PLAYER
+            System.Environment.GetEnvironmentVariable("DROWNED_LEDGER_ENGINE_MERGE_TRIAL")=="1" &&
+#endif
             !FaultedBenches.TryGetValue(panel,out _);
         if (ready && action=="inspect-engines")
         {
@@ -85,11 +95,12 @@ internal static class NativeChartDesk
                 else if (offer!=null)
                     message+=" This bench can quote the job, but isn't taking commissions on this voyage.";
             }
-            catch (System.Exception)
+            catch (System.Exception ex)
             {
                 permit.Clear();
                 canConfirm=false;
                 message="I can't inspect your storage just now. Nothing was changed.";
+                LastLightWorkshopExit.Report("engine inspection failed: " + ex.GetType().Name);
             }
             store.SetValue("$dl_engine_quote",message);
             outcome=7;
@@ -101,17 +112,20 @@ internal static class NativeChartDesk
             var result=EngineSwapResult.Unchanged;
             if (pilot && offer!=null && ReferenceEquals(offer.Storage,game?.SaveData?.Storage))
             {
+                var beforeCredits=ledger.Credits;
                 try { result=NativeEngineStorageSwap.TryApply(game,ledger,offer.Quote,offer.Primary,offer.Donor,offer.Ranked); }
                 catch (System.Exception) { result=EngineSwapResult.RestoreFailed; }
+                LastLightWorkshopExit.Report($"merge={result}, donor slots={offer.Quote.Primary.Id}/{offer.Quote.Donor.Id}, " +
+                    $"result={offer.Ranked.id}, credits={beforeCredits}->{ledger.Credits}");
             }
             if (result==EngineSwapResult.RestoreFailed)
             {
                 FaultedBenches.GetValue(panel,_=>new object());
-                Winch.Core.WinchCore.Log.Error("[Drowned Ledger] Engine bench halted in private trial: storage rollback could not be verified.");
+                Winch.Core.WinchCore.Log.Error("[Drowned Ledger] Engine bench closed: storage rollback could not be verified.");
             }
             string message=result==EngineSwapResult.Swapped ? "Done. The upgraded engine is in the first one's storage slot." :
                 result==EngineSwapResult.Restored ? "It wouldn't fit. Both engines are back in storage, and I didn't charge you." :
-                result==EngineSwapResult.RestoreFailed ? "Stop here. I can't confirm both engines are back. Leave this test voyage without saving." :
+                result==EngineSwapResult.RestoreFailed ? "I can't confirm both engines are back. Leave without saving and restore the voyage backup." :
                 "That quote is no longer available. I didn't charge you.";
             store.SetValue("$dl_engine_quote",message);
             outcome=8;
@@ -119,6 +133,7 @@ internal static class NativeChartDesk
         else permit.Clear();
         store.SetValue("$dl_engine_confirm_ready",canConfirm);
         store.SetValue("$dl_chart_outcome", (float)outcome);
+        LastLightWorkshopExit.Report($"action={action}, ready={ready}, outcome={outcome}, confirm={canConfirm}");
     }
 }
 #endif

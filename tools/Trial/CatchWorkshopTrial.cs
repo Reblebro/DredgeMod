@@ -7,6 +7,17 @@ internal static class CatchWorkshopTrial
         => check(chart.TurnIn(true) && chart.Credits == 372, "Fishing funds chart study");
     public static void Verify(Action<bool, string> check)
     {
+        var scratch = new System.Collections.Generic.List<int>();
+        System.Collections.Generic.IReadOnlyList<int> Query(int slot)
+        {
+            scratch.Clear();
+            scratch.Add(slot);
+            return scratch;
+        }
+        var (firstSlot, secondSlot) = EngineStorageSwap.CaptureFootprints(() => Query(2), () => Query(5));
+        Query(7);
+        check(firstSlot.Length == 1 && firstSlot[0] == 2 && secondSlot.Length == 1 && secondSlot[0] == 5,
+            "Engine donor footprints survive the retail grid's reused query buffer and a subsequent fit check");
         var w = new CatchWorkshop();
         check(!w.TurnIn(true) && !w.RecordFish(0), "No empty or invalid credits");
         for (int i=0; i<6; i++) check(w.RecordFish(24), "Regular catch counts while capacity remains");

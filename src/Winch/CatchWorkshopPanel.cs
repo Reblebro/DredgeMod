@@ -34,6 +34,7 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
             !workshop.RecordFish(fish.value)) return;
         journaled.Add(item,new object());
         status = "Last Light catch recorded. Sell the fish normally or keep it.";
+        LastLightWorkshopExit.Report($"catch={item.id}, base value={fish.value}, pending={workshop.Pending}");
     }
 #endif
 
@@ -63,6 +64,7 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
     }
     internal void QueueIslandBonus(int port) => workshop.StagePortBonus(port);
 
+#if !LAST_LIGHT_PLAYER
     private void Update()
     {
         if (gate == null || !Input.GetKeyDown(KeyCode.F4)) return;
@@ -70,6 +72,7 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
         visible = !visible;
         started = true;
     }
+#endif
 
     private void FishCaught(SpatialItemInstance item)
     {
@@ -120,6 +123,7 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
         return Docked();
     }
 
+#if !LAST_LIGHT_PLAYER
     private void OnGUI()
     {
         if (!visible || gate == null) return;
@@ -159,4 +163,5 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
             "This ledger is for the current voyage. It does not spend your native wallet.");
         HarborLedgerSkin.End();
     }
+#endif
 }

@@ -79,7 +79,7 @@ class BerthBundle(unittest.TestCase):
         root=yarn.split("<<if $dl_chart_outcome",1)[0]
         self.assertEqual(sum(line.startswith("    -> ") for line in root.splitlines()),4)
         self.assertTrue(all("{$" not in line for line in options))
-        self.assertEqual(len([line for line in options if "#exit" in line]),2)
+        self.assertEqual(len([line for line in options if "#exit" in line]),4)
 
     def test_opt_in_pilot_stock_and_rank_traits(self):
         packet=self.packet()

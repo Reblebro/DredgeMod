@@ -38,7 +38,9 @@ internal static class NativeEngineBench
             if (rank==HarborEngineFamily.MaxRank) { atMax=true; continue; }
             if (item.GetIsOnDamagedCell() || !(item.GetMissingDurabilityAmount()<=0f)) { worn=true; continue; }
             var data=resolved[rank];
-            if (data==null || resolved[rank+1]==null || !data.GetCanBeMoved())
+            // INSTALL items are temporarily immovable outside a service UI.
+            // Verified ownership of an actual Storage cell is the relevant check here.
+            if (data==null || resolved[rank+1]==null)
                 { unavailable=true; continue; }
             var pos=item.GetPosition();
             var cells=storage.GetCellsAffectedByObjectAtPosition(data.dimensions,pos);
@@ -67,9 +69,16 @@ internal static class NativeEngineBench
         offer=new Offer{Quote=quote,Primary=originals[quote.Primary.Id],
             Donor=originals[quote.Donor.Id],Ranked=result,Storage=game.SaveData.Storage};
         var culture=CultureInfo.CurrentCulture;
-        return names[quote.Primary.Id]+": "+quote.SpeedBefore.ToString("0.##",culture)+" to "+
-            quote.SpeedAfter.ToString("0.##",culture)+" kn, same footprint. Estimate: "+
-            quote.Price.ToString(culture)+" report credits. No work charged.";
+        string Slot(SpatialItemInstance part) => $"{part.x + 1},{part.y + 1}";
+        var resultName=result.itemNameKey?.GetLocalizedString();
+        if (string.IsNullOrWhiteSpace(resultName) || resultName.StartsWith("No translation",StringComparison.OrdinalIgnoreCase))
+            resultName="Lantern Piston +"+(quote.Primary.Rank+1).ToString(culture);
+        // Match the installed game's engine tooltip, including this profile's research bonus.
+        float speedFactor=1f+(game.PlayerStats?.ResearchedMovementSpeedModifier ?? 0f);
+        string Knots(decimal speed) => ((float)speed*speedFactor).ToString("0.0",culture);
+        return $"Two {names[quote.Primary.Id]} engines at Storage {Slot(offer.Primary)} and {Slot(offer.Donor)} make one {resultName}. " +
+            $"Thrust {Knots(quote.SpeedBefore)} → {Knots(quote.SpeedAfter)} kn, same single slot. " +
+            $"Fee {quote.Price.ToString(culture)} report credits.";
     }
 }
 #endif

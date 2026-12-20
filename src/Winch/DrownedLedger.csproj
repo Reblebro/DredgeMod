@@ -5,6 +5,10 @@
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(LastLightPlayer)' == 'true'">
+    <LastLightTerrainDev>true</LastLightTerrainDev>
+    <DefineConstants>$(DefineConstants);LAST_LIGHT_PLAYER</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(LastLightTerrainDev)' == 'true'">
     <DefineConstants>$(DefineConstants);LAST_LIGHT_TERRAIN_DEV</DefineConstants>
   </PropertyGroup>

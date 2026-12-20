@@ -136,3 +136,10 @@ jobs:
           name: drowned-ledger-last-light-playtest-not-a-release
           path: Drowned-Ledger-Last-Light-Preview.zip
           if-no-files-found: error
+      - name: Build the paired-copy Last Light review ZIP
+        run: bash tools/Steam/build_last_light_market.sh --no-restore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drowned-ledger-last-light-market-review
+          path: artifacts/Drowned-Ledger-Last-Light-Market.zip
+          if-no-files-found: error
