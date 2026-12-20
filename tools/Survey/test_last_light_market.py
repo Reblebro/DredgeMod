@@ -33,7 +33,9 @@ class LastLightMarketAssets(unittest.TestCase):
         self.assertTrue(shoal["usesTimeSpecificStock"])
         self.assertEqual((shoal["startStock"],shoal["maxStock"],shoal["doesRestock"]),(8,8,False))
         custom=[fish("parallax-eel"),fish("eventide-ray")]
-        self.assertEqual([entry["value"] for entry in custom],[285,450])
+        self.assertEqual([entry["value"] for entry in custom],[900,1600])
+        # The first custom tier must also beat a native Gazing Shark, a Hammerhead aberration.
+        self.assertGreater(custom[0]["value"],425*1.25)
         for entry in custom:
             # Winch requires the upper-left cell to anchor every spatial item.
             rows=entry["dimensions"]

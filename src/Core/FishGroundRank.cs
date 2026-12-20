@@ -10,8 +10,8 @@ internal sealed class BasinChartTier
         new(1, 40, "coral-grouper", "glowing-octopus", "Coral Grouper by day or Glowing Octopus by night. $40 base value. Shallow rod."),
         new(2, 110, "mahi-mahi", "mahi-mahi", "Mahi Mahi ($60), day or night. Advanced oceanic rod."),
         new(3, 280, "hammerhead-shark", "hammerhead-shark", "Hammerhead Shark ($175), day or night. Oceanic rod. Leave room for nine cargo cells."),
-        new(4, 620, ModFishPrefix+"parallax-eel", ModFishPrefix+"parallax-eel", "Parallax Eel ($285), day or night. Oceanic rod."),
-        new(5, 1400, ModFishPrefix+"eventide-ray", ModFishPrefix+"eventide-ray", "Eventide Ray ($450), day or night. Oceanic rod.")
+        new(4, 620, ModFishPrefix+"parallax-eel", ModFishPrefix+"parallax-eel", "Parallax Eel ($900), day or night. Oceanic rod."),
+        new(5, 1400, ModFishPrefix+"eventide-ray", ModFishPrefix+"eventide-ray", "Eventide Ray ($1,600), day or night. Oceanic rod.")
     };
 
     private BasinChartTier(int rank, decimal price, string day, string night, string preview)

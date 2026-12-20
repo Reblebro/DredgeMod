@@ -17,10 +17,10 @@ Cash pays for fish charts and Shipyard items. Catch reports pay workshop credits
 | 1 | $40 | Coral Grouper (day), Glowing Octopus (night), both $40 | Shallow |
 | 2 | $110 | Mahi Mahi ($60) | Advanced oceanic |
 | 3 | $280 | Hammerhead Shark ($175) | Oceanic |
-| 4 | $620 | Parallax Eel ($285) | Oceanic |
-| 5 | $1,400 | Eventide Ray ($450) | Oceanic |
+| 4 | $620 | Parallax Eel ($900) | Oceanic |
+| 5 | $1,400 | Eventide Ray ($1,600) | Oceanic |
 
-Fish prices in the chart are base values. Hammerhead is the highest-priced repeatable non-aberrant rod catch in the installed game catalogue. The original exotic trophy locations keep their usual rules. The two new species appear after Hammerhead.
+Fish prices in the chart are base values. Hammerhead is the highest-priced repeatable non-aberrant rod catch in the installed game catalogue. Its native Gazing Shark aberration has a $425 base value. The original exotic trophy locations keep their usual rules. The two new species appear after Hammerhead and both are worth more than Gazing Shark.
 
 Existing copied Last Light saves retain their paid chart rank, credits, reports and cargo. A save made at Last Light opens at the relocated berth. Earlier mod fish remain registered for cargo compatibility.
 
