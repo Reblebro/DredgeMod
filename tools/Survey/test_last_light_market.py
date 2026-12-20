@@ -32,7 +32,13 @@ class LastLightMarketAssets(unittest.TestCase):
         self.assertEqual(shoal["nightItems"], ["firefly-squid"])
         self.assertTrue(shoal["usesTimeSpecificStock"])
         self.assertEqual((shoal["startStock"],shoal["maxStock"],shoal["doesRestock"]),(8,8,False))
-        self.assertEqual([fish("parallax-eel")["value"],fish("eventide-ray")["value"]],[285,450])
+        custom=[fish("parallax-eel"),fish("eventide-ray")]
+        self.assertEqual([entry["value"] for entry in custom],[285,450])
+        for entry in custom:
+            # Winch requires the upper-left cell to anchor every spatial item.
+            rows=entry["dimensions"]
+            self.assertEqual(rows[0][0],"X")
+            self.assertEqual(len(set(map(len,rows))),1)
 
     def test_shoal_is_directly_out_from_the_basin_berth(self):
         dock = json.loads((ASSETS / f"POI/Dock/{PREFIX}lastlight.berth.json").read_text())

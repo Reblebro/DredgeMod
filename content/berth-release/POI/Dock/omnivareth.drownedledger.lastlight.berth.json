@@ -2,13 +2,13 @@
   "prefab": "MAKESHIFT",
   "dockData": "omnivareth.drownedledger.lastlight.berth",
   "location": {
-    "x": -246.07,
+    "x": -249.56,
     "y": 0.0,
-    "z": -405.64
+    "z": -438.62
   },
   "rotation": {
     "x": 0,
-    "y": -5.22,
+    "y": 17.28,
     "z": 0
   },
   "poiOffset": {

@@ -22,9 +22,12 @@ internal static class StellarBasinSurvey
         float water=game.WaveController.WaterHeight;
         LastLightWorkshopExit.Report(FormattableString.Invariant(
             $"Stellar Basin anchors: research={anchor:F2}, fortress={Flat(fortress.transform.position):F2}, starlight={Flat(pontoon.transform.position):F2}"));
-        var docks=DockUtil.GetAllDocks().Where(d=>d!=null && d.gameObject.scene.isLoaded)
+        var ownedDock=DockUtil.GetModdedDock(IslandBerthCheck.LastLightDock);
+        var docks=DockUtil.GetAllDocks().Where(d=>d!=null && d!=ownedDock && d.gameObject.scene.isLoaded)
             .Select(d=>Flat(d.transform.position)).ToArray();
-        var fishing=LoadedHarvestSpots.Snapshot().Select(p=>Flat(p.transform.position)).ToArray();
+        var loaded=LoadedHarvestSpots.Snapshot();
+        RankedFishingGround.TryFindShoal(loaded,out var ownedShoal,out _);
+        var fishing=loaded.Where(p=>p!=ownedShoal).Select(p=>Flat(p.transform.position)).ToArray();
         var away=(anchor-center).normalized;
         int found=0;
         var candidates=from radius in new[] { 55f, 70f, 85f }
@@ -43,7 +46,8 @@ internal static class StellarBasinSurvey
             float depth=samples.Select(p=>game.WaveController.SampleWaterDepthAtPosition(World(p,water))).Min();
             float dockGap=docks.Min(p=>Vector2.Distance(p,dock));
             float fishGap=fishing.Length==0 ? float.PositiveInfinity : fishing.Min(p=>Vector2.Distance(p,shoal));
-            int clear=samples.Count(p=>clearance.Clear(World(p,water)+Vector3.up*.4f,new Vector3(2,.7f,2),Quaternion.identity));
+            int clear=samples.Count(p=>clearance.Clear(World(p,water)+Vector3.up*.4f,new Vector3(2,.7f,2),
+                Quaternion.identity,rearOfOwnedPier:ownedDock?.transform));
             LastLightWorkshopExit.Report(FormattableString.Invariant(
                 $"Stellar Basin sample: center={dock:F2}, arc={degrees:F1}, radius={radius}, minDepth={depth:F4}, clear={clear}/{samples.Length}, dockGap={dockGap:F1}, fishGap={fishGap:F1}"));
             if (!(depth>0) || float.IsInfinity(depth) || clear!=samples.Length || dockGap<42 || fishGap<8) continue;

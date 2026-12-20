@@ -19,9 +19,9 @@
   "squishFactor": 1,
   "value": 450,
   "dimensions": [
-    " XX ",
+    "XXX ",
     "XXXX",
-    " XX "
+    "  X "
   ],
   "zonesFoundIn": "STELLAR_BASIN",
   "day": true,
