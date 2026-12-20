@@ -41,7 +41,7 @@ public sealed class CatchWorkshop
             !TryBalance(f[1], out var credits) || !TryBalance(f[2], out var pending) ||
             !TryCount(f[3], out int count) || !TryCount(f[4], out int trays) ||
             !TryCount(f[5], out int boxes) || boxes > (int.MaxValue-6)/3 ||
-            !TryCount(f[6], out int chart) || chart > 2 ||
+            !TryCount(f[6], out int chart) || chart > BasinChartTier.MaxRank ||
             (f[7] != "0" && f[7] != "1") ||
             !TryCount(f[8], out int bonuses) || bonuses > 7 ||
             count > 6 + boxes*3 || (count > 0 && pending == 0))
@@ -141,20 +141,32 @@ internal static class NativeChartActions
     internal const decimal WakeEelPrice = 140m;
 
     internal static int Apply(CatchWorkshop ledger, bool provedBerth, string action, decimal funds,
-        Func<int,decimal,bool> purchaseTier)
+        Func<int,decimal,bool> purchaseTier, bool basin=false)
     {
         if (!provedBerth || ledger == null) return 0;
         if (action == "file") return ledger.TurnIn(true) ? 1 : 0;
         if (action == "log-box") return ledger.BuyBoxUpgrade(true) ? 4 : 0;
         if (action == "spare-tray") return ledger.BuySpare(true) ? 5 : 0;
         if (action == "merge-trays") return ledger.MergeTray(true) ? 6 : 0;
+        if (basin)
+        {
+            var next=BasinChartTier.Get(ledger.ChartRank+1);
+            if (next==null || action!=next.PurchaseAction) return 0;
+            return Purchase(ledger,funds,purchaseTier,next.Rank,next.Price,9);
+        }
         int requested = action == "brassfin" ? 1 : action == "wake-eel" ? 2 : 0;
         if (requested != ledger.ChartRank + 1 || requested > 2)
             return 0;
         decimal price = requested == 1 ? BrassfinPrice : WakeEelPrice;
+        return Purchase(ledger,funds,purchaseTier,requested,price,requested+1);
+    }
+
+    private static int Purchase(CatchWorkshop ledger, decimal funds, Func<int,decimal,bool> purchaseTier,
+        int requested, decimal price, int success)
+    {
         if (funds < price) return -2;
         if (purchaseTier == null || !purchaseTier(requested, price)) return -1;
         ledger.SetPurchasedChartRank(requested);
-        return requested + 1;
+        return success;
     }
 }

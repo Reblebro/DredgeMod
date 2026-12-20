@@ -26,12 +26,11 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
 
     private void JournalShoalCatch(HarvestPOI poi, SpatialItemInstance item)
     {
-        if (gate == null || !gate().Open || !RankedFishingGround.IsOwnCatch(poi,item) ||
+        if (item==null || gate == null || !gate().Open ||
             journaled.TryGetValue(item,out _)) return;
         var game = GameManager.Instance;
         var fish = game?.ItemManager?.GetItemDataById<FishItemData>(item.id);
-        if (fish == null || !ReferenceEquals(fish,Winch.Util.ItemUtil.GetModdedItemData(item.id)) ||
-            !workshop.RecordFish(fish.value)) return;
+        if (!RankedFishingGround.IsOwnCatch(poi,fish) || !workshop.RecordFish(fish.value)) return;
         journaled.Add(item,new object());
         status = "Last Light catch recorded. Sell the fish normally or keep it.";
         LastLightWorkshopExit.Report($"catch={item.id}, base value={fish.value}, pending={workshop.Pending}");
@@ -99,8 +98,8 @@ public sealed class CatchWorkshopPanel : MonoBehaviour
     internal bool CanUseNativeChartDesk() => nativeShoalLedger && gate != null && gate().Open &&
         IslandBerthCheck.AtLastLight(GameManager.Instance) && BerthSaveWitness.MatchesActiveGame();
 
-    internal int UseNativeChartDesk(string action, decimal funds, Func<int,decimal,bool> purchase) =>
-        NativeChartActions.Apply(workshop, CanUseNativeChartDesk(), action, funds, purchase);
+    internal int UseNativeChartDesk(string action, decimal funds, Func<int,decimal,bool> purchase, bool basin) =>
+        NativeChartActions.Apply(workshop, CanUseNativeChartDesk(), action, funds, purchase, basin);
 #endif
 
     private bool UsesDockChart

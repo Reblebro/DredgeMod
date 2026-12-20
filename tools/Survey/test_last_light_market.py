@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 import re
 import unittest
@@ -17,7 +18,7 @@ class LastLightMarketAssets(unittest.TestCase):
         for _, commands in exits:
             self.assertLess(commands.index("<<RequestExitDestination>>"), commands.index("<<stop>>"))
 
-    def test_provisioned_shoal_steps_increase_in_value_at_both_times(self):
+    def test_basin_starts_with_native_catches_and_keeps_legacy_cargo_resolvable(self):
         def fish(name):
             return json.loads((ASSETS / f"Items/Fish/{PREFIX}{name}.json").read_text())
 
@@ -27,9 +28,21 @@ class LastLightMarketAssets(unittest.TestCase):
         self.assertTrue(lamplight["day"] and not lamplight["night"])
         self.assertTrue(wake["night"] and not wake["day"])
         shoal = json.loads((ASSETS / f"POI/Harvest/{PREFIX}lastlight.wicksprat-pilot.json").read_text())
-        self.assertTrue(shoal["doesRestock"])
-        self.assertEqual(shoal["items"], [PREFIX + "wicksprat"])
-        self.assertEqual(shoal["nightItems"], shoal["items"])
+        self.assertEqual(shoal["items"], ["red-snapper"])
+        self.assertEqual(shoal["nightItems"], ["firefly-squid"])
+        self.assertTrue(shoal["usesTimeSpecificStock"])
+        self.assertEqual((shoal["startStock"],shoal["maxStock"],shoal["doesRestock"]),(8,8,False))
+        self.assertEqual([fish("parallax-eel")["value"],fish("eventide-ray")["value"]],[285,450])
+
+    def test_shoal_is_directly_out_from_the_basin_berth(self):
+        dock = json.loads((ASSETS / f"POI/Dock/{PREFIX}lastlight.berth.json").read_text())
+        shoal = json.loads((ASSETS / f"POI/Harvest/{PREFIX}lastlight.wicksprat-pilot.json").read_text())
+        yaw = math.radians(dock["rotation"]["y"])
+        x = dock["location"]["x"] + 5*math.cos(yaw)
+        z = dock["location"]["z"] - 5*math.sin(yaw)
+        self.assertAlmostEqual(shoal["location"]["x"], x-11*math.sin(yaw),delta=.02)
+        self.assertAlmostEqual(shoal["location"]["z"], z-11*math.cos(yaw),delta=.02)
+        self.assertAlmostEqual(math.hypot(dock["location"]["x"]+330.72,dock["location"]["z"]+413.37),85,delta=.03)
 
     def test_same_berth_buys_fish_sells_matching_engines_and_offers_merge(self):
         dock = json.loads((ASSETS / f"POI/Dock/{PREFIX}lastlight.berth.json").read_text())

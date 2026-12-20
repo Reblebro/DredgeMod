@@ -46,21 +46,27 @@ internal static class NativeChartDesk
         if (runner.CurrentNodeName != Node || runner.VariableStorage == null) return;
         var panel = Panel;
         bool ready = LastLightWorkshopExit.Available && LastLightDockStrings.WorkshopReady &&
-            panel != null && panel.CanUseNativeChartDesk();
+            panel != null && panel.CanUseNativeChartDesk() && Progression?.BasinUnavailable!=true;
+        bool basin=Progression?.IsBasin==true;
         var store = runner.VariableStorage;
         store.SetValue("$dl_chart_ready", ready);
+        store.SetValue("$dl_basin_chart",basin);
         var wallet = GameManager.Instance?.SaveData;
         decimal before = wallet?.Funds ?? 0m;
         int outcome = ready ? panel.UseNativeChartDesk(action, before,
-            (tier,cost) => Progression != null && Progression.TryPurchase(tier,cost)) : 0;
-        if (outcome == 2 || outcome == 3)
+            (tier,cost) => Progression != null && Progression.TryPurchase(tier,cost),basin) : 0;
+        if (outcome == 2 || outcome == 3 || outcome == 9)
         {
             try { GameEvents.Instance.TriggerPlayerFundsChanged(wallet.Funds, wallet.Funds - before); }
             catch (System.Exception ex) { Winch.Core.WinchCore.Log.Warn("[Drowned Ledger] Funds display unavailable: " + ex.GetType().Name); }
         }
         var ledger = ready ? panel.Workshop : null;
         store.SetValue("$dl_chart_rank", (float)(ledger?.ChartRank ?? 0));
-        store.SetValue("$dl_chart_next", (ledger?.ChartRank ?? 0) switch
+        var next=BasinChartTier.Get((ledger?.ChartRank ?? 0)+1);
+        var current=BasinChartTier.Get(ledger?.ChartRank ?? 0);
+        store.SetValue("$dl_chart_current",current?.Preview ?? "");
+        store.SetValue("$dl_chart_next", basin ? next==null ? "The Basin charts are complete." :
+            $"Next chart: ${next.Price:0}. {next.Preview}" : (ledger?.ChartRank ?? 0) switch
         {
             0 => "Brassfin, $58 base value, day or night. Bring a coastal rod.",
             1 => "Lamplight Eel by day ($70) or Wake Eel by night ($72), base values. Bring a coastal rod.",

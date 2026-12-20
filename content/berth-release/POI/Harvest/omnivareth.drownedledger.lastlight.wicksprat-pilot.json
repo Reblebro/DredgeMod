@@ -1,18 +1,22 @@
 {
   "location": {
-    "x": -282.2,
+    "x": -240.09,
     "y": 0.0,
-    "z": 429.97
+    "z": -416.14
   },
   "harvestableParticlePrefab": "MediumRoundFishParticles",
   "items": [
-    "omnivareth.drownedledger.wicksprat"
+    "red-snapper"
   ],
   "nightItems": [
-    "omnivareth.drownedledger.wicksprat"
+    "firefly-squid"
   ],
-  "startStock": 2,
-  "maxStock": 2,
-  "doesRestock": true,
-  "usesTimeSpecificStock": false
+  "startStock": 8,
+  "maxStock": 8,
+  "doesRestock": false,
+  "usesTimeSpecificStock": true,
+  "overrideDefaultDaySpecialChance": true,
+  "overriddenDaytimeSpecialChance": 0,
+  "overrideDefaultNightSpecialChance": true,
+  "overriddenNighttimeSpecialChance": 0
 }

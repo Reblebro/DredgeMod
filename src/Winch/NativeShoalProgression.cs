@@ -14,12 +14,25 @@ public sealed class NativeShoalProgression : MonoBehaviour
     private Func<DlcGate> gate;
     private float next;
     private int applied;
+    private HarvestPOI basinPoi;
+    private CosmicShoalLight light;
     private Vector3? lastObservedPosition;
     private readonly RankedShoalRestoreWindow restore = new();
+    internal bool IsBasin => basinPoi!=null && PerennialShoal.Owns(basinPoi);
+    internal bool BasinUnavailable { get; private set; }
     internal void Bind(CatchWorkshop source, Func<DlcGate> ownership)
-    { workshop=source; gate=ownership; }
+    {
+        workshop=source; gate=ownership;
+        TryBindBasin(GameManager.Instance);
+    }
     internal void Stop()
-    { gate=null; workshop=null; shoal.Restore(); }
+    {
+        gate=null; workshop=null;
+        PerennialShoal.Unbind();
+        if (light!=null) Destroy(light.gameObject);
+        basinPoi=null; light=null;
+        shoal.Restore();
+    }
     private void OnDisable() => Stop();
 
     private void Update()
@@ -29,9 +42,22 @@ public sealed class NativeShoalProgression : MonoBehaviour
         if (!gate().Open) { Stop(); return; }
         int rank=workshop.ChartRank;
         var game=GameManager.Instance;
+        if (!IsBasin && BasinUnavailable) TryBindBasin(game);
         if (LastLightWorkshopExit.Tracing) RecordApproach(game);
-        if (restore.ShouldAttempt(IslandBerthCheck.AtLastLight(game), rank, shoal.IsApplied ? applied : 0))
+        bool canRestore=IsBasin ? game?.Player!=null && !game.Player.IsFishing : IslandBerthCheck.AtLastLight(game);
+        if (restore.ShouldAttempt(canRestore,rank,shoal.IsApplied ? applied : 0,IsBasin ? BasinChartTier.MaxRank : 2))
             TryActivatePool(game, rank);
+    }
+
+    private void TryBindBasin(GameManager game)
+    {
+        if (!RankedFishingGround.TryFindShoal(LoadedHarvestSpots.Snapshot(),out var target,out var data))
+        { BasinUnavailable=true; return; }
+        BasinUnavailable=PerennialShoal.IsAuthored(data);
+        if (!BasinUnavailable || !RankedFishingGround.IsBasinStarter(game,data) || !PerennialShoal.Bind(target,data,gate)) return;
+        basinPoi=target;
+        BasinUnavailable=false;
+        light=CosmicShoalLight.Mount(target,game);
     }
 
     private void RecordApproach(GameManager game)

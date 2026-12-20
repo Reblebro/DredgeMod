@@ -3,6 +3,7 @@ set -euo pipefail
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$project"
 output=$project/artifacts
+archive=Drowned-Ledger-Stellar-Basin-Review.zip
 staging=$(mktemp -d)
 trap 'rm -rf -- "$staging"' EXIT
 revision=$(git rev-parse HEAD)
@@ -25,8 +26,8 @@ import sys
 from pathlib import Path
 
 manifest = json.loads(Path("src/Winch/mod_meta.json").read_text())
-manifest["Name"] = "The Drowned Ledger — Last Light Review"
-manifest["Version"] = "0.0.4"
+manifest["Name"] = "The Drowned Ledger — Stellar Basin Review"
+manifest["Version"] = "0.0.5"
 Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2) + "\n")
 package = Path(sys.argv[2])
 files = {path.relative_to(package).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -34,7 +35,7 @@ files = {path.relative_to(package).as_posix(): hashlib.sha256(path.read_bytes())
 (package / "BUILD.json").write_text(json.dumps({"commit": sys.argv[3], "steamBuild": "20206241",
     "winchVersion": "0.6.2", "files": files}, indent=2) + "\n")
 PY
-(cd "$staging/package" && zip -q -X -D -r "$staging/Drowned-Ledger-Last-Light-Market.zip" .)
-install -m 0644 "$staging/Drowned-Ledger-Last-Light-Market.zip" "$output/"
-unzip -tq "$output/Drowned-Ledger-Last-Light-Market.zip"
-sha256sum "$output/Drowned-Ledger-Last-Light-Market.zip"
+(cd "$staging/package" && zip -q -X -D -r "$staging/$archive" .)
+install -m 0644 "$staging/$archive" "$output/"
+unzip -tq "$output/$archive"
+sha256sum "$output/$archive"

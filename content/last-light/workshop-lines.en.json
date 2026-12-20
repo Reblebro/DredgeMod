@@ -1,6 +1,8 @@
 {
   "line:dlchartback": "Back to the workbench.",
   "line:dlchartbalance": "TRAVELLING_MERCHANT_NAME_KEY: Wallet $\u003Cb\u003E{0}\u003C/b\u003E. Credits {1}, plus {2} pending. {3}",
+  "line:dlchartbasinbuy": "Buy the next Basin chart.",
+  "line:dlchartbasindone": "TRAVELLING_MERCHANT_NAME_KEY: The shoal\u0027s changed. {0} You\u0027ve got ${1} left.",
   "line:dlchartbox": "Expand my log box.",
   "line:dlchartboxdone": "TRAVELLING_MERCHANT_NAME_KEY: There. Your log box now holds {0} reports.",
   "line:dlchartbrass": "Upgrade to Brassfin ($60).",
@@ -14,7 +16,7 @@
   "line:dlchartexit": "Back to the dock.",
   "line:dlchartfile": "File my catch reports.",
   "line:dlchartfiled": "TRAVELLING_MERCHANT_NAME_KEY: Your catches from our shoal earn workshop credits. You now have {0}. Keep the fish or sell them across the dock.",
-  "line:dlcharthello": "TRAVELLING_MERCHANT_NAME_KEY: Mind the oil. The shoal just outside the berth is ours. A coastal rod will do.",
+  "line:dlcharthello": "TRAVELLING_MERCHANT_NAME_KEY: Mind the oil. Our shoal\u0027s just outside the berth. Look for the lights on the water.",
   "line:dlchartleave": "Back to the dock.",
   "line:dlchartledger": "Upgrade the shoal or file catch reports.",
   "line:dlchartledgerback": "Back to the workbench.",
