@@ -4,6 +4,9 @@ An unofficial expansion mod by Omnivareth. The outer chain has five islands,
 a deep-water shipyard, giant towable catches, dangerous Sounding, and the Gilded
 Wake casino. [Read the expansion blueprint](docs/DESIGN.md).
 
+The [Last Light Market review](docs/LAST-LIGHT-MARKET.md) packages the native
+shoal, Fishmonger, Shipyard, and engine bench for the copied berth rehearsal.
+
 ## Required game content
 
 DREDGE with **Blackstone Key, The Pale Reach, and The Iron Rig**. Soundtrack
@@ -87,3 +90,5 @@ A real same-world crossing remains a release requirement, not a teleport fallbac
 From the calm pier, `pier`, `pier`, `kitchen`, `hold` lands the first receipt and expands the boat without leaving the harbor. The regular buyer (`sell`) never requires a charter. Buy deeper tackle, fish Bellmouth for lantern skate and night glassback cod, then sell or fill the collector's order. Both repeatable order tracks draw on one permanent market rank; fulfillment consumes the specified catch and advances the rank, never requiring a reset.
 
 [Last Light Water Lab](tools/WaterLab/README.md) is a separate visual prototype with an offline, lightweight shader, golden-hour and night lighting, and a static fallback. It is not installed in DREDGE.
+
+[Native fish catalog inspection](docs/NATIVE-FISH-CATALOG.md) adds a separate development payload for the real Winch loader. The survey remains the default; no fishing place is put on the existing map yet.

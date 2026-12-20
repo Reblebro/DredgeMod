@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Upgrade only the exact Drowned Ledger survey DLL; leave Steam and saves alone."""
+import argparse
+import os
+from pathlib import Path
+import stat
+import tempfile
+
+import setup as survey
+
+OLD_DLL = "e9ee15c634d2542e4b62c88f886ba4f1ceee9000b33e43cfe0fcfec00f05b01b"
+OLD_META = "6cfe19fe6799add93f827294305ca5938d1d2536124a22b3fef3e00a7cd7104a"
+
+
+def checked_path(game, relative):
+    path = game
+    for piece in relative.parts:
+        path = path / piece
+        if path.is_symlink():
+            survey.fail("Not updating a symbolic link: " + str(path))
+    return path
+
+
+def atomic_write(target, data, mode):
+    fd, stage = tempfile.mkstemp(prefix=".drowned-ledger-", dir=target.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            os.fchmod(stream.fileno(), mode)
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(stage, target)
+    finally:
+        Path(stage).unlink(missing_ok=True)
+
+
+def update(game, package, rollback=False):
+    if survey.running():
+        survey.fail("Close DREDGE first.")
+    rel = Path("Mods") / survey.MOD
+    manifest = checked_path(game, rel / "mod_meta.json")
+    dll = checked_path(game, rel / "DrownedLedger.dll")
+    old = checked_path(game, rel / "DrownedLedger.survey-backup")
+    if not manifest.is_file() or survey.digest(manifest.read_bytes()) != OLD_META or not dll.is_file():
+        survey.fail("Couldn't verify the existing survey install. Nothing changed.")
+    fresh = (package / "DrownedLedger.dll").read_bytes()
+    expected = (package / "dll.sha256").read_text().strip()
+    if survey.digest(fresh) != expected:
+        survey.fail("The new DLL failed its integrity check. Nothing changed.")
+    installed = dll.read_bytes()
+    current = survey.digest(installed)
+    mode = stat.S_IMODE(dll.stat().st_mode)
+    if rollback:
+        if current == OLD_DLL:
+            return "Survey already installed."
+        if current != expected or not old.is_file() or survey.digest(old.read_bytes()) != OLD_DLL:
+            survey.fail("Could not verify rollback files. Nothing changed.")
+        atomic_write(dll, old.read_bytes(), mode)
+        return "Restored the original survey DLL."
+    if current == expected:
+        return "Harbor Charter already installed."
+    if current != OLD_DLL:
+        survey.fail("Unknown Drowned Ledger DLL. Nothing changed.")
+    if old.exists() and (not old.is_file() or survey.digest(old.read_bytes()) != OLD_DLL):
+        survey.fail("Unknown backup file. Nothing changed.")
+    if not old.exists():
+        with old.open("xb") as stream:
+            stream.write(installed)
+            stream.flush()
+            os.fsync(stream.fileno())
+    if survey.running() or survey.digest(dll.read_bytes()) != OLD_DLL:
+        survey.fail("DREDGE started or the install changed. No DLL replaced.")
+    atomic_write(dll, fresh, mode)
+    return "Harbor Charter installed. Start DREDGE in Steam and press F5."
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game-dir")
+    parser.add_argument("--rollback", action="store_true")
+    args = parser.parse_args()
+    game, _ = survey.choose_game(Path.home(), args.game_dir)
+    print(update(game, Path(__file__).resolve().parent, args.rollback))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except OSError as exc:
+        survey.fail(str(exc))

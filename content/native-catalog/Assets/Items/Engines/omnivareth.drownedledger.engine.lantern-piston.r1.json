@@ -1,0 +1,18 @@
+{
+  "itemNameKey": "omnivareth.drownedledger.engine.lantern-piston.r1.name",
+  "itemDescriptionKey": "omnivareth.drownedledger.engine.lantern-piston.r1.desc",
+  "sprite": "EngineIcon",
+  "itemColor": {
+    "r": 51,
+    "g": 65,
+    "b": 62,
+    "a": 255
+  },
+  "value": 38,
+  "hasSellOverride": true,
+  "sellOverrideValue": 18,
+  "dimensions": [
+    "X"
+  ],
+  "speedBonus": 19.542857
+}

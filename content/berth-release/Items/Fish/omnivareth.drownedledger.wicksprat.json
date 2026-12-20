@@ -1,0 +1,40 @@
+{
+  "itemNameKey": "omnivareth.drownedledger.wicksprat.name",
+  "itemDescriptionKey": "omnivareth.drownedledger.wicksprat.desc",
+  "itemType": "GENERAL",
+  "itemSubtype": "FISH",
+  "sprite": "omnivareth.drownedledger.wicksprat",
+  "itemColor": {
+    "r": 200,
+    "g": 175,
+    "b": 99,
+    "a": 70
+  },
+  "tooltipTextColor": {
+    "r": 200,
+    "g": 175,
+    "b": 99,
+    "a": 255
+  },
+  "squishFactor": 1,
+  "value": 45,
+  "dimensions": [
+    "X"
+  ],
+  "zonesFoundIn": "OPEN_OCEAN",
+  "day": true,
+  "night": true,
+  "minSizeCentimeters": 23,
+  "maxSizeCentimeters": 41,
+  "harvestMinigameType": "FISHING_RADIAL",
+  "perSpotMin": 2,
+  "perSpotMax": 3,
+  "harvestPOICategory": "FISH_SMALL",
+  "harvestableType": "COASTAL",
+  "harvestDifficulty": "VERY_EASY",
+  "canBeCaughtByRod": true,
+  "canBeCaughtByNet": false,
+  "canAppearInBaitBalls": false,
+  "canBeInfected": false,
+  "locationHiddenUntilCaught": true
+}
