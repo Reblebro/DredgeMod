@@ -315,3 +315,37 @@ six markers, stays outside the surveyed central lane, and creates no colliders
 or dynamic lights. If any mark is blocked, the entire visual pattern is omitted
 without changing the dock, shoal, or island. The distant approach still uses
 the measured pontoon corridor, not the lanterns as proof of clearance.
+
+### Check the owned game before launch
+
+The mod SDK exposes some fields that are not public in retail DREDGE.
+For a local, owned installed copy, scan the exact build before an in-game
+test. This opens both files as metadata, never loads or uploads the game
+assembly, and flags direct members known to be nonpublic in retail:
+```sh
+dotnet run --project tools/RetailApi -c Release --   '<copied DREDGE>/DREDGE_Data/Managed/Assembly-CSharp.dll' '<build>/DrownedLedger.dll'
+```
+This is a visibility check, not a complete API signature or runtime proof.
+The copied game now uses the public dock and save strategy APIs where
+available, with narrow reads of the existing stock, slot count, and fish
+traits. The read-only scout is restricted to a staged marker next to the
+copied executable. It can sample the current stock pontoon when launched
+in scout mode without enabling workshop writes. Rest, trade and saves
+still require native runtime verification.
+
+### Steam copied-save island test
+
+Register the two unique Last Light shore inventory grid keys using Winch's
+enum-holder registration before loading any related native assets. Do not
+borrow the existing Traveling Merchant grids. The shoreline may meet only
+the static foundation of its own authored pier behind the clear native slot;
+all unrelated hull-colliding obstacles still reject it. A smaller rock can
+fit wholly within the previously measured envelope. The retail renderer can
+strip generic shaders; the island may clone a supported in-game material
+without changing the original. Safe terrain keeps using the private save
+path witness, even if the optional saved chart cannot be attached.
+
+The first authorized Steam/Proton copied-save test registered the native
+dock and shoal, restored the workshop at rank zero, mounted the island
+mesh, and attached its native hull-layer collider. It did not demonstrate
+a sailed entrance, an actual collision, or use of the new services.
