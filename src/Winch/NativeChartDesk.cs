@@ -26,6 +26,8 @@ internal static class NativeChartDesk
     internal static void Install()
     {
         LastLightWorkshopExit.Install();
+        try { LastLightVisualUi.Install(); }
+        catch (System.Exception ex) { LastLightWorkshopExit.Report("Presentation unavailable: "+ex.GetType().Name); }
         try { NativeWorkshopLineBridge.Install(); }
         catch (System.Exception ex) { Winch.Core.WinchCore.Log.Warn("[Drowned Ledger] Workshop bridge unavailable: "+ex.GetType().Name); }
         DredgeEvent.OnDialogueRunnerLoaded += Register;

@@ -3,7 +3,7 @@ set -euo pipefail
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$project"
 output=$project/artifacts
-archive=Drowned-Ledger-Stellar-Basin-Review.zip
+archive=Drowned-Ledger-Last-Light-Visuals-Review.zip
 staging=$(mktemp -d)
 trap 'rm -rf -- "$staging"' EXIT
 revision=$(git rev-parse HEAD)
@@ -26,8 +26,8 @@ import sys
 from pathlib import Path
 
 manifest = json.loads(Path("src/Winch/mod_meta.json").read_text())
-manifest["Name"] = "The Drowned Ledger — Stellar Basin Review"
-manifest["Version"] = "0.0.6"
+manifest["Name"] = "The Drowned Ledger — Last Light Visuals Review"
+manifest["Version"] = "0.0.7"
 Path(sys.argv[1]).write_text(json.dumps(manifest, indent=2) + "\n")
 package = Path(sys.argv[2])
 files = {path.relative_to(package).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
