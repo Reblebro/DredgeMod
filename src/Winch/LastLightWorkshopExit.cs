@@ -34,7 +34,7 @@ internal static class LastLightWorkshopExit
             prefix: Hook(nameof(Enter)));
         harmony.Patch(Complete, prefix: Hook(nameof(Finishing)));
         harmony.Patch(AccessTools.Method(typeof(DredgeDialogueView), nameof(DredgeDialogueView.RunLine)),
-            prefix: Hook(nameof(Line)));
+            postfix: Hook(nameof(Line)));
         harmony.Patch(AccessTools.Method(typeof(DredgeDialogueView), nameof(DredgeDialogueView.RunOptions)),
             postfix: Hook(nameof(Options)));
         harmony.Patch(AccessTools.Method(typeof(DredgeInputManager), "Update"), prefix: Hook(nameof(HandleEscape)));
@@ -53,7 +53,7 @@ internal static class LastLightWorkshopExit
         {
             allowPreholding = false,
             priority = 5,
-            showInControlArea = true
+            showInControlArea = false
         };
         back.OnPressComplete += Back;
         input.AddActionListener(new DredgePlayerActionBase[] { back }, ActionLayer.DIALOGUE);
@@ -64,6 +64,7 @@ internal static class LastLightWorkshopExit
     {
         if (owner==null) return;
         view = __instance;
+        LastLightVisualUi.DressDialogue(view);
         Report("line " + __0?.TextID);
     }
 
@@ -71,6 +72,9 @@ internal static class LastLightWorkshopExit
     {
         if (owner==null) return;
         view = __instance;
+        if (OptionsContainer.GetValue(__instance) is GameObject container)
+            foreach (var option in container.GetComponentsInChildren<TextOptionButton>(true))
+                LastLightButtonArt.ApplyOption(option);
         int selectable = __0?.Count(option=>option.IsAvailable) ?? 0;
         Report($"options {selectable}/{__0?.Length ?? 0}, layer={input?.GetActiveActionLayer()}");
     }
@@ -107,6 +111,7 @@ internal static class LastLightWorkshopExit
         var runner = owner;
         if (ReferenceEquals(runner,null)) return;
         owner = null;
+        LastLightVisualUi.ClearDialogue();
         NativeChartDesk.CancelPending(runner);
         if (input!=null && back!=null)
         {

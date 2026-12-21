@@ -16,7 +16,7 @@ internal static class PerennialShoal
     internal static bool IsAuthored(HarvestPOIDataModel data) => data!=null &&
         data.startStock==Stock && data.maxStock==Stock && !data.doesRestock;
 
-    internal static bool Owns(HarvestPOI poi) => ReferenceEquals(poi,active);
+    internal static bool Owns(HarvestPOI poi) => poi!=null && ReferenceEquals(poi,active);
 
     internal static bool Bind(HarvestPOI poi, HarvestPOIDataModel data, Func<DlcGate> gate)
     {

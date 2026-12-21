@@ -75,6 +75,8 @@ internal sealed class LastLightDockStrings : MonoBehaviour
         var load = LocalizationSettings.StringDatabase.GetTableAsync(LanguageManager.STRING_TABLE, locale);
         yield return load;
         if (current != revision || !load.IsValid() || load.Result == null) yield break;
+        if (load.Result.GetEntry(LastLightVisualUi.ShoalTitle)==null)
+            load.Result.AddEntry(LastLightVisualUi.ShoalTitle,"Starwater Shoal");
 
         int resolved = 0;
         foreach (var label in Labels)
