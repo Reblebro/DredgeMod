@@ -17,5 +17,9 @@
   "omnivareth.drownedledger.engine.lantern-piston.r2.desc": "Balanced at Last Light. The same single-slot engine, with a little more push.",
   "omnivareth.drownedledger.engine.lantern-piston.r2.name": "Lantern Piston +2",
   "omnivareth.drownedledger.lamplight-eel.name": "Lamplight Eel",
-  "omnivareth.drownedledger.lamplight-eel.desc": "This pale eel follows the shallows as the morning light reaches the harbor."
+  "omnivareth.drownedledger.lamplight-eel.desc": "This pale eel follows the shallows as the morning light reaches the harbor.",
+  "omnivareth.drownedledger.parallax-eel.name": "Parallax Eel",
+  "omnivareth.drownedledger.parallax-eel.desc": "Its spine gleams a different color each time you look down into the hold.",
+  "omnivareth.drownedledger.eventide-ray.name": "Eventide Ray",
+  "omnivareth.drownedledger.eventide-ray.desc": "Pinpricks in its wings move long after the gills go still."
 }

@@ -125,6 +125,8 @@ public static class WinchAdapter
             return;
         }
         LastLightWorkshopExit.Report("DLC ownership verified: Blackstone Key, The Pale Reach, The Iron Rig.");
+        try { StellarBasinSurvey.Record(GameManager.Instance); }
+        catch (Exception ex) { LastLightWorkshopExit.Report("Stellar Basin survey unavailable: "+ex.GetType().Name); }
         catchWorkshop.Bind(CheckStore);
         catchWorkshop.EnableNativeShoalLedger();
         nativeShoal = host.AddComponent<NativeShoalProgression>();

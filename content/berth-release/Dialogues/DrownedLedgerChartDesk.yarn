@@ -6,6 +6,8 @@ title: DrownedLedger_LastLightChartDesk
 <<declare $dl_chart_pending = "0">>
 <<declare $dl_chart_funds = "0.00">>
 <<declare $dl_chart_next = "">>
+<<declare $dl_chart_current = "">>
+<<declare $dl_basin_chart = false>>
 <<declare $dl_chart_outcome = 0>>
 <<declare $dl_chart_slots = "0">>
 <<declare $dl_chart_box_cost = "0">>
@@ -19,15 +21,27 @@ title: DrownedLedger_LastLightChartDesk
 <<AutoResolveNextLine>>
 <<DrownedLedgerChart refresh>>
 <<if $dl_chart_ready>>
-    TRAVELLING_MERCHANT_NAME_KEY: Mind the oil. The shoal just outside the berth is ours. A coastal rod will do. #aah #line:dlcharthello
+    TRAVELLING_MERCHANT_NAME_KEY: Mind the oil. Our shoal's just outside the berth. Look for the lights on the water. #aah #line:dlcharthello
     -> Upgrade the shoal or file catch reports. #line:dlchartledger
         <<ShowUnavailableOptions false>>
         TRAVELLING_MERCHANT_NAME_KEY: Wallet $<b>{$dl_chart_funds}</b>. Credits {$dl_chart_credits}, plus {$dl_chart_pending} pending. {$dl_chart_next} #sigh #line:dlchartbalance
         -> File my catch reports. #line:dlchartfile
             <<DrownedLedgerChart file>>
-        -> Upgrade to Brassfin ($60). <<if $dl_chart_rank == 0>> #line:dlchartbrass
+        -> Buy the next Basin chart. <<if $dl_basin_chart and $dl_chart_rank < 5>> #line:dlchartbasinbuy
+            <<if $dl_chart_rank == 0>>
+                <<DrownedLedgerChart basin-1>>
+            <<elseif $dl_chart_rank == 1>>
+                <<DrownedLedgerChart basin-2>>
+            <<elseif $dl_chart_rank == 2>>
+                <<DrownedLedgerChart basin-3>>
+            <<elseif $dl_chart_rank == 3>>
+                <<DrownedLedgerChart basin-4>>
+            <<else>>
+                <<DrownedLedgerChart basin-5>>
+            <<endif>>
+        -> Upgrade to Brassfin ($60). <<if not $dl_basin_chart and $dl_chart_rank == 0>> #line:dlchartbrass
             <<DrownedLedgerChart brassfin>>
-        -> Upgrade to the eel grounds ($140). <<if $dl_chart_rank == 1>> #line:dlchartwake
+        -> Upgrade to the eel grounds ($140). <<if not $dl_basin_chart and $dl_chart_rank == 1>> #line:dlchartwake
             <<DrownedLedgerChart wake-eel>>
         -> Back to the workbench. #line:dlchartledgerback
             <<jump DrownedLedger_LastLightChartDesk>>
@@ -75,6 +89,8 @@ title: DrownedLedger_LastLightChartDesk
             -> Keep both engines. #line:dlchartenginecancel
                 <<DrownedLedgerChart cancel-engine>>
         <<endif>>
+    <<elseif $dl_chart_outcome == 9>>
+        TRAVELLING_MERCHANT_NAME_KEY: The shoal's changed. {$dl_chart_current} You've got ${$dl_chart_funds} left. #line:dlchartbasindone
     <<elseif $dl_chart_outcome == -1>>
         TRAVELLING_MERCHANT_NAME_KEY: I cannot confirm those waters just now. I haven't charged you. #line:dlchartnotready
     <<elseif $dl_chart_outcome == -2>>

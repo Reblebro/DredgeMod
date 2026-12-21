@@ -1,0 +1,42 @@
+{
+  "itemNameKey": "omnivareth.drownedledger.eventide-ray.name",
+  "itemDescriptionKey": "omnivareth.drownedledger.eventide-ray.desc",
+  "itemType": "GENERAL",
+  "itemSubtype": "FISH",
+  "sprite": "omnivareth.drownedledger.eventide-ray",
+  "itemColor": {
+    "r": 132,
+    "g": 196,
+    "b": 226,
+    "a": 70
+  },
+  "tooltipTextColor": {
+    "r": 132,
+    "g": 196,
+    "b": 226,
+    "a": 255
+  },
+  "squishFactor": 1,
+  "value": 1600,
+  "dimensions": [
+    "XXX ",
+    "XXXX",
+    "  X "
+  ],
+  "zonesFoundIn": "STELLAR_BASIN",
+  "day": true,
+  "night": true,
+  "minSizeCentimeters": 115,
+  "maxSizeCentimeters": 225,
+  "harvestMinigameType": "FISHING_RADIAL",
+  "perSpotMin": 1,
+  "perSpotMax": 3,
+  "harvestPOICategory": "FISH_MEDIUM",
+  "harvestableType": "OCEANIC",
+  "harvestDifficulty": "HARD",
+  "canBeCaughtByRod": true,
+  "canBeCaughtByNet": false,
+  "canAppearInBaitBalls": false,
+  "canBeInfected": false,
+  "locationHiddenUntilCaught": true
+}

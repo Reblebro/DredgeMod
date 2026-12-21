@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using DrownedLedger;
 
 internal static class CatchWorkshopTrial
@@ -65,6 +66,32 @@ internal static class CatchWorkshopTrial
         var loadedDesk = new CatchWorkshop();
         check(loadedDesk.TryRestore(nativeDesk.Export()) && loadedDesk.ChartRank == 2 && loadedDesk.Credits == 372,
             "Native chart rank survives the existing save format");
+        var basinDesk=new CatchWorkshop();
+        decimal basinWallet=5000;
+        bool BasinPurchase(int rank,decimal fee)
+        {
+            if (rank!=basinDesk.ChartRank+1) return false;
+            basinWallet-=fee;
+            return true;
+        }
+        int BasinDesk(string action) => NativeChartActions.Apply(basinDesk,true,action,basinWallet,BasinPurchase,basin:true);
+        check(BasinDesk("basin-2")==0 && BasinDesk("brassfin")==0 && basinWallet==5000,
+            "A Basin chart cannot skip a stage or use the obsolete chart action");
+        check(NativeChartActions.Apply(basinDesk,true,"basin-1",39.99m,BasinPurchase,basin:true)==-2 && basinWallet==5000,
+            "Basin chart funds are checked before the native transaction");
+        check(Enumerable.Range(0,4).Select(BasinChartTier.Get).All(tier=>!tier.Custom) &&
+            BasinChartTier.Get(3).Day=="hammerhead-shark" && BasinChartTier.Get(4).Custom,
+            "Vanilla species progress through Hammerhead before custom editions");
+        for(int rank=1;rank<=BasinChartTier.MaxRank;rank++)
+        {
+            var tier=BasinChartTier.Get(rank);
+            decimal balance=basinWallet;
+            check(BasinDesk(tier.PurchaseAction)==9 && BasinDesk(tier.PurchaseAction)==0 &&
+                basinDesk.ChartRank==rank && basinWallet==balance-tier.Price,
+                "Every Basin chart applies in order and a repeated confirmation spends nothing");
+        }
+        check(loadedDesk.TryRestore(basinDesk.Export()) && loadedDesk.ChartRank==BasinChartTier.MaxRank,
+            "The final Basin tier survives the existing save format");
         var deskGear = new CatchWorkshop();
         for (int i=0; i<3; i++) deskGear.RecordFish(400);
         NativeChartActions.Apply(deskGear, true, "file", 0m, null);
@@ -192,7 +219,7 @@ internal static class CatchWorkshopTrial
             "Restoring keeps the sorting tray and expanded log box");
         var unchanged = reopened.Export();
         foreach (string invalid in new[] {null, "", "2|0|0|0|0|0|2|0|0",
-            "1|-5|0|0|0|0|2|0|0", "1|0|0|0|0|0|3|0|0", "1|0|20|7|0|0|1|0|0",
+            "1|-5|0|0|0|0|2|0|0", "1|0|0|0|0|0|6|0|0", "1|0|20|7|0|0|1|0|0",
             "1|0|0|2|0|0|1|0|0", "1|0|0|0|0|2147483647|0|0|0",
             "1|" + new string('9', 81) + "|0|0|0|0|0|0|0", "1|0|0|0|0|0|0|0|8"})
             check(!reopened.TryRestore(invalid) && reopened.Export() == unchanged,

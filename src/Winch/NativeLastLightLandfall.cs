@@ -223,6 +223,8 @@ public sealed class NativeLastLightLandfall : MonoBehaviour
         collider.convex=false;
         collider.sharedMesh=mesh;
         bluff.AddComponent<LastLightContactWitness>();
+        LastLightWorkshopExit.Report(FormattableString.Invariant(
+            $"shore collider: x={pose.Center.x:0.0}, z={pose.Center.z:0.0}, half-width={pose.Half.x:0.0}, half-length={pose.Half.z:0.0}"));
         return true;
     }
 }

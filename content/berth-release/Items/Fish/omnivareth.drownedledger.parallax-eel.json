@@ -1,0 +1,41 @@
+{
+  "itemNameKey": "omnivareth.drownedledger.parallax-eel.name",
+  "itemDescriptionKey": "omnivareth.drownedledger.parallax-eel.desc",
+  "itemType": "GENERAL",
+  "itemSubtype": "FISH",
+  "sprite": "omnivareth.drownedledger.parallax-eel",
+  "itemColor": {
+    "r": 155,
+    "g": 132,
+    "b": 227,
+    "a": 70
+  },
+  "tooltipTextColor": {
+    "r": 155,
+    "g": 132,
+    "b": 227,
+    "a": 255
+  },
+  "squishFactor": 1,
+  "value": 900,
+  "dimensions": [
+    "XXXX",
+    "  XX"
+  ],
+  "zonesFoundIn": "STELLAR_BASIN",
+  "day": true,
+  "night": true,
+  "minSizeCentimeters": 115,
+  "maxSizeCentimeters": 225,
+  "harvestMinigameType": "FISHING_RADIAL",
+  "perSpotMin": 1,
+  "perSpotMax": 3,
+  "harvestPOICategory": "FISH_MEDIUM",
+  "harvestableType": "OCEANIC",
+  "harvestDifficulty": "HARD",
+  "canBeCaughtByRod": true,
+  "canBeCaughtByNet": false,
+  "canAppearInBaitBalls": false,
+  "canBeInfected": false,
+  "locationHiddenUntilCaught": true
+}
