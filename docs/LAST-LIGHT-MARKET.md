@@ -7,7 +7,7 @@ This review build continues Last Light for Steam DREDGE 1.5.3 (build 2879, Steam
 1. Look for Last Light in open water east-southeast of the **Research Outpost**. Approach from the outside of the basin. Sail straight out from the berth to find the spiral of blue and violet stars. Bring a coastal rod. The shoal never runs out of fish.
 2. Dock at Last Light and sell your catch at the **Fishmonger**. Sale prices follow DREDGE's native market and freshness rules.
 3. Open **Charts & Workshop** and choose **Upgrade the shoal or file catch reports**. Each chart shows its price, the new catch, and the rod you need. The game keeps your balance and rank if the shoal cannot be verified.
-4. To try the engine bench, buy two Lantern Pistons at the **Shipyard**. Put both undamaged engines in the dock's storage. Close storage, visit **Charts & Workshop**, file your catch reports, then choose **Merge Lantern Pistons from storage**. Review the donor slots, thrust and 60-credit fee. The intended result takes the first engine's storage slot. The live merge and equipped-engine restart still need verification.
+4. Buy two Lantern Pistons at the **Shipyard** and put both undamaged engines in **My Storage**. Close Storage, open **Charts & Workshop**, file your catch reports, and select **Merge Lantern Pistons from storage**. The quote lists the donor slots, thrust and 60-credit fee. The first donor's slot receives the upgraded engine. Return to the Shipyard to install it in an engine slot.
 
 Cash pays for fish charts and Shipyard items. Catch reports pay workshop credits for merges and equipment at the bench. The Fishmonger sale and reporting can both count the same catch.
 

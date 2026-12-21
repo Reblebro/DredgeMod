@@ -72,17 +72,29 @@ internal readonly struct LastLightHeadlandPose
             .Where(h=>h!=null && h.enabled && !h.isTrigger && h.gameObject.layer==hullLayer)
             .ToArray();
         if (hulls.Length==0) return false;
-        var center=Center;
-        bool nativeWitness=Winch.Util.DockUtil.GetAllDocks().Any(d=>d!=null && d.Data!=null &&
-            d.Data.Id.StartsWith("dock.pontoon-",StringComparison.Ordinal) &&
-            d.gameObject.activeInHierarchy && d.gameObject.scene.isLoaded &&
-            (d.transform.position-center).sqrMagnitude<=150*150 &&
-            d.GetComponentsInChildren<Collider>().Any(c=>c!=null && c.enabled && !c.isTrigger &&
-                c.attachedRigidbody==null && c.gameObject.layer==rock));
         var pose=this;
         var gap=hulls.Min(h=>pose.Gap(h.bounds.center)-h.bounds.extents.magnitude);
+        var berthGap=Gap(slot);
+        var collisionIgnored=Physics.GetIgnoreLayerCollision(rock,hullLayer);
+        if (!HeadlandCollisionRule.CanAttach(rock,hullLayer,true,collisionIgnored,gap,berthGap)) return false;
+        // Near the Research Outpost, the nearest stock collision witness can
+        // be a reef or bank. A merchant pier is one valid witness in other regions.
+        bool nativeWitness=HasNearbyNativeSolid(Center,rock);
         return HeadlandCollisionRule.CanAttach(rock,hullLayer,nativeWitness,
-            Physics.GetIgnoreLayerCollision(rock,hullLayer),gap,Gap(slot));
+            collisionIgnored,gap,berthGap);
+    }
+
+    private static bool HasNearbyNativeSolid(Vector3 center,int layer)
+    {
+        var occupied=Physics.OverlapSphere(center,150,1<<layer,QueryTriggerInteraction.Ignore);
+        foreach (var collider in occupied)
+        {
+            if (collider==null || !collider.enabled || collider.attachedRigidbody!=null ||
+                !collider.gameObject.scene.isLoaded || collider.GetComponentInParent<Winch.Components.ModdedDock>()!=null ||
+                collider.GetComponentInParent<LastLightContactWitness>()!=null) continue;
+            return true;
+        }
+        return false;
     }
 }
 #endif
